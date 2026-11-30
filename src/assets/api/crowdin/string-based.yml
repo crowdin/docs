@@ -4449,6 +4449,104 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MethodNotAllowedExceptionResource'
+  '/projects/{projectId}/applications/modules':
+    get:
+      tags:
+        - Applications
+      summary: 'List Project Application Modules'
+      description: "**Required scopes:** `project.settings` (Read only).\n\nReturns a list of file processor modules of installed applications that are available in the project, together with their order in the project. Modules are listed in installation order; sort them by `order` to get the sequence in which they process files.\n\n__Note:__ Requires permission to manage file format settings in the project"
+      operationId: api.projects.applications.modules.getMany
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          $ref: '#/components/parameters/ApplicationModuleCollectionType'
+        -
+          $ref: '#/components/parameters/PaginationLimit'
+        -
+          $ref: '#/components/parameters/PaginationOffset'
+      responses:
+        '200':
+          description: 'List of project application modules'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationModuleCollectionResource'
+        '400':
+          description: 'Invalid Request Parameters'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project with specified `projectId` was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+  '/projects/{projectId}/applications/{applicationIdentifier}/modules/{applicationModuleKey}':
+    patch:
+      tags:
+        - Applications
+      summary: 'Edit Project Application Module'
+      description: "**Required scopes:** `project.settings` (Read and Write).\n\nChanges the order of a file processor module in the project. The order sets the sequence in which modules of the same type process project files. It applies to this project only and does not shift the order of other modules.\n\n__Note:__ Only modules of the `file-pre-import`, `file-post-import`, `file-pre-export` and `file-post-export` types are supported"
+      operationId: api.projects.applications.modules.patch
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          $ref: '#/components/parameters/ApplicationIdentifier'
+        -
+          $ref: '#/components/parameters/ApplicationModuleKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationModuleOrderPatch'
+      responses:
+        '200':
+          description: 'Updated project application module'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationModuleResource'
+        '400':
+          description: 'Invalid Request Parameters'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project, application or file processor module with specified identifiers was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
   /applications/credits/settings:
     get:
       tags:
@@ -25210,6 +25308,34 @@ components:
               type: integer
               nullable: true
       type: object
+    ApplicationModuleOrderPatch:
+      description: 'A JSON Patch document as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-3)'
+      type: array
+      items:
+        $ref: '#/components/schemas/ApplicationModuleOrderOperation'
+    ApplicationModuleOrderOperation:
+      description: 'A JSON Patch operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4)'
+      required:
+        - op
+        - path
+        - value
+      properties:
+        op:
+          description: 'Patch operation to perform'
+          type: string
+          enum:
+            - replace
+        path:
+          description: 'A JSON Pointer as defined by [RFC 6901](https://tools.ietf.org/html/rfc6901)'
+          type: string
+          enum:
+            - /order
+        value:
+          description: 'Sort key of the module among file processors of the same type in the project. Modules run in ascending `order`; modules with equal `order` run in installation order. Minimum is `1`'
+          type: integer
+          minimum: 1
+          example: 1
+      type: object
     ApplicationConsentCreateForm:
       required:
         - identifier
@@ -25547,6 +25673,30 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/ApplicationKvRecord'
+    ApplicationModuleCollectionResource:
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/ApplicationModuleResource'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+    ApplicationModuleResource:
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/Resource'
+        -
+          properties:
+            data:
+              $ref: '#/components/schemas/ApplicationModule'
     AdvisorInspectorModule:
       title: 'Advisor Inspector Module'
       type: object
@@ -25843,6 +25993,8 @@ components:
               -
                 $ref: '#/components/schemas/ToolsModule'
               -
+                $ref: '#/components/schemas/WebhookModule'
+              -
                 $ref: '#/components/schemas/WorkflowStepTypeModule'
         scopes:
           type: array
@@ -25971,6 +26123,41 @@ components:
           type: string
           format: date-time
           example: '2026-09-17T10:00:00+00:00'
+          nullable: true
+      type: object
+    ApplicationModule:
+      title: 'Application Module'
+      description: 'A file processor module of an installed application, as available in the project'
+      properties:
+        applicationIdentifier:
+          description: 'Identifier of the application the module belongs to'
+          type: string
+          example: example-application
+        applicationName:
+          description: 'Name of the application the module belongs to'
+          type: string
+          example: 'Example Application'
+        key:
+          description: 'Key of the module, unique within the application'
+          type: string
+          example: pre-export-processor
+        type:
+          description: 'Type of the file processor module'
+          type: string
+          enum:
+            - file-post-import
+            - file-post-export
+            - file-pre-import
+            - file-pre-export
+          example: file-pre-export
+        name:
+          description: 'Name of the module'
+          type: string
+          example: 'Pre-Export Processor'
+        order:
+          description: 'Sort key of the module among file processors of the same type in the project. Modules run in ascending `order`; modules with equal `order` run in installation order. `null` when the order has not been set for the project; such modules run before the ordered ones'
+          type: integer
+          example: 1
           nullable: true
       type: object
     AuthGuardModule:
@@ -26423,6 +26610,20 @@ components:
               type: object
             iframe:
               type: object
+    WebhookModule:
+      title: 'Webhook Module'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/Module'
+        -
+          properties:
+            events:
+              description: 'Events the app is notified about'
+              type: array
+              items:
+                type: string
+                example: file.added
     WorkflowStepTypeModule:
       title: 'Workflow Step Type Module'
       description: 'Class WorkflowStepTypeModuleResponseModel'
@@ -31726,7 +31927,7 @@ components:
       title: 'Spreadsheet File Import Options'
       properties:
         firstLineContainsHeader:
-          description: 'If `true`, the first row of the file is treated as a header and is not imported'
+          description: "If `true`, the first row of the file is treated as a header and is not imported.\n\n__Note:__ For XLSX files with `parserVersion` 9 or later, the header is the first non-empty row of each sheet"
           type: boolean
           default: false
           example: false
@@ -42108,6 +42309,7 @@ components:
         - targetUnits
         - createdAt
         - updatedAt
+        - taskId
       x-doc-sections:
         - string-based
     contribution.report.mode.approval.items:
@@ -42137,6 +42339,7 @@ components:
         - targetUnits
         - createdAt
         - updatedAt
+        - taskId
       example:
         - userId
         - languageId
@@ -53520,6 +53723,23 @@ components:
       description: 'Filter results to keys that start with the given prefix'
       schema:
         type: string
+    ApplicationModuleCollectionType:
+      name: type
+      in: query
+      description: 'Filter results to file processor modules of the given type. It can be one type or a list of comma-separated type values. Default is all file processor types'
+      required: false
+      style: form
+      explode: false
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - file-post-import
+            - file-post-export
+            - file-pre-import
+            - file-pre-export
+      example: 'file-pre-export,file-post-export'
     ApplicationCreditCallerIdentifier:
       name: applicationIdentifier
       in: query
