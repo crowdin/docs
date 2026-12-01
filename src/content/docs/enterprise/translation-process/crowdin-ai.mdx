@@ -37,7 +37,7 @@ To configure AI prompts, follow these steps:
   1. Open your organization's **Workspace** and select **AI** on the left sidebar.
   2. In the **Prompts** tab, click **New prompt**. Alternatively, you can go ahead with creating prompt samples clicking **Try a sample**. Crowdin allows you to quickly set up pre-configured prompts that are ready to perform effectively from the moment they are created. While these samples are designed to work good initially, you can customize them to your personal preferences.
   3. In the appeared dialog, set the prompt parameters:
-      * Select the prompt type (i.e., [Auto-Translation & AI Suggestion](#auto-translation-via-ai), [Alignment](#ai-alignment), [QA check](#ai-qa-check), [Advisor string context review](#advisor-string-context-review), or Create custom type)
+      * Select the prompt type ([Auto-Translation & AI Suggestion](#auto-translation-via-ai), [Alignment](#ai-alignment), [Translation QA check](#ai-qa-check), [Source QA check](#ai-qa-check-of-source-strings), [Advisor string context review](#advisor-string-context-review), or Create custom type)
       * Custom type name (Specific to the custom prompt type)
       * Use this prompt as the default prompt for AI Suggestion in editor (Specific to Auto-Translation & AI Suggestion prompt type)
       * Title
@@ -49,7 +49,10 @@ To configure AI prompts, follow these steps:
           * Auto-retry on QA issues &ndash; Allows automatically send an additional request to the AI if the received translation fails the QA checks.
       * Prompt editor mode (i.e., Basic or Advanced)
       * Additional context (Basic mode) &ndash; specify which data will be included in the prompt using the following fields:
-      <Aside>Context included by default: string context, string identifier (key), translation max. length.</Aside>
+        <Aside>
+          - Context included by default: string context, string identifier (key), translation max. length.
+          - For Source QA check prompts, the context options are limited to style guides, file context, AI-generated file context, and project and organization context.
+        </Aside>
           * Other languages translations &ndash; select specific language translations to be considered by AI as additional context or leave this field as is to use translations from all languages.
           * Glossary terms &ndash; allows AI to consider domain glossary terms.
           * TM suggestions &ndash; allows AI to consider TM suggestions.
@@ -61,7 +64,7 @@ To configure AI prompts, follow these steps:
           * Project context &ndash; allows AI to consider the project name and description. This gives the AI a high-level understanding of your product, helping it choose appropriate terminology and tone.
           * Organization context &ndash; allows AI to consider the organization name and description. This adds broader context about your company or brand, helping keep translations consistent across projects.
           * Snippets &ndash; select reusable content previously created in the organization's **AI > Snippets** to quickly insert standard text snippets into your prompt.
-          * Evaluation steps (Specific to the QA check prompt type) &ndash; define the criteria the AI uses to evaluate translations. You can customize, remove, or create new steps tailored to your quality requirements.
+          * Evaluation steps (Specific to the Translation QA check and Source QA check prompt types) &ndash; define the criteria the AI uses to evaluate translations or source strings. A new Source QA check prompt starts with a Grammar and typos step. You can customize, remove, or create new steps tailored to your quality requirements.
       * Advanced mode &ndash; click **Advanced mode** to compose your prompt with a higher degree of precision. Use the following placeholders to insert context: <Aside type="tip">Click on the placeholder to copy it for further pasting into the prompt field.</Aside>
           * `%sourceLanguage%` &ndash; The source language of the project.
           * `%targetLanguages%` &ndash; A list of all the project’s target languages.
@@ -69,6 +72,7 @@ To configure AI prompts, follow these steps:
           * `%pluralForms%` &ndash; A list of plural forms for the target language.
           * `%strings%` &ndash; A collection of strings for the current segment, including the string identifier (key), context, text, maximum length, and translations to other languages (if the translations placeholder is specified).
           * `%translationUnits%` &ndash; A list of translation units (source and translation) for the AI to evaluate during QA checks.
+          * `%sourceStrings%` &ndash; A list of source strings, without translations, for the AI to check during QA checks of source strings. A Source QA check prompt must include it and can also use `%sourceLanguage%`, `%targetLanguages%`, `%fileName%`, `%fileContext%`, `%projectName%`, `%projectDescription%`, `%organizationName%`, `%organizationDescription%`, and `%assignedStyleGuides%`.
           * `%alignmentPairs%` &ndash; A list of source and target translation pairs for the AI to analyze during AI Alignment.
           * `%fileName%` &ndash; The file name of the current segment.
           * `%fileContext%` &ndash; The file context of the current segment (provided via the file settings modal in the 'Files' section).
@@ -87,7 +91,7 @@ To configure AI prompts, follow these steps:
 </Steps>
 
 <Aside type="tip">
-  Besides **Basic** and **Advanced**, a third **External** mode becomes available when you install an app that provides prompts. In this mode, the prompt is built and processed by the app rather than by Crowdin, enabling custom prompt logic beyond the built-in options.
+  Besides **Basic** and **Advanced**, a third **External** mode becomes available when you install an app that provides prompts. In this mode, the prompt is built and processed by the app rather than by Crowdin, enabling custom prompt logic beyond the built-in options. For the Source QA check prompt type, this mode is available only for apps that support it.
 </Aside>
 
 <LinkCard
@@ -117,7 +121,7 @@ You can view the list of added prompts with the following details:
 
 * **Name** – The name of the prompt.
 * **Visibility** – Shows a counter of how many projects the prompt is available in with the list of projects (with clickable links).
-* **Type** – The prompt's type (e.g., Auto-Translation & AI Suggestion, Alignment, QA check, Custom type).
+* **Type** – The prompt's type (for example, Auto-Translation & AI Suggestion, Alignment, Translation QA check, Source QA check, Custom type).
 * **Model** – The AI model used by the prompt. A status indicator next to the model name shows if the prompt is ready to use:
     * A **green dot** indicates the prompt is configured correctly and ready for use.
     * A **red dot** indicates an issue with the prompt's configuration (e.g., the selected provider is disabled). Hover over the model name to see the specific error message.
@@ -450,7 +454,7 @@ Alternatively, click the user to edit their limits.
 
 ### AI Settings for the Organization
 
-To configure default AI settings for your Crowdin Enterprise organization, open your organization's **Workspace** and go to **AI > Settings**. These global settings will be applied by default to all new projects but can be overridden for each project in its **Settings > AI** section.
+To configure default AI settings for your Crowdin Enterprise organization, open your organization's **Workspace** and go to **AI > Settings**. These global settings will be applied by default to all new projects but can be overridden for each project in its **Settings > AI** section. A project selects the prompts of the AI-powered QA checks on its [**Settings > Quality assurance**](/enterprise/project-settings/qa-checks/) page instead.
 
 For each setting, you can either select an existing prompt from the drop-down menu or click <Icon name="mdi:plus" class="inline-icon" /> to create a new one. Clicking the plus icon will open the prompt creation dialog with the appropriate prompt type pre-selected.
 
@@ -466,9 +470,13 @@ Select a default prompt with the **Auto-Translation & AI Suggestion** type for A
 
 When enabled, [AI Alignment](#ai-alignment) automatically generates bilingual draft terms based on the translations made in the project, providing additional context for both human translators and AI. This feature enhances translation accuracy and consistency without requiring additional input.
 
-#### AI QA Check {#ai-qa-check-organization-settings}
+#### Translation QA Check {#ai-qa-check-organization-settings}
 
-Select the default **QA check** type prompt to be used for AI-powered quality assurance across all projects in your Crowdin Enterprise organization. If no organization-wide prompt is configured, the AI-powered check will not be applied unless a prompt is selected in a specific project's Settings.
+Select a default prompt with the **Translation QA check** type for the AI-powered check of translations. A project can select another prompt next to the check on its [Quality assurance](/enterprise/project-settings/qa-checks/#qa-check-parameters) page. If no prompt is selected in either place, the check doesn't run.
+
+#### Source QA Check {#source-qa-check-organization-settings}
+
+Select a default prompt with the **Source QA check** type for the AI-powered check of source strings. A project can select another prompt next to the check under [Custom source string checks](/enterprise/project-settings/qa-checks/#custom-source-string-checks). If no prompt is selected in either place, the check doesn't run.
 
 #### Advisor String Context Review {#advisor-string-context-review-organization-settings}
 
@@ -490,9 +498,9 @@ In the **Logs** tab, you can view the list of AI requests with the following det
 * **Status** – The request status (e.g., Success, Error, Timeout, Pending).
 * **User** – The user who initiated the request.
 * **Model** – The AI model used for the request.
-* **Prompt type** – The type of prompt used (e.g., Auto-Translation & AI Suggestion, Alignment, QA check).
+* **Prompt type** – The type of prompt used (for example, Auto-Translation & AI Suggestion, Alignment, Translation QA check, Source QA check).
 * **Project** – The project the request is related to.
-* **Action** – The AI action performed (e.g., AI Suggestion, Alignment, QA check).
+* **Action** – The AI action performed (for example, AI Suggestion, AI Alignment, QA Check, Source QA Check).
 * **Duration** – The time the request took to complete, in milliseconds.
 * **Input tokens** – The number of tokens sent in the request.
 * **Output tokens** – The number of tokens received in the response.
@@ -581,11 +589,11 @@ Once configured, all draft terms generated by AI Alignment appear in the glossar
 
 ## AI QA Check
 
-AI QA Check uses AI to automatically evaluate translations against defined quality standards. It helps translators quickly identify and resolve issues, ensuring accuracy, consistency, and compliance with project-specific requirements. AI QA Check complements and extends other QA methods (i.e., default QA Checks, Custom QA Checks, and External QA Checks) by providing comprehensive flexibility, reducing manual review efforts, and enhancing overall translation quality.
+AI QA Check uses AI to automatically evaluate translations and source strings against defined quality standards. It helps translators quickly identify and resolve issues, ensuring accuracy, consistency, and compliance with project-specific requirements. AI QA Check complements and extends other QA methods (default QA Checks, Custom QA Checks, and External QA Checks) by providing comprehensive flexibility, reducing manual review efforts, and enhancing overall translation quality.
 
 ### How AI QA Check Works
 
-When enabled, AI QA Check evaluates each submitted translation against a set of customizable evaluation criteria (Evaluation steps) defined in the configured QA Check prompt. Issues detected by the AI appear directly within the Editor as warnings, along with concise suggestions for corrections.
+When enabled, AI QA Check evaluates each submitted translation against a set of customizable evaluation criteria (Evaluation steps) defined in the configured **Translation QA check** prompt. Issues detected by the AI appear directly within the Editor as warnings, along with concise suggestions for corrections.
 
 Evaluation steps may include:
 
@@ -600,25 +608,34 @@ Evaluation steps may include:
 
 For example, if a translation deviates from established glossary terms or fails to meet local formatting standards, the AI will highlight this and offer recommendations, guiding translators to achieve compliance and consistency.
 
+### AI QA Check of Source Strings
+
+The AI-powered check of source strings evaluates source strings against the evaluation steps of a **Source QA check** prompt, once per string for all target languages, and the issues it finds appear next to the source string in the Editor.
+
+<ReadMore>
+  Read more about [Custom Source String Checks](/enterprise/project-settings/qa-checks/#custom-source-string-checks).
+</ReadMore>
+
 ### Setting Up AI QA Check
 
-To use AI QA Check, create and configure a [QA Check prompt](#configuring-ai-prompts). Each QA Check prompt contains clearly defined evaluation steps the AI follows to detect translation issues. Unlike other AI prompts, the QA Check prompt includes a dedicated **Evaluation steps** section, allowing you to customize, edit, or expand upon predefined checks.
+To use AI QA Check, [create and configure](#configuring-ai-prompts) a prompt of the **Translation QA check** or **Source QA check** type. Each of these prompts contains clearly defined evaluation steps the AI follows to detect issues. Unlike other AI prompts, these prompts include a dedicated **Evaluation steps** section, where you can customize, edit, or expand upon predefined checks.
 
 You can also enhance the accuracy of the AI’s analysis by including various types of additional context relevant to your project's content.
 
-After configuration, you can assign a QA Check prompt as the default for either your entire organization or individual projects.
+After configuration, set the prompt as the organization default in the [AI settings](#ai-settings-for-the-organization), or select it on a project's **Quality assurance** page.
 
 ### Applying AI QA Check in Projects
 
 To enable AI QA Check in your projects, follow these steps:
 
 <Steps>
-  1. [Create and enable a QA Check prompt](#configuring-ai-prompts).
-  2. Set it as the default QA prompt in the project's **Settings > AI > Settings**.
-  3. Enable the **AI-powered check** in the project's **Settings > QA Checks**.
+  1. [Create a prompt](#configuring-ai-prompts) of the **Translation QA check** or **Source QA check** type and make it available in the project.
+  2. Open your project and go to **Settings > Quality assurance**.
+  3. Under **Custom translation checks** or **Custom source string checks**, select the prompt next to the **AI-powered check**, or keep the organization's default prompt.
+  4. In the **Severity** column, set the **AI-powered check** to **Warning** and click **Save**.
 </Steps>
 
-Once set, the AI continuously checks submitted translations, ensuring consistent compliance with your project's quality guidelines.
+Once set, the AI checks new and changed translations or source strings. To check the existing ones, [revalidate](/enterprise/project-settings/qa-checks/#revalidate-qa-checks) them.
 
 ## Advisor String Context Review
 

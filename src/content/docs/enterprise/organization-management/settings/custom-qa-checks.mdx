@@ -11,9 +11,9 @@ import ReadMore from '~/components/ReadMore.astro';
 import organizationSettingsMenuItem from '!/enterprise/organization-management/organization_settings_user_menu.png';
 import createCustomQAChecks from '!/enterprise/organization-management/custom_qa_checks_create.png';
 
-In addition to the built-in QA checks available in every project, you can configure two additional types of QA checks at the organization level: [Custom QA Checks](#custom-qa-checks) and [External QA Checks](#external-qa-checks).
+In addition to the built-in QA checks available in every project, you can configure two additional types of QA checks at the organization level: [Custom QA Checks](#custom-qa-checks) and [External QA Checks](#external-qa-checks). Both types can check translations or source strings.
 
-* **Custom QA Checks** are lightweight and synchronous. They use a simplified JavaScript syntax and are executed in a sandboxed environment without access to network requests. These checks are ideal for validating simple, language-specific rules such as placeholder formatting, punctuation, spacing, or regular expressions.
+* **Custom QA Checks** are lightweight. Checks of translations run synchronously, and checks of source strings run in the background after a source string changes. They use a simplified JavaScript syntax and are executed in a sandboxed environment without access to network requests. These checks are ideal for validating simple, language-specific rules such as placeholder formatting, punctuation, spacing, or regular expressions.
 * **External QA Checks** are more advanced and asynchronous by default. They are implemented as [Crowdin Apps](/developer/crowdin-apps-about/) and can perform complex logic, make network requests, and integrate with external services (for example, AI-powered QA, style guide validation, or rendering translated text to measure size). Use them when you need more flexibility beyond the limitations of Custom QA Checks.
 
 Both types of checks are managed in **Organization Settings > Custom QA checks**, but differ in how they work and what they are best suited for.
@@ -32,10 +32,13 @@ You can manage Custom QA Checks in the **Organization Settings**. There are two 
   1. Provide the details of the custom QA check in the required fields:
       * *Name* – provide a clear name for your custom QA check, so translators understand what needs to be corrected.
       * *Description* – explain what the custom QA check verifies or corrects.
+      * *Checks* – select **Translations** to run the check on each translation, or **Source strings** to run it once per source string for all target languages.
       * *(Optional)* *Enable in all projects* - select this option if you want to make the Custom QA check available in all projects of your organization.
-      * *Code Snippet* – provide the JavaScript-based [code snippet](#code-snippet) that makes the QA check work. It includes a `crowdin` object and several properties.
+      * *Code snippet* – provide the JavaScript-based [code snippet](#code-snippet) that makes the QA check work. It includes a `crowdin` object and several properties.
   1. Click **Create**. <Image src={createCustomQAChecks} alt="Create Custom QA Check" />
 </Steps>
+
+The **Checks** column of the list shows whether each check runs on translations or source strings. If you change **Checks** for a saved check, Crowdin Enterprise moves the check to **Custom translation checks** or **Custom source string checks** on the **Quality assurance** page of every project that uses it. The check is turned off there, and the QA issues it found before are cleared, so enable it again in the projects that need it.
 
 Alternatively, to add existing Custom QA Checks from the [Crowdin Store](https://store.crowdin.com/types/qa-check), follow these steps:
 
@@ -48,9 +51,9 @@ Alternatively, to add existing Custom QA Checks from the [Crowdin Store](https:/
 
 ### Code Snippet
 
-Custom QA Checks use JavaScript-based code snippets. These snippets are intended for users with basic JavaScript knowledge who want to create automated validation rules for translations.
+Custom QA Checks use JavaScript-based code snippets. These snippets are intended for users with basic JavaScript knowledge who want to create automated validation rules for translations and source strings.
 
-Each custom QA check works by evaluating a `crowdin` object, which contains the context and content of the translation currently being checked. Your snippet should analyze the translation and return whether it passes the check or requires fixing.
+Each custom QA check works by evaluating a `crowdin` object, which contains the context and content of the translation or source string currently being checked. Your snippet should analyze the text and return whether it passes the check or requires fixing. In a check of source strings, `translation` and `targetLanguage` are empty. The `context` object holds `identifier` and `maxLength` (when set), `file` holds `name` and `fullName`, and the positions in `fixes` refer to `source`. The issues the check finds appear next to the source string in the Editor, once for all languages.
 
 <Aside type="tip">
   Use the [Crowdin Script Editor](https://crowdin.github.io/crowdin-script-editor/) to write, test, and validate your code snippet before adding it to Crowdin Enterprise.
@@ -199,7 +202,7 @@ External QA Checks are Crowdin Apps that extend the built-in QA functionality. T
 - Perform server-side rendering to measure text dimensions with custom fonts.
 - Integrate with third-party services to verify sensitive content.
 
-External QA Checks run as separate services. By default, a check runs in the background after a translation is saved, and any QA issues it finds appear in the Editor as warnings. If its app [supports synchronous checks](/developer/crowdin-apps-module-external-qa-check/#synchronous-checks), the check also runs while a translation is being saved, so translators see the result right away. In the [project's QA settings](/enterprise/project-settings/qa-checks/#configure-qa-checks), you can apply such a check as an **Error** to block translations that fail it.
+External QA Checks run as separate services. By default, a check runs in the background after a translation is saved, and any QA issues it finds appear in the Editor as warnings. If its app [supports synchronous checks](/developer/crowdin-apps-module-external-qa-check/#synchronous-checks), the check also runs while a translation is being saved, so translators see the result right away. In the [project's QA settings](/enterprise/project-settings/qa-checks/#configure-qa-checks), you can apply such a check as an **Error** to block translations that fail it. Apps can also [check source strings](/developer/crowdin-apps-module-external-qa-check/#source-string-checks): such a check runs once per source string, appears under **Custom source string checks** in the project, and never blocks saving a translation.
 
 ### Installing and Configuring External QA Checks
 
@@ -210,7 +213,7 @@ To install and configure an External QA Check:
 <Steps>
   1. Go to **Organization Settings > Custom QA checks**.
   1. Scroll to the **External QA checks** section.
-  1. Click **Add from store**.
+  1. Click **Add apps**.
   1. In the Crowdin Store, find the External QA Check app you want to add and click **Install**.
   1. After installation, configure the app settings (if required). Each app may have different configuration steps depending on its functionality.
   1. Click **Submit** to save the configuration.
@@ -225,11 +228,12 @@ To install and configure an External QA Check:
 
 ## Enabling Custom and External QA Checks in Projects
 
-Once added, both Custom QA Checks and External QA Checks will appear in your project’s **Settings > Quality assurance** alongside Crowdin’s built-in QA checks. You can enable or disable them depending on your project requirements.
+Once added, Custom QA Checks and External QA Checks appear in your project's **Settings > Quality assurance** alongside the built-in QA checks. Checks of translations are under **Custom translation checks**, and checks of source strings are under **Custom source string checks**. You can enable or disable them depending on your project requirements.
 
 <Steps>
   1. Open your project and go to **Settings > Quality assurance**.
-  1. Select the needed QA checks (Custom and External).
+  1. In the **Severity** column, set the needed custom and external QA checks to **Warning**.
+  1. Click **Save**.
 </Steps>
 
 <ReadMore>
