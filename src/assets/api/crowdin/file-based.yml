@@ -26505,22 +26505,11 @@ components:
           example: gpt-5.6-sol
         sourceAction:
           description: 'Filter results to requests produced by this feature or channel'
-          type: string
-          enum:
-            - ai_proxy
-            - ai_gateway
-            - ai_translate_strings
-            - ai_file_translate
-            - ai_prompt_completion
-            - 'pre_translate:manual'
-            - 'pre_translate:workflow'
-            - ai_alignment
-            - qa_check
-            - ai_suggestion
-            - advisor
-          example: ai_gateway
+          allOf:
+            -
+              $ref: '#/components/schemas/AiRequestLogSourceAction'
         promptAction:
-          description: 'Filter results to requests made for this prompt action, e.g. `pre_translate`, `qa_check`, `advisor_context_review`, or a `custom:`-prefixed value'
+          description: 'Filter results to requests made for this prompt action, e.g. `pre_translate`, `qa_check`, `source_qa_check` (Crowdin Enterprise only), `advisor_context_review`, or a `custom:`-prefixed value'
           type: string
           example: qa_check
         statuses:
@@ -26693,20 +26682,9 @@ components:
           example: gpt-5.6-sol
         sourceAction:
           description: 'Feature or channel that produced the request'
-          type: string
-          enum:
-            - ai_proxy
-            - ai_gateway
-            - ai_translate_strings
-            - ai_file_translate
-            - ai_prompt_completion
-            - 'pre_translate:manual'
-            - 'pre_translate:workflow'
-            - ai_alignment
-            - qa_check
-            - ai_suggestion
-            - advisor
-          example: ai_gateway
+          allOf:
+            -
+              $ref: '#/components/schemas/AiRequestLogSourceAction'
         promptAction:
           description: 'Prompt action associated with the request. `null` when the request has no associated action'
           type: string
@@ -26789,6 +26767,22 @@ components:
           example: null
           nullable: true
       type: object
+    AiRequestLogSourceAction:
+      description: 'The feature or channel that produced an AI request'
+      type: string
+      enum:
+        - ai_proxy
+        - ai_gateway
+        - ai_translate_strings
+        - ai_file_translate
+        - ai_prompt_completion
+        - 'pre_translate:manual'
+        - 'pre_translate:workflow'
+        - ai_alignment
+        - qa_check
+        - ai_suggestion
+        - advisor
+      example: ai_gateway
     AiSettingsPatch:
       description: 'A JSON Patch document as defined by <a href="https://tools.ietf.org/html/rfc6902#section-3" target="_blank">RFC 6902</a>'
       type: array
@@ -26899,6 +26893,7 @@ components:
           type: integer
           example: 5
         qaCheckActionAiPromptId:
+          description: 'The prompt (action `qa_check`) of the AI-powered QA check of translations'
           type: integer
           example: 8
           nullable: true
@@ -28817,6 +28812,17 @@ components:
               description: 'If `true`, the app is called while a translation is being saved and can refuse the save. If `false`, the app is called after the translation is saved and can only report an issue.'
               type: boolean
               example: false
+            targets:
+              description: 'What the app checks: translations, source strings or both (manifest `targets`; translations without it). `supportsSynchronousRun` applies to translations only. Source strings are Crowdin Enterprise only: on Crowdin every check runs on translations.'
+              type: array
+              items:
+                type: string
+                enum:
+                  - translations
+                  - sources
+              example:
+                - translations
+                - sources
             scopes:
               type: object
               nullable: true
@@ -32652,6 +32658,7 @@ components:
             - /title
             - /description
             - /snippet
+            - /target
       type: object
       discriminator:
         propertyName: op
@@ -32700,6 +32707,13 @@ components:
         snippet:
           type: string
           example: 'send(JSON.stringify({success: true}));'
+        target:
+          description: 'What the check runs on: each translation (default) or once per source string for all languages. A check of source strings is switched on for a project on its Quality assurance page, not in `customQaCheckIds`. Changing it with PATCH `/target` moves the check in every project of the organization, in the background: it is switched off on the old side and its issues there are deleted; moving it back restores neither'
+          type: string
+          enum:
+            - translations
+            - sources
+          example: translations
       type: object
     CustomQaCheckCollectionResource:
       description: 'Custom QA Check Collection Resource'
@@ -32759,6 +32773,13 @@ components:
           format: date-time
           example: '2019-09-19T14:14:00+00:00'
           nullable: true
+        target:
+          description: 'What the check runs on: each translation, or once per source string for all languages (`crowdin.translation` and `crowdin.targetLanguage` are empty).'
+          type: string
+          enum:
+            - translations
+            - sources
+          example: translations
       type: object
     CustomQaCheck:
       title: 'Custom QA Check'
@@ -32776,6 +32797,13 @@ components:
         description:
           type: string
           example: 'Always return true'
+        target:
+          description: 'What the check runs on: each translation, or once per source string for all languages (`crowdin.translation` and `crowdin.targetLanguage` are empty).'
+          type: string
+          enum:
+            - translations
+            - sources
+          example: translations
       type: object
     CustomSpellcheckerCollectionResource:
       description: 'Custom Spellchecker Collection Resource'
@@ -33786,6 +33814,20 @@ components:
           format: date-time
           example: '2024-09-19T14:14:00+00:00'
           nullable: true
+        targets:
+          description: "What the check runs on: translations, source strings or both (the module's manifest `targets`)."
+          type: array
+          items:
+            type: string
+            enum:
+              - translations
+              - sources
+          example:
+            - translations
+        supportsSynchronousRun:
+          description: 'The app answers while a translation is saved, so the check can block saving (translations only)'
+          type: boolean
+          example: false
       type: object
     FieldPatch:
       description: 'A JSON Patch document as defined by <a href="https://tools.ietf.org/html/rfc6902#section-3" target="_blank">RFC 6902</a>'
@@ -39342,11 +39384,17 @@ components:
               type: integer
               example: 5
             passed:
+              description: 'Translations without QA issues, and those with issues or a check that could not run (`incomplete`, Crowdin Enterprise only) that have at least as many approvals as the project needs to skip QA issues'
               type: integer
               example: 4
             failed:
+              description: 'Translations with QA issues or a check that could not run (`incomplete`, Crowdin Enterprise only) and fewer approvals than that'
               type: integer
               example: 1
+            incomplete:
+              description: 'Of `failed`, the translations where a check could not run, with or without QA issues. Crowdin Enterprise only, always 0 in Crowdin'
+              type: integer
+              example: 0
           type: object
       type: object
     ProjectProgress:
@@ -49171,12 +49219,13 @@ components:
               type: string
               example: 'https://example.com/file.jpg'
             qaIssuesStatus:
-              description: 'QA Issues Status'
+              description: "QA Issues Status: `inProgress` (QA checks are running or not run yet), `failed` (QA checks found issues, even if another check couldn't run), `passed` (no issues), `incomplete` (Crowdin Enterprise only: a check couldn't run, for example for lack of AI credits, and the others found no issues, so the translation isn't fully checked. Such a translation used to be `failed`, with the failure as an `ai_check` issue of the QA checks list)"
               type: string
               enum:
                 - inProgress
                 - failed
                 - passed
+                - incomplete
               example: passed
     AssetTranslation:
       title: 'Asset Translation'
@@ -49305,12 +49354,13 @@ components:
               type: string
               example: '{count, plural, one {# String} other {# Strings}}'
             qaIssuesStatus:
-              description: 'QA Issues Status'
+              description: "QA Issues Status: `inProgress` (QA checks are running or not run yet), `failed` (QA checks found issues, even if another check couldn't run), `passed` (no issues), `incomplete` (Crowdin Enterprise only: a check couldn't run, for example for lack of AI credits, and the others found no issues, so the translation isn't fully checked. Such a translation used to be `failed`, with the failure as an `ai_check` issue of the QA checks list)"
               type: string
               enum:
                 - inProgress
                 - failed
                 - passed
+                - incomplete
               example: passed
     TranslationProviderInfo:
       properties:
@@ -49400,12 +49450,13 @@ components:
               type: string
               example: 'Confirm New Password'
             qaIssuesStatus:
-              description: 'QA Issues Status'
+              description: "QA Issues Status: `inProgress` (QA checks are running or not run yet), `failed` (QA checks found issues, even if another check couldn't run), `passed` (no issues), `incomplete` (Crowdin Enterprise only: a check couldn't run, for example for lack of AI credits, and the others found no issues, so the translation isn't fully checked. Such a translation used to be `failed`, with the failure as an `ai_check` issue of the QA checks list)"
               type: string
               enum:
                 - inProgress
                 - failed
                 - passed
+                - incomplete
               example: passed
     PluralSuggestionOfLanguageTranslation:
       type: object
@@ -49463,12 +49514,13 @@ components:
           items:
             $ref: '#/components/schemas/PluralSuggestionOfLanguageTranslation'
         qaIssuesStatus:
-          description: 'QA Issues Status'
+          description: "QA Issues Status: `inProgress` (QA checks are running or not run yet), `failed` (QA checks found issues, even if another check couldn't run), `passed` (no issues), `incomplete` (Crowdin Enterprise only: a check couldn't run, for example for lack of AI credits, and the others found no issues, so the translation isn't fully checked. Such a translation used to be `failed`, with the failure as an `ai_check` issue of the QA checks list)"
           type: string
           enum:
             - inProgress
             - failed
             - passed
+            - incomplete
           example: passed
       type: object
     StringApproval:
@@ -56508,6 +56560,14 @@ components:
         type: string
         minLength: 1
         example: chat/completions
+    AiRequestLogCollectionSourceAction:
+      name: sourceAction
+      in: query
+      description: "Filter by the feature or channel that produced the request. One of:\n\n * `ai_gateway` - AI Gateway API\n * `ai_proxy` - AI Proxy API\n * `ai_translate_strings` - AI Translate Strings API\n * `ai_file_translate` - AI File Translations API\n * `ai_prompt_completion` - AI Prompt Completion API\n * `pre_translate:manual` - Auto-Translation (manual)\n * `pre_translate:workflow` - Auto-Translation (workflow)\n * `ai_alignment` - Glossary Alignment (Enterprise only)\n * `qa_check` - QA Check\n * `ai_suggestion` - AI suggestion\n * `advisor` - Context Advisor"
+      required: false
+      schema:
+        $ref: '#/components/schemas/AiRequestLogSourceAction'
+      example: ai_gateway
     AiRequestLogCollectionRequestId:
       name: requestId
       in: query
@@ -56538,26 +56598,6 @@ components:
       schema:
         type: string
       example: claude-fable-5
-    AiRequestLogCollectionSourceAction:
-      name: sourceAction
-      in: query
-      description: "Filter by the feature or channel that produced the request. One of:\n\n * `ai_gateway` - AI Gateway API\n * `ai_proxy` - AI Proxy API\n * `ai_translate_strings` - AI Translate Strings API\n * `ai_file_translate` - AI File Translations API\n * `ai_prompt_completion` - AI Prompt Completion API\n * `pre_translate:manual` - Auto-Translation (manual)\n * `pre_translate:workflow` - Auto-Translation (workflow)\n * `ai_alignment` - Glossary Alignment (Enterprise only)\n * `qa_check` - QA Check\n * `ai_suggestion` - AI suggestion\n * `advisor` - Context Advisor"
-      required: false
-      schema:
-        type: string
-        enum:
-          - ai_proxy
-          - ai_gateway
-          - ai_translate_strings
-          - ai_file_translate
-          - ai_prompt_completion
-          - 'pre_translate:manual'
-          - 'pre_translate:workflow'
-          - ai_alignment
-          - qa_check
-          - ai_suggestion
-          - advisor
-      example: ai_gateway
     AiRequestLogCollectionStatuses:
       name: statuses
       in: query
