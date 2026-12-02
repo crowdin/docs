@@ -197,7 +197,7 @@ You can generate a Cost Estimate report based on the following filter parameters
 * Language: All languages or a specific target language.
 
 <Aside>
-  Final translation cost might differ due to various factors such as added or deleted texts, multiple people translating the same string into the same language (both of them will be counted in the Translation Cost), and others.
+  Final translation cost might differ due to various factors such as added or deleted texts, multiple people translating the same string into the same language (both of them will be counted in the Translation Cost), [repeated contributions in tasks](#repeated-contributions), and others.
 </Aside>
 
 ### Generating a Report {#generating-cost-estimate}
@@ -397,6 +397,32 @@ When setting up the report, you can also expand [Advanced settings](#advanced-se
   If the scope of a task changes after contributions have already been made (e.g., if some strings were removed from the task), these contributions will still be included when generating a Translation Cost report for **All Tasks** or a **specific task**.
 </Aside>
 
+### Contributions Made in Tasks
+
+To show the actual amount of work done in a task, Translation Cost reports record contributions made in a task under that task. A contribution counts as made in a task when a contributor saves a translation or an approval in the Editor opened from the task, the task has the To Do or In Progress status, and the string is assigned to that contributor. Contributions made in any other way (outside a task, via API, by uploading a file, or by auto-translation) are recorded without a task, and so are contributions made before November 30, 2026.
+
+#### Report for Tasks
+
+A Translation Cost report generated for a task includes the contributions recorded under that task and the contributions recorded without a task on the task's strings in the task's language, made after the task was created. Contributions recorded under another task are counted only in that task's report. For example, translations made in a translation task aren't included in the report for its proofreading task, and approvals made in the proofreading task aren't included in the report for the translation task.
+
+<Aside>
+  Contributions recorded without a task are included in the report of every task that contains the string in that language and was created before the contribution was made. If you add up the costs of several such tasks, these contributions are counted more than once. To get the total cost for a period, generate the report for a time period without selecting tasks.
+</Aside>
+
+#### Repeated Contributions
+
+If a string has multiple translations made by the same person, only one is counted, so the same work isn't paid for repeatedly. Tasks are the exception: when a task includes strings its assignee already translated or approved before the task was created, their work in the task is counted again, so the task's report matches the work done in it.
+
+A repeated contribution in a task:
+
+* Is counted in a task created after the contributor's last counted contribution of the same type (translation or approval) on the string.
+* Is shared by the tasks created before that contribution, so tasks that run at the same time don't count the same work twice. It is recorded under the task where the contributor adds it first, and the other tasks don't include it in their reports.
+* Is counted once per task, however many translations the contributor adds in it.
+* Is priced by the match values of the new translation and doesn't add to savings.
+* Is included in the task's report and in the report for the period when it was made.
+
+Counting repeated contributions in tasks cannot be disabled.
+
 ### Rates {#rates-translation-cost}
 
 You can set the prices for Base rates and configure Net Rate Schemes (percentage of the full translation rate paid for translation and proofreading based on **TM Match**, **MT Match**, **AI Match**, and **Other translations**).
@@ -406,7 +432,7 @@ You can set the prices for Base rates and configure Net Rate Schemes (percentage
 In the Base Rates section, you can set the rate for the following type of work:
 
 * **Full translation** &ndash; for each translation made by a person.
-  <Aside>If the string has multiple translations made by the same person, only one is counted. If the string has several translations made by different people, each of them is counted.</Aside>
+  <Aside>If the string has multiple translations made by the same person, only one is counted, except for [repeated contributions in tasks](#repeated-contributions). If the string has several translations made by different people, each of them is counted.</Aside>
 
 #### Advanced Settings {#advanced-settings-translation-cost}
 
@@ -758,7 +784,7 @@ In addition to the Translation Cost report, which is based on the Contribution R
 
 The Contribution Raw Data report provides various columns depending on the selected mode (translations, approvals, or votes). Each column offers specific insights, for example `source string text hash`, which is useful for identifying changes in source strings despite having the same `stringId`. It's important to note that multiple records can exist for the same `stringId` if the source hash or plural form varies.
 
-For repeated translations by the same user on the same source string, into the same target language, the same plural form, and if the source text has not changed, only the `translationId`, `targetUnits`, and `updatedAt` columns will update in the report statistics. Deleted translations are also included in the count. Understanding these columns can help you better interpret the raw data and optimize your localization process.
+For repeated translations by the same user on the same source string, into the same target language, the same plural form, and if the source text has not changed, only the `translationId`, `targetUnits`, and `updatedAt` columns will update in the report statistics. Deleted translations are also included in the count. A repeated contribution counted in a task (see [Repeated Contributions](#repeated-contributions)) is added as a separate record with the task's identifier in the `taskId` column, so you can see which task it was counted for. When the report is generated for a task, it includes the contributions recorded under that task and those recorded without a task. The report's dates set the period, not the task's creation date. Understanding these columns can help you better interpret the raw data and optimize your localization process.
 
 View the available report columns and their mode applicability (i.e., translations, approvals, and votes) in the following table:
 
