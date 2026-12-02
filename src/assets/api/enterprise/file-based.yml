@@ -13932,7 +13932,7 @@ paths:
       tags:
         - 'Translation Status'
       summary: 'Revalidate QA Checks'
-      description: "**Required scopes:** `project.status.qa-check` (Read and Write).\n\nTriggers revalidation of all QA checks for the project"
+      description: "**Required scopes:** `project.status.qa-check` (Read and Write).\n\nStarts a background job that rechecks translations with the QA checks that support revalidation: AI QA checks and external QA checks that have not checked the existing translations yet. Approved translations are skipped. Poll the job via [QA Checks Revalidation Status](#operation/api.projects.qa-checks.revalidate.get), see [asynchronous operation](#section/Introduction/Asynchronous-Operations).\n\n__Note:__ `terms` in `qaCheckCategories` is deprecated: it is accepted but skipped, as Terms QA checks rerun on their own when a glossary changes"
       operationId: api.projects.qa-checks.revalidate.post
       parameters:
         -
@@ -13944,9 +13944,9 @@ paths:
             schema:
               properties:
                 qaCheckCategories:
-                  description: 'QA check categories to revalidate. If not specified, all active categories will be checked. You can get the list of available QA check categories via [Get Project](#operation/api.projects.get)'
+                  description: 'QA check categories to revalidate. If not specified, all active categories that support revalidation will be checked. `terms` is deprecated. You can get the list of available QA check categories via [Get Project](#operation/api.projects.get)'
                   type: array
-                  items: { type: string, enum: [terms, ai] }
+                  items: { type: string, enum: [ai, terms] }
                   example: [ai]
                 languageIds:
                   description: 'Language IDs to revalidate. If not specified, all languages will be checked. Get Project Target Languages via [Get Project](#operation/api.projects.get)'
@@ -13971,6 +13971,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EnterpriseQaCheckRevalidationResource'
+        '400':
+          description: 'Invalid request, QA checks are not enabled, or a requested category cannot be revalidated'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
         '401':
           description: Unauthorized
           content:
@@ -14064,6 +14070,12 @@ paths:
       responses:
         '204':
           description: 'QA checks revalidation was successfully canceled'
+        '400':
+          description: 'The revalidation has already finished, is being canceled by another request, or did not stop within 30 seconds'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
         '401':
           description: Unauthorized
           content:
@@ -30826,7 +30838,7 @@ components:
             - denied
           example: granted
         scopes:
-          description: 'Scopes the decision was made for - a snapshot of the application scopes at decision time.<br><br>Available scopes: `*`, `language`, `user`, `team`, `notification`, `custom_language`, `group`, `tm`, `glossary`, `style-guide`, `mt`, `ai`, `ai.provider`, `ai.prompt`, `ai.proxy`, `ai.translate`, `automation`, `automation.rule`, `automation.rule.execution`, `webhook`, `project`, `project.settings`, `project.member`, `project.status`, `project.status.issue`, `project.status.progress`, `project.status.qa-check`, `project.source`, `project.source.file`, `project.source.string`, `project.translation`, `project.screenshot`, `project.webhook`, `project.task`, `project.dictionary`, `project.report`, `project.advisor`, `client`, `vendor`, `field`, `security-log`, `application`, `application.installation`, `application.proxy`, `application.consent`, `application.storage`, `organization`, `custom-spellchecker`, `external-qa-check`.<br><br>Each scope supports `:read` and `:write` modifiers (e.g. `project:read`, `project:write`); without a modifier the scope grants both'
+          description: "Scopes the decision was made for - a snapshot of the application scopes at decision time.\n\nAvailable scopes: `*`, `language`, `user`, `team`, `notification`, `custom_language`, `group`, `tm`, `glossary`, `style-guide`, `mt`, `ai`, `ai.provider`, `ai.prompt`, `ai.proxy`, `ai.translate`, `automation`, `automation.rule`, `automation.rule.execution`, `webhook`, `project`, `project.settings`, `project.member`, `project.status`, `project.status.issue`, `project.status.progress`, `project.status.qa-check`, `project.source`, `project.source.file`, `project.source.string`, `project.translation`, `project.screenshot`, `project.webhook`, `project.task`, `project.dictionary`, `project.report`, `project.advisor`, `client`, `vendor`, `field`, `security-log`, `application`, `application.installation`, `application.proxy`, `application.consent`, `application.storage`, `organization`, `custom-spellchecker`, `external-qa-check`.\n\nAdd `:read` to a scope to grant read access only, e.g. `project:read`. A scope without a modifier or with `:write` grants read and write."
           type: array
           items:
             type: string
@@ -30893,7 +30905,7 @@ components:
           description: 'Relative URL (within the application bundle) of the application logo'
           type: string
         scopes:
-          description: 'OAuth scopes granted to the app for host-proxied Crowdin API calls.<br><br>Available scopes: `*`, `language`, `user`, `team`, `notification`, `custom_language`, `group`, `tm`, `glossary`, `style-guide`, `mt`, `ai`, `ai.provider`, `ai.prompt`, `ai.proxy`, `ai.translate`, `automation`, `automation.rule`, `automation.rule.execution`, `webhook`, `project`, `project.settings`, `project.member`, `project.status`, `project.status.issue`, `project.status.progress`, `project.status.qa-check`, `project.source`, `project.source.file`, `project.source.string`, `project.translation`, `project.screenshot`, `project.webhook`, `project.task`, `project.dictionary`, `project.report`, `project.advisor`, `client`, `vendor`, `field`, `security-log`, `application`, `application.installation`, `application.proxy`, `application.consent`, `application.storage`, `organization`, `custom-spellchecker`, `external-qa-check`.<br><br>Each scope supports `:read` and `:write` modifiers (e.g. `project:read`, `project:write`); without a modifier the scope grants both.'
+          description: "OAuth scopes granted to the app for host-proxied Crowdin API calls.\n\nAvailable scopes: `*`, `language`, `user`, `team`, `notification`, `custom_language`, `group`, `tm`, `glossary`, `style-guide`, `mt`, `ai`, `ai.provider`, `ai.prompt`, `ai.proxy`, `ai.translate`, `automation`, `automation.rule`, `automation.rule.execution`, `webhook`, `project`, `project.settings`, `project.member`, `project.status`, `project.status.issue`, `project.status.progress`, `project.status.qa-check`, `project.source`, `project.source.file`, `project.source.string`, `project.translation`, `project.screenshot`, `project.webhook`, `project.task`, `project.dictionary`, `project.report`, `project.advisor`, `client`, `vendor`, `field`, `security-log`, `application`, `application.installation`, `application.proxy`, `application.consent`, `application.storage`, `organization`, `custom-spellchecker`, `external-qa-check`.\n\nAdd `:read` to a scope to grant read access only, e.g. `project:read`. A scope without a modifier or with `:write` grants read and write."
           type: array
           items:
             type: string
@@ -42103,7 +42115,7 @@ components:
           example: 'Syncs glossaries between Acme and Crowdin'
           nullable: true
         scopes:
-          description: 'Scopes the client may request. Default is `*`. The client cannot get a scope that the token or the app making this request lacks, so a caller without `*` has to list the scopes here.<br><br>Available scopes: `*`, `user`, `team`, `field`, `notification`, `tm`, `glossary`, `style-guide`, `mt`, `webhook`, `manager`, `vendor`, `client`, `group`, `project`, `project.settings`, `project.member`, `project.status`, `project.status.issue`, `project.status.progress`, `project.status.qa-check`, `project.source`, `project.source.file`, `project.source.string`, `project.translation`, `project.task`, `project.dictionary`, `project.report`, `project.advisor`, `project.placeholder`, `project.discussion`, `project.webhook`, `project.screenshot`, `security-log`, `ai`, `ai.prompt`, `ai.provider`, `ai.proxy`, `ai.translate`, `ai.request-log`, `application`, `application.installation`, `application.proxy`, `application.consent`, `application.storage`, `application.credits`, `application.transaction`, `organization`, `billing`, `custom-placeholder`, `custom-spellchecker`, `language`, `external-qa-check`, `automation`, `automation.rule`, `automation.rule.execution`, `oauth-client`.<br><br>Each scope supports `:read` and `:write` modifiers (e.g. `project:read`); without a modifier the scope grants both'
+          description: "Scopes the client may request. Default is `*`. The client cannot get a scope that the token or the app making this request lacks, so a caller without `*` has to list the scopes here.\n\nAvailable scopes: `*`, `user`, `team`, `field`, `notification`, `tm`, `glossary`, `style-guide`, `mt`, `webhook`, `manager`, `vendor`, `client`, `group`, `project`, `project.settings`, `project.member`, `project.status`, `project.status.issue`, `project.status.progress`, `project.status.qa-check`, `project.source`, `project.source.file`, `project.source.string`, `project.translation`, `project.task`, `project.dictionary`, `project.report`, `project.advisor`, `project.placeholder`, `project.discussion`, `project.webhook`, `project.screenshot`, `security-log`, `ai`, `ai.prompt`, `ai.provider`, `ai.proxy`, `ai.translate`, `ai.request-log`, `application`, `application.installation`, `application.proxy`, `application.consent`, `application.storage`, `application.credits`, `application.transaction`, `organization`, `billing`, `custom-placeholder`, `custom-spellchecker`, `language`, `external-qa-check`, `automation`, `automation.rule`, `automation.rule.execution`, `oauth-client`.\n\nAdd `:read` to a scope to grant read access only, e.g. `project:read`. A scope without a modifier or with `:write` grants read and write."
           type: array
           items:
             type: string
