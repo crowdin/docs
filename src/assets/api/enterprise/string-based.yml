@@ -22824,7 +22824,7 @@ paths:
         -
           name: lastSeenFrom
           in: query
-          description: "Date in UTC, ISO 8601.\n\n__NOTE:__ Must be used together with `lastSeenTo`"
+          description: "Filter results to users last seen after this date, in UTC ISO 8601 format\n\n__Note:__ Must be used together with `lastSeenTo`"
           required: false
           schema:
             type: string
@@ -22832,7 +22832,7 @@ paths:
         -
           name: lastSeenTo
           in: query
-          description: "Date in UTC, ISO 8601.\n\n__NOTE:__ Must be used together with `lastSeenFrom`"
+          description: "Filter results to users last seen before this date, in UTC ISO 8601 format\n\n__Note:__ Must be used together with `lastSeenFrom`"
           required: false
           schema:
             type: string
@@ -22848,6 +22848,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserCollectionResource'
+        '400':
+          description: 'Invalid Request Parameters'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
         '401':
           description: Unauthorized
           content:
@@ -23074,6 +23080,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthenticateError'
+  '/users/{userId}/invitations':
+    post:
+      tags:
+        - Users
+      summary: 'Resend User Invitation'
+      description: "**Required scopes:** `user` (Read and Write).\n\nSends the organization invitation email again to a user who has not accepted it yet and returns the user. The request has no body.\n\nTo find invitations that are still pending, use [List Users](#operation/api.users.getMany) with `status=pending` and `orderBy=createdAt`. For a pending user, `createdAt` is the date of the invitation.\n\n__Note:__ An invitation can be resent up to 5 times per day for each user"
+      operationId: api.users.invitations.post
+      parameters:
+        -
+          $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: 'Invitation was resent'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'User with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+        '409':
+          description: 'User has already accepted the invitation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictExceptionResource'
+        '429':
+          description: 'Resend limit for this user is reached'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsExceptionResource'
   '/users/{userId}/projects/permissions':
     get:
       tags:
