@@ -9834,6 +9834,196 @@ paths:
               schema:
                 $ref: '#/components/schemas/ServiceUnavailableExceptionResource'
       deprecated: true
+  '/projects/{projectId}/join-requests':
+    get:
+      tags:
+        - Users
+      summary: 'List Project Join Requests'
+      description: "**Required scopes:** `project.member` (Read only).\n\nReturns requests from users who asked to join the project as translators. By default, only `pending` requests are returned, sorted by ID.\n\n__Note:__ A language coordinator sees only requests for the languages they coordinate"
+      operationId: api.projects.join-requests.getMany
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          name: status
+          in: query
+          description: 'Filter results to join requests with the given statuses: `pending`, `accepted`, `rejected`. It can be one status or a list of comma-separated ones. Default is `pending`'
+          required: false
+          schema:
+            type: string
+            default: pending
+          example: 'pending,accepted'
+        -
+          name: languageIds
+          in: query
+          description: 'Filter results to join requests for the given target languages. Get via [Project Target Languages](#operation/api.projects.get). It can be one language ID or a list of comma-separated ones'
+          required: false
+          schema:
+            type: string
+          example: 'uk,de'
+        -
+          name: userIds
+          in: query
+          description: 'Filter results to join requests sent by the given users. It can be one user ID or a list of comma-separated ones'
+          required: false
+          schema:
+            type: string
+          example: '31,57'
+        -
+          name: orderBy
+          in: query
+          description: 'Sort results by `id` or `createdAt`. Read more about [sorting rules](#section/Introduction/Sorting)'
+          required: false
+          schema:
+            type: string
+            default: id
+            enum:
+              - id
+              - createdAt
+          example: 'createdAt desc'
+        -
+          $ref: '#/components/parameters/PaginationLimit'
+        -
+          $ref: '#/components/parameters/PaginationOffset'
+      responses:
+        '200':
+          description: 'Join requests list'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequestCollectionResource'
+        '400':
+          description: 'Invalid Request Parameters'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+  '/projects/{projectId}/join-requests/{joinRequestId}':
+    get:
+      tags:
+        - Users
+      summary: 'Get Project Join Request'
+      description: "**Required scopes:** `project.member` (Read only).\n\nReturns a single request from a user who asked to join the project as a translator."
+      operationId: api.projects.join-requests.get
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          name: joinRequestId
+          in: path
+          description: 'ID of the join request. Get via [List Project Join Requests](#operation/api.projects.join-requests.getMany)'
+          required: true
+          schema:
+            type: integer
+          example: 12
+      responses:
+        '200':
+          description: 'Join request data'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequestResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project or join request with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+    patch:
+      tags:
+        - Users
+      summary: 'Edit Project Join Request'
+      description: "**Required scopes:** `project.member` (Read and Write).\n\nAccepts or rejects a pending join request. Accepting adds the user to the project as a translator of the requested language and notifies the user and the project managers. Rejecting sends no notification to the user.\n\n__Note:__ A language coordinator can process requests only for the languages they coordinate"
+      operationId: api.projects.join-requests.patch
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          name: joinRequestId
+          in: path
+          description: 'ID of the join request. Get via [List Project Join Requests](#operation/api.projects.join-requests.getMany)'
+          required: true
+          schema:
+            type: integer
+          example: 12
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRequestPatch'
+      responses:
+        '200':
+          description: 'Join request data'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequestResource'
+        '400':
+          description: 'Invalid Request Parameters'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project or join request with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+        '409':
+          description: 'Join request has already been processed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictExceptionResource'
+        '429':
+          description: 'Join request is being processed by another request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsExceptionResource'
   '/projects/{projectId}/labels/{labelId}/strings':
     post:
       tags:
@@ -22402,7 +22592,7 @@ paths:
       tags:
         - Users
       summary: 'List Project Members'
-      description: '**Required scopes:** `project.member` (Read only).'
+      description: "**Required scopes:** `project.member` (Read only).\n\nReturns a list of project members with their roles and permissions."
       operationId: api.projects.members.getMany
       parameters:
         -
@@ -22430,7 +22620,7 @@ paths:
         -
           name: role
           in: query
-          description: 'Defines role type'
+          description: "Filter results to members with this role. `pending` also returns users who asked to join the project. Get their requests via [List Project Join Requests](#operation/api.projects.join-requests.getMany). Developers can't filter by `pending`, and a language coordinator gets pending users only for the languages they coordinate"
           required: false
           schema:
             type: string
@@ -22446,7 +22636,7 @@ paths:
         -
           name: languageId
           in: query
-          description: 'Language Identifier. Get via [Project Target Languages](#operation/api.projects.get)'
+          description: 'Filter results to members with access to this target language. Get via [Project Target Languages](#operation/api.projects.get)'
           required: false
           schema:
             type: string
@@ -37507,6 +37697,122 @@ components:
         languageId:
           type: integer
           example: 50
+      type: object
+    JoinRequestPatch:
+      description: 'A JSON Patch document as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-3)'
+      type: array
+      items:
+        $ref: '#/components/schemas/JoinRequestOperation'
+    JoinRequestOperation:
+      description: 'A JSON Patch operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4)'
+      required:
+        - op
+        - path
+        - value
+      properties:
+        op:
+          description: 'Patch operation to perform'
+          type: string
+          enum:
+            - replace
+          example: replace
+        path:
+          description: 'A JSON Pointer as defined by [RFC 6901](https://tools.ietf.org/html/rfc6901)'
+          type: string
+          format: json-pointer
+          enum:
+            - /status
+          example: /status
+        value:
+          description: 'New join request status. One of: `accepted`, `rejected`'
+          type: string
+          enum:
+            - accepted
+            - rejected
+          example: accepted
+      type: object
+    JoinRequestCollectionResource:
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/JoinRequestResource'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+    JoinRequestResource:
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/Resource'
+        -
+          properties:
+            data:
+              $ref: '#/components/schemas/JoinRequest'
+    JoinRequest:
+      title: 'Join Request'
+      properties:
+        id:
+          description: 'ID of the join request'
+          type: integer
+          example: 12
+        userId:
+          description: 'ID of the user who asked to join the project'
+          type: integer
+          example: 31
+        user:
+          description: 'User who asked to join the project'
+          properties:
+            id:
+              description: 'ID of the user'
+              type: integer
+              example: 31
+            username:
+              description: 'Username of the user'
+              type: string
+              example: olena
+            fullName:
+              description: 'Full name of the user, or the username when the full name is not set'
+              type: string
+              example: 'Olena Koval'
+            avatarUrl:
+              description: 'URL of the user avatar'
+              type: string
+              example: 'https://crowdin-static.downloads.crowdin.com/avatar/13240049/medium/5cf4d2e1b0b9b6b7e8e1a2b9f7c0d0c1.png'
+          type: object
+        languageId:
+          description: 'ID of the target language the user asked to translate. Get via [Project Target Languages](#operation/api.projects.get)'
+          type: string
+          example: uk
+        message:
+          description: 'Message the user left with the request. `null` when the user left no message'
+          type: string
+          example: 'I would like to help with the Ukrainian translation'
+          nullable: true
+        status:
+          description: 'Join request status. One of: `pending`, `accepted`, `rejected`'
+          type: string
+          enum:
+            - pending
+            - accepted
+            - rejected
+          example: pending
+        createdAt:
+          description: 'Date the join request was sent, in ISO 8601 format'
+          type: string
+          format: date-time
+          example: '2026-09-20T11:11:05+00:00'
+        updatedAt:
+          description: 'Date the join request was last updated, in ISO 8601 format. Equals `createdAt` until the request is processed'
+          type: string
+          format: date-time
+          example: '2026-09-21T09:30:00+00:00'
       type: object
     LabelPatch:
       description: 'A JSON Patch document as defined by <a href="https://tools.ietf.org/html/rfc6902#section-3" target="_blank">RFC 6902</a>'
