@@ -31,11 +31,7 @@ paths:
         -
           $ref: '#/components/parameters/ProjectId'
         -
-          name: applicationIdentifier
-          in: path
-          required: true
-          schema:
-            type: string
+          $ref: '#/components/parameters/ApplicationIdentifier'
         -
           name: moduleKey
           in: path
@@ -7213,7 +7209,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExternalQaCheckCollectionResource'
+                $ref: '#/components/schemas/ExternalQaCheckResource'
         '401':
           description: Unauthorized
           content:
@@ -12840,6 +12836,7 @@ paths:
         -
           name: name
           in: query
+          description: 'Filter report archives by report name'
           schema:
             type: string
             enum:
@@ -14906,12 +14903,14 @@ paths:
         -
           name: ipAddress
           in: query
+          description: 'Filter security logs by IP address'
           schema:
             type: string
           example: 127.0.0.1
         -
           name: userId
           in: query
+          description: 'Filter security logs by user identifier. Get via [List Users](#operation/api.users.getMany)'
           schema:
             type: integer
           example: 1
@@ -15028,6 +15027,7 @@ paths:
         -
           name: ipAddress
           in: query
+          description: 'Filter security logs by IP address'
           schema:
             type: string
           example: 127.0.0.1
@@ -22870,7 +22870,7 @@ paths:
       tags:
         - Users
       summary: 'Invite User'
-      description: '**Required scopes:** `user` (Read and Write).'
+      description: "**Required scopes:** `user` (Read and Write).\n\nInvites a user to the organization by email and sends them an invitation email. The invited user has the `pending` status until they accept the invitation."
       operationId: api.users.post
       requestBody:
         content:
@@ -22914,6 +22914,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MethodNotAllowedExceptionResource'
+        '409':
+          description: 'Conflict. A user with this email was added by a concurrent request.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictExceptionResource'
         '503':
           description: 'Service Unavailable'
           content:
@@ -23857,6 +23863,8 @@ paths:
                   - { $ref: '#/components/schemas/ProofreadByVendorStepResponse' }
                   - { $ref: '#/components/schemas/TmPreTranslateStepResponse' }
                   - { $ref: '#/components/schemas/MtPreTranslateStepResponse' }
+                  - { $ref: '#/components/schemas/AiPreTranslateStepResponse' }
+                  - { $ref: '#/components/schemas/TranslateByApiVendorStepResponse' }
                   - { $ref: '#/components/schemas/CrowdsourceStepResponse' }
         '400':
           description: 'Invalid Request Parameters'
@@ -24307,6 +24315,7 @@ components:
             - flagged
             - clear
             - not_applicable
+            - null
           example: flagged
           nullable: true
         severity:
@@ -24953,10 +24962,12 @@ components:
           type: string
           format: date-time
           example: '2019-09-23T11:26:54+00:00'
+          nullable: true
         finishedAt:
           type: string
           format: date-time
           example: '2019-09-23T11:26:54+00:00'
+          nullable: true
       type: object
     AiFineTuningEvent:
       properties:
@@ -25116,6 +25127,7 @@ components:
                 cost:
                   type: number
                   format: float
+                  nullable: true
                 costCurrency:
                   type: string
                   example: USD
@@ -25427,14 +25439,17 @@ components:
         companyDescription:
           description: 'Use field `snippets` instead'
           type: string
+          nullable: true
           deprecated: true
         projectDescription:
           description: 'Use field `snippets` instead'
           type: string
+          nullable: true
           deprecated: true
         audienceDescription:
           description: 'Use field `snippets` instead'
           type: string
+          nullable: true
           deprecated: true
         customPlaceholders:
           description: 'Use field `snippets` instead'
@@ -25461,6 +25476,7 @@ components:
                 type: string
                 example: uk
           type: object
+          nullable: true
         glossaryTerms:
           type: boolean
         tmSuggestions:
@@ -25504,14 +25520,17 @@ components:
         companyDescription:
           description: 'Use field `snippets` instead'
           type: string
+          nullable: true
           deprecated: true
         projectDescription:
           description: 'Use field `snippets` instead'
           type: string
+          nullable: true
           deprecated: true
         audienceDescription:
           description: 'Use field `snippets` instead'
           type: string
+          nullable: true
           deprecated: true
         customPlaceholders:
           description: 'Use field `snippets` instead'
@@ -25627,6 +25646,7 @@ components:
                 type: string
                 example: uk
           type: object
+          nullable: true
         retryOnQaIssues:
           description: 'Available only for pre-translate action. If omitted on create, it is `true`. If omitted on update, the stored value is kept, unless the prompt switches from `external` mode, then it is `true`. Deprecated: rely on these defaults instead of sending it'
           type: boolean
@@ -25658,6 +25678,7 @@ components:
                   type: array
                   items: { type: string, example: uk }
               type: object
+              nullable: true
     ai.prompt.config.basic_mode.enterprise.pre_translate:
       title: 'Basic mode (pre-translate action), deprecated'
       description: 'Deprecated. Use `external` mode with the AI Pipeline app or `advanced` mode instead'
@@ -25720,6 +25741,7 @@ components:
         options:
           description: 'Options to compile the prompt. Get from configurator'
           type: object
+          nullable: true
           additionalProperties: true
         retryOnQaIssues:
           description: 'Available only for pre-translate action and may be disabled by AI prompt provider. If omitted on create, it is `false`. If omitted on update, the stored value is kept while the prompt stays in `external` mode with the same `identifier` and `key`, otherwise it is `false`. Deprecated: rely on these defaults instead of sending it'
@@ -25969,13 +25991,16 @@ components:
           type: string
           format: date-time
           example: '2019-09-23T11:26:54+00:00'
+          nullable: true
         finishedAt:
           type: string
           format: date-time
           example: '2019-09-23T11:26:54+00:00'
+          nullable: true
         eta:
           type: string
           example: '1 second'
+          nullable: true
           deprecated: true
       type: object
     AiPrompt:
@@ -26005,6 +26030,7 @@ components:
           items:
             type: integer
             example: 1
+          nullable: true
         config:
           description: 'AI prompt configuration'
           type: object
@@ -26661,7 +26687,6 @@ components:
           example: open_ai
         credentials:
           description: 'Credentials of the AI provider, with API keys and custom header values masked. When `useSystemCredentials` is `true`, holds only the `region` of a `crowdin_ai` provider and is `null` for other types'
-          type: object
           nullable: true
           oneOf:
             -
@@ -27032,13 +27057,16 @@ components:
           type: string
           format: date-time
           example: '2024-05-23T11:26:54+00:00'
+          nullable: true
         finishedAt:
           type: string
           format: date-time
           example: '2024-05-23T11:26:54+00:00'
+          nullable: true
         eta:
           type: string
           example: '1 second'
+          nullable: true
       type: object
     AiRequestLogExportForm:
       title: 'AI Request Log Export'
@@ -27458,9 +27486,11 @@ components:
         preTranslationAiPromptId:
           type: integer
           example: 2
+          nullable: true
         editorSuggestionAiPromptId:
           type: integer
           example: 5
+          nullable: true
         qaCheckActionAiPromptId:
           description: 'The prompt (action `qa_check`) of the AI-powered QA check of translations'
           type: integer
@@ -27964,7 +27994,11 @@ components:
           type: string
           example: 'https://localhost.dev/crowdin.json'
         permissions:
-          $ref: '#/components/schemas/applications.installations.permissions'
+          description: 'Application permissions'
+          type: object
+          allOf:
+            -
+              $ref: '#/components/schemas/applications.installations.permissions'
         modules:
           $ref: '#/components/schemas/applications.installations.modules'
         assignAgent:
@@ -28010,7 +28044,10 @@ components:
             items:
               $ref: '#/components/schemas/ApplicationManifestModuleDefinition'
         default_permissions:
-          $ref: '#/components/schemas/ApplicationDefaultPermissions'
+          description: 'Default audience the app is available to after installation (users and projects)'
+          allOf:
+            -
+              $ref: '#/components/schemas/ApplicationDefaultPermissions'
         bundle:
           $ref: '#/components/schemas/ApplicationBundle'
       type: object
@@ -28023,7 +28060,11 @@ components:
         manifest:
           $ref: '#/components/schemas/ApplicationManifest'
         permissions:
-          $ref: '#/components/schemas/applications.installations.permissions'
+          description: 'Application permissions'
+          type: object
+          allOf:
+            -
+              $ref: '#/components/schemas/applications.installations.permissions'
         modules:
           $ref: '#/components/schemas/applications.installations.modules'
       type: object
@@ -28075,7 +28116,11 @@ components:
               - crowdin
               - crowdin-enterprise
         permissions:
-          $ref: '#/components/schemas/applications.installations.modules.module.permissions'
+          description: 'Who can access this module (overrides the application-level default permissions)'
+          type: object
+          allOf:
+            -
+              $ref: '#/components/schemas/applications.installations.modules.module.permissions'
       type: object
     ApplicationDefaultPermissions:
       title: 'Application default permissions'
@@ -30381,6 +30426,7 @@ components:
         title:
           type: string
           example: 'Master branch'
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -30431,10 +30477,12 @@ components:
           type: string
           format: date-time
           example: '2019-09-23T11:26:54+00:00'
+          nullable: true
         finishedAt:
           type: string
           format: date-time
           example: '2019-09-23T11:26:54+00:00'
+          nullable: true
       type: object
     BranchMergeSummary:
       title: 'Branch Merge Summary'
@@ -30493,10 +30541,12 @@ components:
           type: string
           format: date-time
           example: '2019-09-23T11:26:54+00:00'
+          nullable: true
         finishedAt:
           type: string
           format: date-time
           example: '2019-09-23T11:26:54+00:00'
+          nullable: true
       type: object
     FileBasedProjectBranch:
       title: Branch
@@ -30509,6 +30559,7 @@ components:
             exportPattern:
               type: string
               example: '%three_letters_code%'
+              nullable: true
             priority:
               type: string
               example: normal
@@ -30788,11 +30839,13 @@ components:
         sourceLanguageExportPattern:
           type: string
           example: strings-%two_letters_code%.resx
+          nullable: true
         labelMatchRule:
           type: string
           enum:
             - all
             - any
+            - null
           example: all
           nullable: true
         excludeLabelMatchRule:
@@ -30800,6 +30853,7 @@ components:
           enum:
             - all
             - any
+            - null
           example: any
           nullable: true
         labelIds:
@@ -30856,6 +30910,7 @@ components:
               items:
                 type: string
                 example: uk
+              nullable: true
             skipUntranslatedStrings:
               type: boolean
               example: false
@@ -30887,6 +30942,7 @@ components:
         eta:
           type: string
           example: '1 second'
+          nullable: true
           deprecated: true
       type: object
     ClientCollectionResource:
@@ -30933,6 +30989,7 @@ components:
         description:
           type: string
           example: 'John Smith Organization'
+          nullable: true
         status:
           type: string
           enum:
@@ -30972,6 +31029,7 @@ components:
           type: string
           example: 'This is a sample definition.'
         translatable:
+          description: 'Defines whether the concept is translatable. If `false`, its target language terms are not shown in the Editor'
           type: boolean
           default: 'true'
           example: 'true'
@@ -30988,6 +31046,7 @@ components:
           type: string
           example: www.example.com/image.png
         languagesDetails:
+          description: 'Definition and note for each language of the concept'
           type: array
           items:
             $ref: '#/components/schemas/ConceptUpdateLanguagesDetails'
@@ -31064,29 +31123,35 @@ components:
         userId:
           type: integer
           example: 6
+          nullable: true
         glossaryId:
           type: integer
           example: 6
         subject:
           type: string
           example: general
+          nullable: true
         definition:
           type: string
           example: 'Some definition'
+          nullable: true
         translatable:
           type: boolean
           example: true
         note:
           type: string
           example: 'Any kind of note, such as a usage note, explanation, or instruction'
+          nullable: true
         url:
           description: 'Base URL'
           type: string
           example: www.example.com
+          nullable: true
         figure:
           description: 'Figure URL'
           type: string
           example: www.example.com/image.png
+          nullable: true
         languagesDetails:
           type: array
           items:
@@ -31096,11 +31161,13 @@ components:
           type: string
           format: date-time
           example: '2019-09-23T07:19:47+00:00'
+          nullable: true
         updatedAt:
           description: 'UTC timezone'
           type: string
           format: date-time
           example: '2019-09-23T07:19:47+00:00'
+          nullable: true
         fields:
           oneOf:
             -
@@ -31171,6 +31238,7 @@ components:
         error:
           properties:
             key:
+              description: 'Name of the parameter the error refers to, or the index of the item in an array request body, such as a JSON Patch operation'
               type: string
               example: name
             errors:
@@ -31367,6 +31435,9 @@ components:
     Pagination:
       title: Pagination
       description: 'Pagination Response Model'
+      required:
+        - offset
+        - limit
       properties:
         offset:
           type: integer
@@ -31620,9 +31691,11 @@ components:
         - definition
       properties:
         description:
+          description: 'Custom placeholder description'
           type: string
           example: 'URL validation'
         definition:
+          description: 'Custom placeholder expression. Read more about creating [custom placeholder expressions](https://support.crowdin.com/enterprise/custom-placeholders/#expression-syntax-elements)'
           type: string
           example: 'start, then "http", maybe "s", then "://", maybe "www.", anything but " ", end'
         argumentDelimiter:
@@ -31671,6 +31744,7 @@ components:
           type: integer
           example: 1
         definition:
+          description: 'Custom placeholder expression. Read more about creating [custom placeholder expressions](https://support.crowdin.com/enterprise/custom-placeholders/#expression-syntax-elements)'
           type: string
           example: 'start, then "http", maybe "s", then "://", maybe "www.", anything but " ", end'
         description:
@@ -31963,6 +32037,7 @@ components:
             - inProgress
             - success
             - failed
+            - null
           example: success
           nullable: true
         progress:
@@ -33079,6 +33154,7 @@ components:
             format:
               type: string
               example: csv
+              nullable: true
             exportFields:
               type: array
               items:
@@ -33090,6 +33166,7 @@ components:
             text:
               type: string
               example: value
+              nullable: true
             caseSensitive:
               type: boolean
               example: 'true'
@@ -33178,9 +33255,11 @@ components:
                   type: integer
                   example: 1
               type: object
+              nullable: true
             firstLineContainsHeader:
               type: boolean
               example: true
+              nullable: true
           type: object
         createdAt:
           type: string
@@ -33208,21 +33287,26 @@ components:
         subject:
           type: string
           example: general
+          nullable: true
         definition:
           type: string
           example: 'Some definition'
+          nullable: true
         translatable:
           type: boolean
           example: 'true'
         note:
           type: string
           example: 'Any kind of note, such as a usage note, explanation, or instruction'
+          nullable: true
         url:
           type: string
           example: 'Base URL'
+          nullable: true
         figure:
           type: string
           example: 'Figure URL'
+          nullable: true
       type: object
     GlossaryConcordance:
       title: Glossary
@@ -33597,6 +33681,7 @@ components:
         description:
           type: string
           example: 'KB localization materials'
+          nullable: true
         parentId:
           type: integer
           example: 2
@@ -33656,6 +33741,7 @@ components:
         description:
           type: string
           example: 'KB localization materials'
+          nullable: true
         parentId:
           type: integer
           example: 2
@@ -33677,6 +33763,7 @@ components:
           description: 'Report Settings Templates Identifier. Available only for group managers and organization admins. Get via [List Report Settings Templates](#operation/api.reports.settings-templates.getMany)'
           type: integer
           example: 1
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -34559,16 +34646,19 @@ components:
           items:
             type: string
             example: uk
+          nullable: true
         enabledProjectIds:
           type: array
           items:
             type: integer
             example: 1
+          nullable: true
         projectIds:
           type: array
           items:
             type: integer
             example: 1
+          nullable: true
         isEnabled:
           type: boolean
           example: true
@@ -34847,7 +34937,7 @@ components:
           example: null
           nullable: true
         isVendor:
-          type: string
+          type: boolean
           example: false
         defaultPublicProjectsView:
           type: string
@@ -34894,6 +34984,7 @@ components:
       required:
         - op
         - path
+        - value
       properties:
         op:
           description: 'Patch operation to perform'
@@ -34914,40 +35005,178 @@ components:
             - /headers
             - /requestType
             - /payload
+        value:
+          description: 'The value to set at `path`. Its type depends on `path`, see the operation schema of each path'
       type: object
       discriminator:
-        propertyName: op
+        propertyName: path
         mapping:
-          replace: '#/components/schemas/OrganizationWebhookOperationReplace'
-          test: '#/components/schemas/OrganizationWebhookOperationTest'
-    OrganizationWebhookOperationReplace:
-      description: 'A JSON Patch `Replace` operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4.3)'
-      required:
-        - value
+          /name: '#/components/schemas/OrganizationWebhookOperationName'
+          /isActive: '#/components/schemas/OrganizationWebhookOperationIsActive'
+          /batchingEnabled: '#/components/schemas/OrganizationWebhookOperationBatchingEnabled'
+          /contentType: '#/components/schemas/OrganizationWebhookOperationContentType'
+          /events: '#/components/schemas/OrganizationWebhookOperationEvents'
+          /headers: '#/components/schemas/OrganizationWebhookOperationHeaders'
+          /requestType: '#/components/schemas/OrganizationWebhookOperationRequestType'
+          /payload: '#/components/schemas/OrganizationWebhookOperationPayload'
+    OrganizationWebhookOperationName:
+      description: 'Renames the webhook'
       type: object
       allOf:
         -
           $ref: '#/components/schemas/OrganizationWebhookOperation'
         -
           properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /name
             value:
-              oneOf:
-                -
-                  type: string
-    OrganizationWebhookOperationTest:
-      description: 'A JSON Patch `Replace` operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4.3)'
-      required:
-        - value
+              description: 'Webhook name'
+              type: string
+              example: Proofread
+    OrganizationWebhookOperationIsActive:
+      description: 'Activates or deactivates the webhook'
       type: object
       allOf:
         -
           $ref: '#/components/schemas/OrganizationWebhookOperation'
         -
           properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /isActive
             value:
-              oneOf:
-                -
-                  type: string
+              description: 'Defines whether webhook is active'
+              type: boolean
+              example: true
+    OrganizationWebhookOperationBatchingEnabled:
+      description: 'Turns batching of webhook events on or off'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/OrganizationWebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /batchingEnabled
+            value:
+              description: 'Defines whether webhook batching is enabled'
+              type: boolean
+              example: true
+    OrganizationWebhookOperationContentType:
+      description: 'Changes the content type of webhook requests'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/OrganizationWebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /contentType
+            value:
+              description: 'Webhook content type'
+              type: string
+              enum:
+                - multipart/form-data
+                - application/json
+                - application/x-www-form-urlencoded
+              example: application/json
+    OrganizationWebhookOperationEvents:
+      description: 'Replaces the events the webhook is subscribed to'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/OrganizationWebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /events
+            value:
+              description: 'Webhook events'
+              type: array
+              items:
+                $ref: '#/components/schemas/Events'
+    OrganizationWebhookOperationHeaders:
+      description: 'Replaces the headers of webhook requests'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/OrganizationWebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /headers
+            value:
+              description: 'Webhook headers'
+              type: object
+              example:
+                Accept: application/xml
+              additionalProperties:
+                type: string
+    OrganizationWebhookOperationRequestType:
+      description: 'Changes the HTTP method of webhook requests'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/OrganizationWebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /requestType
+            value:
+              description: 'Webhook request type'
+              type: string
+              enum:
+                - POST
+                - GET
+              example: POST
+    OrganizationWebhookOperationPayload:
+      description: 'Replaces the custom payload templates'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/OrganizationWebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /payload
+            value:
+              description: 'Custom webhook payload. Read more about [Events payload examples](https://developer.crowdin.com/webhooks)'
+              type: object
+              additionalProperties:
+                oneOf:
+                  - { type: object }
+                  - { type: array, items: {  } }
     EnterpriseOrganizationWebhookCreateForm:
       required:
         - name
@@ -34997,6 +35226,8 @@ components:
           type: object
           example:
             Accept: application/xml
+          additionalProperties:
+            type: string
         payload:
           description: 'Custom webhook payload'
           properties:
@@ -35085,11 +35316,11 @@ components:
             type: string
             example: project.created
         headers:
-          type: array
-          items:
-            type: string
+          type: object
           example:
             Authorization: 'Bearer <ACCESS_TOKEN>'
+          additionalProperties:
+            type: string
         payload:
           description: 'Read more about [Events payload examples](https://developer.crowdin.com/webhooks). Additionally, you can check out Events payloads while creating webhooks via UI in your Crowdin project > Tools tab > Webhooks section > click Add webhook.'
           type: object
@@ -35523,9 +35754,11 @@ components:
         startedAt:
           type: string
           format: date-time
+          nullable: true
         finishedAt:
           type: string
           format: date-time
+          nullable: true
         webUrl:
           description: 'Link to the pre-translation report in the web interface'
           type: string
@@ -35623,6 +35856,7 @@ components:
             minimumMatchRatio:
               type: integer
               example: 90
+              nullable: true
           type: object
     TargetLanguage:
       description: 'Target Language'
@@ -35635,8 +35869,8 @@ components:
           items:
             properties:
               id:
-                type: string
-                example: '10191'
+                type: integer
+                example: 10191
               statistics:
                 properties:
                   phrases: { type: integer, example: 6 }
@@ -35715,6 +35949,7 @@ components:
             eTag:
               type: string
               example: fd0ea167420ef1687fd16635b9fb67a3
+              nullable: true
     Progress:
       title: 'Language Translation Progress'
       description: 'Language Translation Progress Response Model'
@@ -35730,6 +35965,7 @@ components:
             preTranslateAppliedTo:
               type: integer
               example: 1254
+              nullable: true
             approved:
               type: integer
               example: 3637
@@ -35745,6 +35981,7 @@ components:
             preTranslateAppliedTo:
               type: integer
               example: 1254
+              nullable: true
             approved:
               type: integer
               example: 2622
@@ -36392,7 +36629,7 @@ components:
           description: "__Note:__ Use only if TM Auto-translation is part of your Workflow Template\n\n__Note:__ If `autoSubstitution` is not set, the value from the project settings will be used"
           properties:
             minRelevant:
-              description: 'Minimum match for TM suggestions'
+              description: 'Minimum match for TM suggestions: a match percentage from `40` to `100`, or `101` for a perfect match'
               type: integer
               example: 60
             autoSubstitution:
@@ -36593,7 +36830,7 @@ components:
             type: integer
             example: 1
         externalQaCheckIds:
-          description: 'App QA checks of translations that run in the project. A check whose app lists only `sources` in `targets` gets 400 `notInArray`: a check of source strings is switched on for a project on its Quality assurance page. Saving the project drops from the list the id of a check that runs on source strings'
+          description: 'App QA checks of translations that run in the project. A check whose app lists only `sources` in `targets` gets 400 `notInArray`: a check of source strings is switched on for a project on its Quality assurance page. Saving the project drops from the list the id of a check that runs on source strings. Get via [List External QA Checks](#operation/api.external-qa-checks.getMany)'
           type: array
           items:
             type: integer
@@ -36618,7 +36855,7 @@ components:
           example: false
           deprecated: true
         glossaryAccessOption:
-          description: 'Defines how project members will manage glossary terms. The project owner and managers always can add and edit terms.'
+          description: "Defines how project members will manage glossary terms. The project owner and managers always can add and edit terms. Available values:\n * readOnly – members can view glossary terms but cannot make any changes\n * fullAccess – members can view, edit, add, and delete glossary terms and edit concept details\n * manageDrafts – members can view, edit, add, and delete draft glossary terms"
           type: string
           default: readOnly
           enum:
@@ -37001,6 +37238,10 @@ components:
           description: 'Export comments added by translators.'
           type: boolean
           default: true
+        protectInlineTags:
+          description: 'If `true`, tags in strings (for example, i18next `<1>` or HTML `<b>`) are exported as XLIFF inline codes, so CAT tools protect them from editing.'
+          type: boolean
+          default: false
       type: object
     EnterpriseStringBasedProjectCollectionResource:
       description: 'Project Collection Resource'
@@ -37222,6 +37463,7 @@ components:
           enum:
             - proofread
             - translate
+            - null
           nullable: true
         externalProjectId:
           type: integer
@@ -37270,6 +37512,7 @@ components:
         savingsReportSettingsTemplateId:
           type: integer
           example: 1
+          nullable: true
         fields:
           oneOf:
             -
@@ -37289,6 +37532,7 @@ components:
             clientOrganizationId:
               type: integer
               example: 52760
+              nullable: true
             translateDuplicates:
               type: integer
               example: 1
@@ -37729,6 +37973,7 @@ components:
         editorSuggestionAiPromptId:
           type: integer
           example: 2
+          nullable: true
         alignmentActionAiPromptId:
           type: integer
           example: 2
@@ -37871,6 +38116,10 @@ components:
       properties:
         languagePairMapping:
           $ref: '#/components/schemas/LanguagePairMapping'
+        protectInlineTags:
+          description: 'If `true`, tags in strings (for example, i18next `<1>` or HTML `<b>`) are exported as XLIFF inline codes, so CAT tools protect them from editing.'
+          type: boolean
+          default: false
       type: object
     EnterpriseQaCheckRevalidationResource:
       description: 'QA Check Revalidation Resource'
@@ -38885,9 +39134,11 @@ components:
           type: integer
           example: 1
         wordsCountFrom:
+          description: 'Minimum task size in words'
           type: integer
           example: 1
         wordsCountTo:
+          description: 'Maximum task size in words'
           type: integer
           example: 1
       type: object
@@ -39672,9 +39923,11 @@ components:
                 -
                   $ref: '#/components/schemas/costs-estimation-pe.report.net-rate-schemes'
             calculateInternalMatches:
+              description: "Calculates all internal matches, displaying the number of strings that can be added to a TM and used if translated in the original order.\n\n__Note:__ These calculations are approximate, as the strings may be translated in a different order."
               type: boolean
               default: false
             includePreTranslatedStrings:
+              description: 'Include strings that were auto-translated via TM, MT, or AI, provided they have not yet been approved.'
               type: boolean
               default: false
             branchIds:
@@ -39759,9 +40012,11 @@ components:
                 -
                   $ref: '#/components/schemas/costs-estimation-pe.report.net-rate-schemes'
             calculateInternalMatches:
+              description: "Calculates all internal matches, displaying the number of strings that can be added to a TM and used if translated in the original order.\n\n__Note:__ These calculations are approximate, as the strings may be translated in a different order."
               type: boolean
               default: false
             includePreTranslatedStrings:
+              description: 'Include strings that were auto-translated via TM, MT, or AI, provided they have not yet been approved.'
               type: boolean
               default: false
             taskId:
@@ -40759,9 +41014,11 @@ components:
           type: integer
           example: 1
         wordsCountFrom:
+          description: 'Minimum task size in words'
           type: integer
           example: 1
         wordsCountTo:
+          description: 'Maximum task size in words'
           type: integer
           example: 1
       type: object
@@ -41141,6 +41398,7 @@ components:
         - hourly
       properties:
         hourly:
+          description: 'Hourly rate'
           type: number
           format: float
           example: 0.1
@@ -41152,6 +41410,7 @@ components:
         - hourly
       properties:
         languageIds:
+          description: 'Array of language ids. Get via [List Supported Languages](#operation/api.languages.getMany)'
           type: array
           items:
             type: string
@@ -41163,6 +41422,7 @@ components:
             type: integer
             example: 1
         hourly:
+          description: 'Hourly rate'
           type: number
           format: float
           example: 0.1
@@ -41192,6 +41452,7 @@ components:
         -
           properties:
             mode:
+              description: 'Defines report mode'
               type: string
               default: relative
               enum:
@@ -41336,6 +41597,82 @@ components:
           default: false
           example: true
       type: object
+    ReportHourlySettingsTemplateCreateForm:
+      title: 'Report settings template for hourly'
+      required:
+        - name
+        - currency
+        - unit
+        - config
+      properties:
+        projectId:
+          description: "Project Identifier. Get via [List Projects](#operation/api.projects.getMany)\n\n__Note:__ Can't be used together with `groupId`"
+          type: integer
+        groupId:
+          description: "Group Identifier. Get via [List Groups](#operation/api.groups.getMany)\n\n__Note:__ Can't be used together with `projectId`"
+          type: integer
+        name:
+          description: 'Template name'
+          type: string
+          example: 'Default template'
+        currency:
+          description: 'Defines report currency'
+          type: string
+          enum:
+            - USD
+            - EUR
+            - JPY
+            - GBP
+            - AUD
+            - CAD
+            - CHF
+            - CNY
+            - SEK
+            - NZD
+            - MXN
+            - SGD
+            - HKD
+            - NOK
+            - KRW
+            - TRY
+            - RUB
+            - INR
+            - BRL
+            - ZAR
+            - GEL
+            - UAH
+            - DDK
+            - PLN
+          example: USD
+        unit:
+          description: 'Defines report unit'
+          type: string
+          enum:
+            - hours
+          example: hours
+        config:
+          description: 'Defines report config'
+          type: object
+          allOf:
+            -
+              $ref: '#/components/schemas/hourly-report-settings-template-form.config'
+        isPublic:
+          description: 'Defines report public'
+          type: boolean
+          default: false
+          example: true
+      type: object
+    ReportArchiveExportForm:
+      properties:
+        format:
+          description: 'Defines export file format'
+          type: string
+          default: xlsx
+          enum:
+            - xlsx
+            - csv
+            - json
+      type: object
     post-edit-report-settings-template-form.config:
       required:
         - baseRates
@@ -41360,9 +41697,11 @@ components:
             -
               $ref: '#/components/schemas/post-edit-report-settings-template-form.net-rate-schemes'
         calculateInternalMatches:
+          description: "Calculates all internal matches, displaying the number of strings that can be added to a TM and used if translated in the original order.\n\n__Note:__ These calculations are approximate, as the strings may be translated in a different order."
           type: boolean
           default: false
         includePreTranslatedStrings:
+          description: 'Include strings that were auto-translated via TM, MT, or AI, provided they have not yet been approved.'
           type: boolean
           default: false
         excludeApprovalsForEditedTranslations:
@@ -41378,7 +41717,7 @@ components:
         useCategoryBasedProofreadRates:
           description: 'Approvals are treated as submitting an identical translation at the 100% match rate of the corresponding Net Rate Scheme category (TM, MT, AI, or other). When disabled, all approvals use the flat base proofread rate.'
           type: boolean
-          default: true
+          default: false
         useTmEditDistance:
           description: 'Calculations are based on the edit distance between the TM match and final translation instead of source segment similarity. Matches recorded before July 13, 2026, fall back to traditional source similarity.'
           type: boolean
@@ -41458,7 +41797,7 @@ components:
         matchType:
           description: 'Match type, %. Possible values: `perfect`, `100`, or a percentage range (e.g., `99-82`, `81-60`)'
           type: string
-          example: 100-82
+          example: 99-82
         price:
           description: 'Price, %'
           type: number
@@ -41486,7 +41825,7 @@ components:
         matchType:
           description: 'Match type, %. Possible values: `100` or a percentage range (e.g., `99-82`, `81-60`)'
           type: string
-          example: 100-74
+          example: 99-82
         price:
           description: 'Price, %'
           type: number
@@ -41505,71 +41844,6 @@ components:
           description: 'Price, %'
           type: number
           example: 0.1
-      type: object
-    ReportHourlySettingsTemplateCreateForm:
-      title: 'Report settings template for hourly'
-      required:
-        - name
-        - currency
-        - unit
-        - config
-      properties:
-        projectId:
-          description: "Project Identifier. Get via [List Projects](#operation/api.projects.getMany)\n\n__Note:__ Can't be used together with `groupId`"
-          type: integer
-        groupId:
-          description: "Group Identifier. Get via [List Groups](#operation/api.groups.getMany)\n\n__Note:__ Can't be used together with `projectId`"
-          type: integer
-        name:
-          description: 'Template name'
-          type: string
-          example: 'Default template'
-        currency:
-          description: 'Defines report currency'
-          type: string
-          enum:
-            - USD
-            - EUR
-            - JPY
-            - GBP
-            - AUD
-            - CAD
-            - CHF
-            - CNY
-            - SEK
-            - NZD
-            - MXN
-            - SGD
-            - HKD
-            - NOK
-            - KRW
-            - TRY
-            - RUB
-            - INR
-            - BRL
-            - ZAR
-            - GEL
-            - UAH
-            - DDK
-            - PLN
-          example: USD
-        unit:
-          description: 'Defines report unit'
-          type: string
-          enum:
-            - hours
-          example: hours
-        config:
-          description: 'Defines report config'
-          type: object
-          allOf:
-            -
-              $ref: '#/components/schemas/hourly-report-settings-template-form.config'
-        isPublic:
-          description: 'Defines report public'
-          type: boolean
-          default: false
-          example: true
       type: object
     hourly-report-settings-template-form.config:
       required:
@@ -41593,6 +41867,7 @@ components:
         - hourly
       properties:
         hourly:
+          description: 'Hourly rate'
           type: number
           example: 0.1
       type: object
@@ -41615,19 +41890,9 @@ components:
             type: integer
             example: 1
         hourly:
+          description: 'Hourly rate'
           type: number
           example: 0.1
-      type: object
-    ReportArchiveExportForm:
-      properties:
-        format:
-          description: 'Defines export file format'
-          type: string
-          default: xlsx
-          enum:
-            - xlsx
-            - csv
-            - json
       type: object
     UserReportHourlySettingsTemplateCreateForm:
       title: 'User Report hourly settings template'
@@ -41712,6 +41977,7 @@ components:
             type: string
             example: uk
         hourly:
+          description: 'Hourly rate'
           type: number
           example: 0.1
       type: object
@@ -41796,9 +42062,11 @@ components:
             -
               $ref: '#/components/schemas/post-edit-report-settings-template-form.net-rate-schemes'
         calculateInternalMatches:
+          description: "Calculates all internal matches, displaying the number of strings that can be added to a TM and used if translated in the original order.\n\n__Note:__ These calculations are approximate, as the strings may be translated in a different order."
           type: boolean
           default: false
         includePreTranslatedStrings:
+          description: 'Include strings that were auto-translated via TM, MT, or AI, provided they have not yet been approved.'
           type: boolean
           default: false
         excludeApprovalsForEditedTranslations:
@@ -41866,7 +42134,12 @@ components:
         -
           properties:
             data:
-              $ref: '#/components/schemas/EnterpriseGlobalPEReportSettingsTemplate'
+              type: object
+              oneOf:
+                -
+                  $ref: '#/components/schemas/EnterpriseGlobalPEReportSettingsTemplate'
+                -
+                  $ref: '#/components/schemas/EnterpriseGlobalHourlyReportSettingsTemplate'
     GroupReportResource:
       description: 'Report Resource'
       type: object
@@ -41934,7 +42207,12 @@ components:
         -
           properties:
             data:
-              $ref: '#/components/schemas/UserPEReportSettingsTemplate'
+              type: object
+              oneOf:
+                -
+                  $ref: '#/components/schemas/UserPEReportSettingsTemplate'
+                -
+                  $ref: '#/components/schemas/UserHourlyReportSettingsTemplate'
     EnterpriseGlobalPEReportSettingsTemplate:
       title: 'Report settings template for post-editing'
       required:
@@ -41952,6 +42230,7 @@ components:
         projectId:
           description: 'Project Identifier. Get via [List Projects](#operation/api.projects.getMany)'
           type: integer
+          nullable: true
         groupId:
           description: 'Group Identifier. Get via [List Groups](#operation/api.groups.getMany)'
           type: integer
@@ -42018,6 +42297,259 @@ components:
           default: false
           example: true
       type: object
+    EnterpriseGlobalHourlyReportSettingsTemplate:
+      title: 'Report settings template for hourly'
+      required:
+        - id
+        - name
+        - currency
+        - unit
+        - config
+        - createdAt
+        - isPublic
+      properties:
+        id:
+          type: integer
+          example: 1
+        projectId:
+          description: 'Project Identifier. Get via [List Projects](#operation/api.projects.getMany)'
+          type: integer
+          nullable: true
+        groupId:
+          description: 'Group Identifier. Get via [List Groups](#operation/api.groups.getMany)'
+          type: integer
+        name:
+          description: 'Template name'
+          type: string
+          example: 'Default template'
+        currency:
+          description: 'Defines report currency'
+          type: string
+          enum:
+            - USD
+            - EUR
+            - JPY
+            - GBP
+            - AUD
+            - CAD
+            - CHF
+            - CNY
+            - SEK
+            - NZD
+            - MXN
+            - SGD
+            - HKD
+            - NOK
+            - KRW
+            - TRY
+            - RUB
+            - INR
+            - BRL
+            - ZAR
+            - GEL
+            - UAH
+            - DDK
+            - PLN
+          example: USD
+        unit:
+          description: 'Defines report unit'
+          type: string
+          enum:
+            - hours
+          example: hours
+        config:
+          description: 'Defines report config'
+          type: object
+          allOf:
+            -
+              $ref: '#/components/schemas/hourly-report-settings-template.config'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+          nullable: true
+        isPublic:
+          description: 'Defines report public'
+          type: boolean
+          default: false
+          example: true
+      type: object
+    GroupReportGenerate:
+      description: 'Generate Group Report Response Model'
+      properties:
+        identifier:
+          description: 'Class GroupReportResponseModel'
+          type: string
+          example: 50fb3506-4127-4ba8-8296-f97dc7e3e0c3
+        status:
+          type: string
+          example: finished
+        progress:
+          description: 'in percentages'
+          type: integer
+          example: 100
+        attributes:
+          properties:
+            format:
+              type: string
+              example: xlsx
+            reportName:
+              type: string
+              example: costs-estimation
+            projectIds:
+              type: array
+              items:
+                type: integer
+            schema:
+              type: object
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+        startedAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+          nullable: true
+        finishedAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+          nullable: true
+      type: object
+    ReportArchive:
+      title: 'Report Archive'
+      properties:
+        id:
+          type: integer
+          example: 12
+        scopeType:
+          type: string
+          example: project
+        scopeId:
+          type: integer
+          example: 35
+          nullable: true
+        userId:
+          type: integer
+          example: 35
+        name:
+          type: string
+        scheme:
+          type: object
+        status:
+          type: string
+        progress:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+        webUrl:
+          type: string
+          example: 'https://crowdin.com/project/project-identifier/reports/archive/1'
+      type: object
+    ReportGenerate:
+      description: 'Generate Report Response Model'
+      properties:
+        identifier:
+          type: string
+          example: 50fb3506-4127-4ba8-8296-f97dc7e3e0c3
+        status:
+          type: string
+          example: finished
+        progress:
+          description: 'in percentages'
+          type: integer
+          example: 100
+        attributes:
+          properties:
+            format:
+              type: string
+              example: xlsx
+            reportName:
+              type: string
+              example: costs-estimation
+            schema:
+              type: object
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+        startedAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+          nullable: true
+        finishedAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+          nullable: true
+      type: object
+    hourly-report-settings-template.config:
+      required:
+        - baseRates
+        - individualRates
+      properties:
+        baseRates:
+          description: 'Base rates'
+          type: object
+          allOf:
+            -
+              $ref: '#/components/schemas/hourly-report-settings-template.base-rates'
+        individualRates:
+          description: 'Individual rates (Custom rates for certain languages or users)'
+          type: array
+          items:
+            $ref: '#/components/schemas/hourly-report-settings-template.individual-rate'
+      type: object
+    hourly-report-settings-template.base-rates:
+      required:
+        - hourly
+      properties:
+        hourly:
+          description: 'Hourly rate'
+          type: number
+          example: 0.1
+      type: object
+    hourly-report-settings-template.individual-rate:
+      required:
+        - languageIds
+        - userIds
+        - hourly
+      properties:
+        languageIds:
+          description: 'Array of language ids'
+          type: array
+          items:
+            type: string
+            example: uk
+        userIds:
+          description: 'Array of user ids'
+          type: array
+          items:
+            type: integer
+            example: 1
+        hourly:
+          description: 'Hourly rate'
+          type: number
+          example: 0.1
+      type: object
     post-edit-report-settings-template.config:
       required:
         - baseRates
@@ -42042,9 +42574,11 @@ components:
             -
               $ref: '#/components/schemas/post-edit-report-settings-template.net-rate-schemes'
         calculateInternalMatches:
+          description: "Calculates all internal matches, displaying the number of strings that can be added to a TM and used if translated in the original order.\n\n__Note:__ These calculations are approximate, as the strings may be translated in a different order."
           type: boolean
           default: false
         includePreTranslatedStrings:
+          description: 'Include strings that were auto-translated via TM, MT, or AI, provided they have not yet been approved.'
           type: boolean
           default: false
         excludeApprovalsForEditedTranslations:
@@ -42060,7 +42594,7 @@ components:
         useCategoryBasedProofreadRates:
           description: 'Use match proofreading rates.'
           type: boolean
-          default: true
+          default: false
         useTmEditDistance:
           description: 'Calculations are based on the edit distance between the TM match and final translation instead of source segment similarity. Matches recorded before July 13, 2026, fall back to traditional source similarity.'
           type: boolean
@@ -42138,9 +42672,9 @@ components:
         - price
       properties:
         matchType:
-          description: 'Match type, %'
+          description: 'Match type, %. Possible values: `perfect`, `100`, or a percentage range (e.g., `99-82`, `81-60`)'
           type: string
-          example: 100-82
+          example: 99-82
         price:
           description: 'Price, %'
           type: number
@@ -42152,7 +42686,7 @@ components:
         - price
       properties:
         matchType:
-          description: 'Match type, %'
+          description: 'Match type, %. Possible values: `100` or a percentage range (e.g., `99-82`, `81-60`)'
           type: string
           example: '100'
         price:
@@ -42166,9 +42700,9 @@ components:
         - price
       properties:
         matchType:
-          description: 'Match type, %'
+          description: 'Match type, %. Possible values: `100` or a percentage range (e.g., `99-82`, `81-60`)'
           type: string
-          example: 100-74
+          example: 99-82
         price:
           description: 'Price, %'
           type: number
@@ -42180,131 +42714,13 @@ components:
         - price
       properties:
         matchType:
-          description: 'Match type, %'
+          description: 'Match type, %. Possible values: `100` or a percentage range (e.g., `99-82`, `81-60`)'
           type: string
-          example: perfect
+          example: '100'
         price:
           description: 'Price, %'
           type: number
           example: 0.1
-      type: object
-    GroupReportGenerate:
-      description: 'Generate Group Report Response Model'
-      properties:
-        identifier:
-          description: 'Class GroupReportResponseModel'
-          type: string
-          example: 50fb3506-4127-4ba8-8296-f97dc7e3e0c3
-        status:
-          type: string
-          example: finished
-        progress:
-          description: 'in percentages'
-          type: integer
-          example: 100
-        attributes:
-          properties:
-            format:
-              type: string
-              example: xlsx
-            reportName:
-              type: string
-              example: costs-estimation
-            projectIds:
-              type: array
-              items:
-                type: integer
-            schema:
-              type: object
-          type: object
-        createdAt:
-          type: string
-          format: date-time
-          example: '2019-09-23T11:26:54+00:00'
-        updatedAt:
-          type: string
-          format: date-time
-          example: '2019-09-23T11:26:54+00:00'
-        startedAt:
-          type: string
-          format: date-time
-          example: '2019-09-23T11:26:54+00:00'
-        finishedAt:
-          type: string
-          format: date-time
-          example: '2019-09-23T11:26:54+00:00'
-      type: object
-    ReportArchive:
-      title: 'Report Archive'
-      properties:
-        id:
-          type: integer
-          example: 12
-        scopeType:
-          type: string
-          example: project
-        scopeId:
-          type: integer
-          example: 35
-        userId:
-          type: integer
-          example: 35
-        name:
-          type: string
-        scheme:
-          type: object
-        status:
-          type: string
-        progress:
-          type: integer
-        createdAt:
-          type: string
-          format: date-time
-          example: '2019-09-23T11:26:54+00:00'
-        webUrl:
-          type: string
-          example: 'https://crowdin.com/project/project-identifier/reports/archive/1'
-      type: object
-    ReportGenerate:
-      description: 'Generate Report Response Model'
-      properties:
-        identifier:
-          type: string
-          example: 50fb3506-4127-4ba8-8296-f97dc7e3e0c3
-        status:
-          type: string
-          example: finished
-        progress:
-          description: 'in percentages'
-          type: integer
-          example: 100
-        attributes:
-          properties:
-            format:
-              type: string
-              example: xlsx
-            reportName:
-              type: string
-              example: costs-estimation
-            schema:
-              type: object
-          type: object
-        createdAt:
-          type: string
-          format: date-time
-          example: '2019-09-23T11:26:54+00:00'
-        updatedAt:
-          type: string
-          format: date-time
-          example: '2019-09-23T11:26:54+00:00'
-        startedAt:
-          type: string
-          format: date-time
-          example: '2019-09-23T11:26:54+00:00'
-        finishedAt:
-          type: string
-          format: date-time
-          example: '2019-09-23T11:26:54+00:00'
       type: object
     UserPEReportSettingsTemplate:
       title: 'Report settings template for post-editing'
@@ -42315,7 +42731,6 @@ components:
         - unit
         - config
         - createdAt
-        - isPublic
       properties:
         id:
           type: integer
@@ -42378,6 +42793,107 @@ components:
           example: '2019-09-23T11:26:54+00:00'
           nullable: true
       type: object
+    UserHourlyReportSettingsTemplate:
+      title: 'Report settings template for hourly'
+      required:
+        - id
+        - name
+        - currency
+        - unit
+        - config
+        - createdAt
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          description: 'Template name'
+          type: string
+          example: 'Default template'
+        currency:
+          description: 'Defines report currency'
+          type: string
+          enum:
+            - USD
+            - EUR
+            - JPY
+            - GBP
+            - AUD
+            - CAD
+            - CHF
+            - CNY
+            - SEK
+            - NZD
+            - MXN
+            - SGD
+            - HKD
+            - NOK
+            - KRW
+            - TRY
+            - RUB
+            - INR
+            - BRL
+            - ZAR
+            - GEL
+            - UAH
+            - DDK
+            - PLN
+          example: USD
+        unit:
+          description: 'Defines report unit'
+          type: string
+          enum:
+            - hours
+          example: hours
+        config:
+          description: 'Defines report config'
+          type: object
+          allOf:
+            -
+              $ref: '#/components/schemas/user-hourly-report-settings-template.config'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2019-09-23T11:26:54+00:00'
+          nullable: true
+      type: object
+    user-hourly-report-settings-template.config:
+      required:
+        - baseRates
+        - individualRates
+      properties:
+        baseRates:
+          description: 'Base rates'
+          type: object
+          allOf:
+            -
+              $ref: '#/components/schemas/hourly-report-settings-template.base-rates'
+        individualRates:
+          description: 'Individual rates (Custom rates for certain languages)'
+          type: array
+          items:
+            $ref: '#/components/schemas/user-hourly-report-settings-template.individual-rate'
+      type: object
+    user-hourly-report-settings-template.individual-rate:
+      required:
+        - languageIds
+        - hourly
+      properties:
+        languageIds:
+          description: 'Array of language ids'
+          type: array
+          items:
+            type: string
+            example: uk
+        hourly:
+          description: 'Hourly rate'
+          type: number
+          example: 0.1
+      type: object
     user-post-edit-report-settings-template.config:
       required:
         - baseRates
@@ -42402,9 +42918,11 @@ components:
             -
               $ref: '#/components/schemas/post-edit-report-settings-template.net-rate-schemes'
         calculateInternalMatches:
+          description: "Calculates all internal matches, displaying the number of strings that can be added to a TM and used if translated in the original order.\n\n__Note:__ These calculations are approximate, as the strings may be translated in a different order."
           type: boolean
           default: false
         includePreTranslatedStrings:
+          description: 'Include strings that were auto-translated via TM, MT, or AI, provided they have not yet been approved.'
           type: boolean
           default: false
         excludeApprovalsForEditedTranslations:
@@ -42812,7 +43330,10 @@ components:
           type: integer
           example: 2822
         position:
-          $ref: '#/components/schemas/ScreenshotTagPosition'
+          oneOf:
+            -
+              $ref: '#/components/schemas/ScreenshotTagPosition'
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -43486,6 +44007,7 @@ components:
         identifier:
           type: string
           example: name
+          nullable: true
         text:
           nullable: true
           oneOf:
@@ -43505,6 +44027,7 @@ components:
         context:
           type: string
           example: 'shown on main page'
+          nullable: true
         maxLength:
           type: integer
           example: 35
@@ -43579,6 +44102,7 @@ components:
             parserVersion:
               type: integer
               example: 8
+              nullable: true
             labelIds:
               type: array
               items:
@@ -43610,10 +44134,12 @@ components:
           type: string
           format: date-time
           example: '2019-09-23T11:26:54+00:00'
+          nullable: true
         finishedAt:
           type: string
           format: date-time
           example: '2019-09-23T11:26:54+00:00'
+          nullable: true
       type: object
     EnterpriseStringCommentMassPatch:
       description: 'A JSON Patch document as defined by <a href="https://tools.ietf.org/html/rfc6902#section-3" target="_blank">RFC 6902</a>'
@@ -43783,6 +44309,7 @@ components:
           type: integer
           example: 1
         text:
+          description: 'Comment text'
           type: string
           example: 'some issue with translation'
         type:
@@ -43925,6 +44452,7 @@ components:
           description: 'Language ID'
           type: string
           example: en
+          nullable: true
         type:
           description: 'Comment type'
           type: string
@@ -43940,18 +44468,23 @@ components:
             - translation_mistake
             - context_request
             - source_mistake
+            - null
           example: source_mistake
+          nullable: true
         issueStatus:
           description: 'Issue status'
           type: string
           enum:
             - resolved
             - unresolved
+            - null
           example: unresolved
+          nullable: true
         resolverId:
           description: 'Resolver ID'
           type: integer
           example: 12
+          nullable: true
         senderOrganization:
           description: 'Sender organization object'
           properties:
@@ -43976,6 +44509,7 @@ components:
               type: string
               example: acme
           type: object
+          nullable: true
         resolver:
           description: 'Resolver object'
           properties:
@@ -43996,11 +44530,13 @@ components:
               type: string
               example: ''
           type: object
+          nullable: true
         resolvedAt:
           description: 'Resolved at'
           type: string
           format: date-time
           example: '2019-09-20T11:05:24+00:00'
+          nullable: true
         createdAt:
           description: 'Created at'
           type: string
@@ -45355,6 +45891,7 @@ components:
             - modernmt
             - custom_mt
             - ai
+            - null
           nullable: true
         providerId:
           description: 'Provider specific identifier: a TM for `tm`, an AI Prompt for `ai`, an MT engine for machine translation providers. `null` when the translation was added manually or without a specific provider entity'
@@ -45377,6 +45914,7 @@ components:
             - perfect
             - exact
             - fuzzy
+            - null
           example: fuzzy
           nullable: true
       type: object
@@ -47211,12 +47749,15 @@ components:
           type: integer
           example: 1
         status:
+          description: "Task status. One of:\n\n * `todo`\n * `in_progress`\n * `done`\n * `closed`\n * `pending` - waits for the preceding task to finish\n * `review` - waits for a reviewer to approve it (Enterprise only, projects with task reviewers)"
           type: string
           enum:
             - todo
             - in_progress
             - done
             - closed
+            - pending
+            - review
           example: todo
         title:
           type: string
@@ -47235,7 +47776,12 @@ components:
         progress:
           $ref: '#/components/schemas/TaskProgress'
         translateProgress:
-          $ref: '#/components/schemas/TaskTranslateProgress'
+          description: 'Is set for some type of vendor tasks, nullable otherwise'
+          nullable: true
+          deprecated: true
+          oneOf:
+            -
+              $ref: '#/components/schemas/TaskTranslateProgress'
         sourceLanguageId:
           type: string
           example: en
@@ -47247,6 +47793,7 @@ components:
         translationUrl:
           type: string
           example: '/proofread/9092638ac9f2a2d1b5571d08edc53763/all/en-fr/10?task=dac37aff364d83899128e68afe0de4994'
+          nullable: true
         wordsCount:
           description: 'Number of words currently in the task'
           type: integer
@@ -47263,28 +47810,35 @@ components:
           type: string
           format: date-time
           example: '2019-09-27T07:00:14+00:00'
+          nullable: true
         startedAt:
           description: 'in UTC'
           type: string
           format: date-time
           example: '2019-09-27T07:00:14+00:00'
+          nullable: true
         resolvedAt:
           description: 'in UTC'
           type: string
           format: date-time
           example: '2019-09-27T07:00:14+00:00'
+          nullable: true
         timeRange:
           type: string
           example: '2019-08-23T09:04:29+00:00|2019-07-23T09:04:29+00:00'
+          nullable: true
         translationsUpdatedTimeRange:
           type: string
           example: '2025-06-23T09:04:29+00:00|2025-08-23T09:04:29+00:00'
+          nullable: true
         workflowStepId:
           type: integer
           example: 10
+          nullable: true
         buyUrl:
           type: string
           example: 'https://www.paypal.com/cgi-bin/webscr?cmd=...'
+          nullable: true
         createdAt:
           description: 'in UTC'
           type: string
@@ -47313,6 +47867,7 @@ components:
           enum:
             - all
             - any
+            - null
           nullable: true
         excludeLabelIds:
           type: array
@@ -47326,14 +47881,22 @@ components:
           enum:
             - all
             - any
+            - null
           nullable: true
         precedingTaskId:
           type: integer
           example: 1
+          nullable: true
         estimatedCost:
-          $ref: '#/components/schemas/EstimatedTaskCost'
+          oneOf:
+            -
+              $ref: '#/components/schemas/EstimatedTaskCost'
+          nullable: true
         actualCost:
-          $ref: '#/components/schemas/ActualTaskCost'
+          oneOf:
+            -
+              $ref: '#/components/schemas/ActualTaskCost'
+          nullable: true
         generateCostEstimate:
           type: boolean
           example: true
@@ -48330,6 +48893,7 @@ components:
         lemma:
           type: string
           example: voir
+          nullable: true
         createdAt:
           description: 'UTC timezone'
           type: string
@@ -49024,12 +49588,15 @@ components:
             sourceLanguageId:
               type: string
               example: en
+              nullable: true
             targetLanguageId:
               type: string
               example: de
+              nullable: true
             format:
               type: string
               example: csv
+              nullable: true
           type: object
         createdAt:
           type: string
@@ -49084,6 +49651,7 @@ components:
                   type: integer
                   example: 2
               type: object
+              nullable: true
           type: object
         createdAt:
           type: string
@@ -49360,14 +49928,17 @@ components:
               description: 'Import suggestions that equal target translation'
               type: boolean
               example: true
+              nullable: true
             autoApproveImported:
               description: 'Automatically approve imported translations'
               type: boolean
               example: false
+              nullable: true
             translateHidden:
               description: 'Translate hidden strings'
               type: boolean
               example: false
+              nullable: true
             addToTm:
               description: 'Add translations to Translation Memory'
               type: boolean
@@ -50642,6 +51213,7 @@ components:
       required:
         - op
         - path
+        - value
       properties:
         op:
           description: 'Patch operation to perform'
@@ -50662,40 +51234,178 @@ components:
             - /headers
             - /requestType
             - /payload
+        value:
+          description: 'The value to set at `path`. Its type depends on `path`, see the operation schema of each path'
       type: object
       discriminator:
-        propertyName: op
+        propertyName: path
         mapping:
-          replace: '#/components/schemas/WebhookOperationReplace'
-          test: '#/components/schemas/WebhookOperationTest'
-    WebhookOperationReplace:
-      description: 'A JSON Patch `Replace` operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4.3)'
-      required:
-        - value
+          /name: '#/components/schemas/WebhookOperationName'
+          /isActive: '#/components/schemas/WebhookOperationIsActive'
+          /batchingEnabled: '#/components/schemas/WebhookOperationBatchingEnabled'
+          /contentType: '#/components/schemas/WebhookOperationContentType'
+          /events: '#/components/schemas/WebhookOperationEvents'
+          /headers: '#/components/schemas/WebhookOperationHeaders'
+          /requestType: '#/components/schemas/WebhookOperationRequestType'
+          /payload: '#/components/schemas/WebhookOperationPayload'
+    WebhookOperationName:
+      description: 'Renames the webhook'
       type: object
       allOf:
         -
           $ref: '#/components/schemas/WebhookOperation'
         -
           properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /name
             value:
-              oneOf:
-                -
-                  type: string
-    WebhookOperationTest:
-      description: 'A JSON Patch `Replace` operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4.3)'
-      required:
-        - value
+              description: 'Webhook name'
+              type: string
+              example: Proofread
+    WebhookOperationIsActive:
+      description: 'Activates or deactivates the webhook'
       type: object
       allOf:
         -
           $ref: '#/components/schemas/WebhookOperation'
         -
           properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /isActive
             value:
-              oneOf:
-                -
-                  type: string
+              description: 'Defines whether webhook is active'
+              type: boolean
+              example: true
+    WebhookOperationBatchingEnabled:
+      description: 'Turns batching of webhook events on or off'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/WebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /batchingEnabled
+            value:
+              description: 'Defines whether webhook batching is enabled'
+              type: boolean
+              example: true
+    WebhookOperationContentType:
+      description: 'Changes the content type of webhook requests'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/WebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /contentType
+            value:
+              description: 'Webhook content type'
+              type: string
+              enum:
+                - multipart/form-data
+                - application/json
+                - application/x-www-form-urlencoded
+              example: application/json
+    WebhookOperationEvents:
+      description: 'Replaces the events the webhook is subscribed to'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/WebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /events
+            value:
+              description: 'Webhook events, the values listed for `events` in [Add Webhook](#operation/api.projects.webhooks.post)'
+              type: array
+              items:
+                type: string
+    WebhookOperationHeaders:
+      description: 'Replaces the headers of webhook requests'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/WebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /headers
+            value:
+              description: 'Webhook headers'
+              type: object
+              example:
+                Authorization: 'Bearer <ACCESS_TOKEN>'
+              additionalProperties:
+                type: string
+    WebhookOperationRequestType:
+      description: 'Changes the HTTP method of webhook requests'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/WebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /requestType
+            value:
+              description: 'Webhook request type'
+              type: string
+              enum:
+                - POST
+                - GET
+              example: POST
+    WebhookOperationPayload:
+      description: 'Replaces the custom payload templates'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/WebhookOperation'
+        -
+          properties:
+            path:
+              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              type: string
+              format: json-pointer
+              enum:
+                - /payload
+            value:
+              description: 'Custom webhook payload. Read more about [Events payload examples](https://developer.crowdin.com/webhooks)'
+              type: object
+              additionalProperties:
+                oneOf:
+                  - { type: object }
+                  - { type: array, items: {  } }
     EnterpriseWebhookCreateForm:
       required:
         - name
@@ -50776,6 +51486,8 @@ components:
           type: object
           example:
             Authorization: 'Bearer <ACCESS_TOKEN>'
+          additionalProperties:
+            type: string
         payload:
           description: 'Custom webhook payload. Read more about [Events payload examples](https://developer.crowdin.com/webhooks). Additionally, you can check out Events payloads while creating webhooks via UI in your Crowdin project > Tools tab > Webhooks section > click Add webhook.'
           type: object
@@ -50938,11 +51650,11 @@ components:
             type: string
             example: file.approved
         headers:
-          type: array
-          items:
-            type: string
+          type: object
           example:
             Authorization: 'Bearer <ACCESS_TOKEN>'
+          additionalProperties:
+            type: string
         payload:
           description: 'Read more about [Events payload examples](https://developer.crowdin.com/webhooks). Additionally, you can check out Events payloads while creating webhooks via UI in your Crowdin project > Tools tab > Webhooks section > click Add webhook.'
           type: object
@@ -51211,6 +51923,10 @@ components:
         -
           $ref: '#/components/schemas/MtPreTranslateStepResponse'
         -
+          $ref: '#/components/schemas/AiPreTranslateStepResponse'
+        -
+          $ref: '#/components/schemas/TranslateByApiVendorStepResponse'
+        -
           $ref: '#/components/schemas/CrowdsourceStepResponse'
     TranslateStepResponse:
       title: Translation
@@ -51237,9 +51953,10 @@ components:
             config:
               properties:
                 assignees:
-                  description: 'Array of user identifiers'
-                  properties: { de: { type: array, items: { type: integer, example: 346 } }, it: { type: array, items: { type: integer, example: 43 } } }
+                  description: 'Keys are the Languages Identifiers. Get via [List Supported Languages](#operation/api.languages.getMany), Values are the User Identifiers. Get via [List Users](#operation/api.users.getMany)'
                   type: object
+                  example: { de: [346], it: [43] }
+                  additionalProperties: { type: array, items: { type: integer } }
               type: object
           type: object
       type: object
@@ -51256,7 +51973,7 @@ components:
               example: Proofread
             type:
               type: string
-              example: Proofreading
+              example: Proofread
             languages:
               description: 'Array of language ids'
               type: array
@@ -51268,9 +51985,10 @@ components:
             config:
               properties:
                 assignees:
-                  description: 'Array of user identifiers'
-                  properties: { de: { type: array, items: { type: integer, example: 346 } }, it: { type: array, items: { type: integer, example: 43 } } }
+                  description: 'Keys are the Languages Identifiers. Get via [List Supported Languages](#operation/api.languages.getMany), Values are the User Identifiers. Get via [List Users](#operation/api.users.getMany)'
                   type: object
+                  example: { de: [346], it: [43] }
+                  additionalProperties: { type: array, items: { type: integer } }
               type: object
           type: object
       type: object
@@ -51353,9 +52071,11 @@ components:
             config:
               properties:
                 minRelevant:
+                  description: 'Minimum match for TM suggestions: `perfect` or a match percentage from `40` to `100`'
                   type: string
                   example: perfect
                 autoSubstitution:
+                  description: "Auto-substitution of non-translatable elements (tags, placeholders, numbers) in TM suggestions. One of:\n\n * `0` - off\n * `1` - on\n * `2` - use the project setting"
                   type: integer
                   example: 2
               type: object
@@ -51386,6 +52106,64 @@ components:
                 mtId:
                   type: integer
                   example: 2
+              type: object
+          type: object
+      type: object
+    AiPreTranslateStepResponse:
+      title: 'AI Pre-translation'
+      properties:
+        data:
+          properties:
+            id:
+              type: integer
+              example: 317
+            title:
+              type: string
+              example: 'AI Auto-Translation'
+            type:
+              type: string
+              example: AiPreTranslate
+            languages:
+              description: 'Array of language ids'
+              type: array
+              items:
+                type: string
+                example: uk
+            config:
+              properties:
+                promptId:
+                  description: 'Auto-Translation Prompt Identifier (a prompt with the `pre_translate` action). Get via [List Prompts](#operation/api.ai.prompts.getMany)'
+                  type: integer
+                  example: 12
+              type: object
+          type: object
+      type: object
+    TranslateByApiVendorStepResponse:
+      title: 'Translation by API Vendor'
+      properties:
+        data:
+          properties:
+            id:
+              type: integer
+              example: 318
+            title:
+              type: string
+              example: 'Translation by API Vendor'
+            type:
+              type: string
+              example: TranslateByApiVendor
+            languages:
+              description: 'Array of language ids'
+              type: array
+              items:
+                type: string
+                example: uk
+            config:
+              properties:
+                vendorId:
+                  description: 'Vendor Identifier. Get via [List Vendors](#operation/api.vendors.getMany)'
+                  type: integer
+                  example: 52760
               type: object
           type: object
       type: object
@@ -51465,28 +52243,28 @@ components:
                 description: 'Workflow Template Step Identifier. Get via [Get Workflow Template](#operation/api.workflow-templates.get)'
                 type: integer
                 example: 3
+              title:
+                type: string
+                example: Translation
+              type:
+                type: string
+                example: Translate
               languages:
                 description: 'Target Languages Identifiers. Get via [List Supported Languages](#operation/api.languages.getMany)'
                 type: array
                 items:
-                  type: integer
-                  example: 2
-              assignees:
-                type: array
-                items:
-                  type: integer
-                  example: 5
-              vendorId:
-                type: integer
-                example: 52760
+                  type: string
+                  example: uk
               config:
+                description: 'Step settings. Only the settings of the step type are present'
                 properties:
-                  minRelevant: { type: integer, example: 60 }
-                  autoSubstitution: { type: boolean, example: true }
+                  assignees: { description: 'Keys are the Languages Identifiers. Get via [List Supported Languages](#operation/api.languages.getMany), Values are the User Identifiers. Get via [List Users](#operation/api.users.getMany)', type: object, example: { it: [20, 21], fr: [20] }, additionalProperties: { type: array, items: { type: integer } } }
+                  vendorId: { description: 'Vendor Identifier. Get via [List Vendors](#operation/api.vendors.getMany)', type: integer, example: 52760 }
+                  mtId: { description: 'MT Engine Identifier. Get via [List MTs](#operation/api.mts.getMany)', type: integer, example: 12 }
+                  promptId: { description: 'Auto-Translation Prompt Identifier (a prompt with the `pre_translate` action). Get via [List Prompts](#operation/api.ai.prompts.getMany)', type: integer, example: 12 }
+                  minRelevant: { description: 'Minimum match for TM suggestions: `perfect` or a match percentage from `40` to `100`', type: string, example: perfect }
+                  autoSubstitution: { description: "Auto-substitution of non-translatable elements (tags, placeholders, numbers) in TM suggestions. One of:\n\n * `0` - off\n * `1` - on\n * `2` - use the project setting", type: integer, example: 2 }
                 type: object
-              mtId:
-                type: integer
-                example: 12
             type: object
         webUrl:
           type: string
@@ -51560,167 +52338,209 @@ components:
           nullable: true
       type: object
     qaCheckCategories:
+      description: 'Defines which QA check categories are enabled in the project'
       properties:
         empty:
+          description: 'Empty translation'
           type: boolean
           default: true
           example: true
         size:
+          description: 'Length issues'
           type: boolean
           default: true
           example: true
         tags:
+          description: 'Tags mismatch'
           type: boolean
           default: true
           example: true
         spaces:
+          description: 'Spaces mismatch'
           type: boolean
           default: true
           example: true
         variables:
+          description: 'Placeholders mismatch'
           type: boolean
           default: true
           example: true
         punctuation:
+          description: 'Punctuation mismatch'
           type: boolean
           default: true
           example: true
         symbolRegister:
+          description: 'Character case mismatch'
           type: boolean
           default: true
           example: true
         specialSymbols:
+          description: 'Special characters mismatch'
           type: boolean
           default: true
           example: true
         wrongTranslation:
+          description: 'Incorrect translation'
           type: boolean
           default: true
           example: true
         spellcheck:
+          description: 'Spelling mistakes'
           type: boolean
           default: true
           example: true
         icu:
+          description: 'ICU syntax'
           type: boolean
           default: true
           example: true
         terms:
+          description: 'Consistent terminology'
           type: boolean
           default: false
           example: true
         duplicate:
+          description: 'Duplicate translation'
           type: boolean
           default: true
           example: true
         ftl:
+          description: 'FTL syntax'
           type: boolean
           default: true
           example: true
         android:
+          description: 'Android syntax'
           type: boolean
           default: true
           example: true
         numbers:
+          description: 'Numbers mismatch'
           type: boolean
           default: true
           example: true
         ai:
+          description: 'AI-powered check'
           type: boolean
           default: true
           example: true
         outdated:
+          description: 'Outdated translation'
           type: boolean
           default: false
           example: true
         mdx:
+          description: 'MDX syntax'
           type: boolean
           default: true
           example: true
         unifiedPlaceholders:
+          description: 'Unified placeholder mismatch'
           type: boolean
           default: true
           example: true
       type: object
     qaChecksIgnorableCategories:
+      description: "Defines whether a translation with a QA issue of the category can be saved. `false` doesn't allow saving translations with a QA issue of the category"
       properties:
         empty:
+          description: 'Empty translation'
           type: boolean
           default: false
           example: false
         size:
+          description: 'Length issues'
           type: boolean
           default: true
           example: true
         tags:
+          description: 'Tags mismatch'
           type: boolean
           default: true
           example: true
         spaces:
+          description: 'Spaces mismatch'
           type: boolean
           default: true
           example: true
         variables:
+          description: 'Placeholders mismatch'
           type: boolean
           default: true
           example: true
         punctuation:
+          description: 'Punctuation mismatch'
           type: boolean
           default: true
           example: true
         symbolRegister:
+          description: 'Character case mismatch'
           type: boolean
           default: true
           example: true
         specialSymbols:
+          description: 'Special characters mismatch'
           type: boolean
           default: true
           example: true
         wrongTranslation:
+          description: 'Incorrect translation'
           type: boolean
           default: true
           example: true
         spellcheck:
+          description: 'Spelling mistakes'
           type: boolean
           default: true
           example: true
         icu:
+          description: 'ICU syntax'
           type: boolean
           default: false
           example: false
         terms:
+          description: 'Consistent terminology'
           type: boolean
           default: false
           example: true
         duplicate:
+          description: 'Duplicate translation'
           type: boolean
           default: false
           example: false
         ftl:
+          description: 'FTL syntax'
           type: boolean
           default: false
           example: false
         android:
+          description: 'Android syntax'
           type: boolean
           default: true
           example: true
         numbers:
+          description: 'Numbers mismatch'
           type: boolean
           default: true
           example: true
         ai:
+          description: 'AI-powered check'
           type: boolean
           default: true
           example: true
         outdated:
+          description: 'Outdated translation'
           type: boolean
           default: false
           example: true
         mdx:
+          description: 'MDX syntax'
           type: boolean
           default: false
           example: false
         unifiedPlaceholders:
+          description: 'Unified placeholder mismatch'
           type: boolean
           default: false
           example: false
@@ -51814,6 +52634,7 @@ components:
             description: 'Redactor User Identifier'
             type: integer
             example: 1
+            nullable: true
           createdAt:
             description: 'Date in UTC, ISO 8601'
             type: string
@@ -51882,6 +52703,7 @@ components:
             - restricted
           example: restricted
         ids:
+          description: 'Ids is available only for restricted value'
           type: array
           items:
             type: integer
@@ -51897,7 +52719,11 @@ components:
           type: string
           example: some-module-key
         permissions:
-          $ref: '#/components/schemas/applications.installations.modules.module.permissions'
+          description: 'Who can access this module'
+          type: object
+          allOf:
+            -
+              $ref: '#/components/schemas/applications.installations.modules.module.permissions'
       type: object
     applications.installations.modules.module.permissions:
       properties:
@@ -52703,6 +53529,7 @@ components:
     SecurityLogEvent:
       name: event
       in: query
+      description: 'Filter security logs by event'
       schema:
         type: string
         enum:
