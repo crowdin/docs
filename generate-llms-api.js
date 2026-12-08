@@ -13,52 +13,33 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname);
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SPECS_DIR = path.join(ROOT, 'src', 'assets', 'api');
 const OUT_DIR = path.join(ROOT, 'public', '_llms-txt', 'api');
 
 // Match astro.config.mjs site resolution so generated links are absolute.
-const SITE =
+const SITE = (
   process.env.SITE ||
   (process.env.VERCEL_ENV === 'production' && process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : process.env.VERCEL_URL
       ? `https://${process.env.VERCEL_URL}`
-      : 'https://support.crowdin.com');
-const API_BASE = `${SITE.replace(/\/$/, '')}/_llms-txt/api`;
+      : 'https://support.crowdin.com')
+).replace(/\/$/, '');
+const API_BASE = `${SITE}/_llms-txt/api`;
 
-const SPEC_CONFIG = [
-  { specId: 'crowdin/file-based', name: 'Crowdin API (file-based)', file: path.join(SPECS_DIR, 'crowdin', 'file-based.yml') },
-  { specId: 'crowdin/string-based', name: 'Crowdin API (string-based)', file: path.join(SPECS_DIR, 'crowdin', 'string-based.yml') },
-  { specId: 'enterprise/file-based', name: 'Crowdin Enterprise API (file-based)', file: path.join(SPECS_DIR, 'enterprise', 'file-based.yml') },
-  { specId: 'enterprise/string-based', name: 'Crowdin Enterprise API (string-based)', file: path.join(SPECS_DIR, 'enterprise', 'string-based.yml') },
+const SPECS = [
+  { specId: 'crowdin/file-based', name: 'Crowdin API (file-based)', page: '/developer/api/v2/' },
+  { specId: 'crowdin/string-based', name: 'Crowdin API (string-based)', page: '/developer/api/v2/string-based/' },
+  { specId: 'enterprise/file-based', name: 'Crowdin Enterprise API (file-based)', page: '/developer/enterprise/api/v2/' },
+  { specId: 'enterprise/string-based', name: 'Crowdin Enterprise API (string-based)', page: '/developer/enterprise/api/v2/string-based/' },
 ];
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 const SUCCESS_STATUSES = ['200', '201', '202', '204'];
 
-function pickRequestBodySchema(requestBody) {
-  if (!requestBody?.content) return undefined;
-  const json = requestBody.content['application/json'];
-  return json?.schema ?? undefined;
-}
-
-/** Collect response schemas for success (2xx) responses. */
-function pickResponseSchemas(responses) {
-  if (!responses) return [];
-  const out = [];
-  for (const status of SUCCESS_STATUSES) {
-    const response = responses[status];
-    const schema = response?.content?.['application/json']?.schema;
-    if (schema) out.push({ status, schema });
-  }
-  return out;
-}
-
 /** JSON.stringify that replaces circular refs so schemas can be serialized. */
-function schemaToJson(schema, indent = 2) {
-  if (!schema || typeof schema !== 'object') return 'null';
+function schemaToJson(schema) {
   const seen = new WeakSet();
   return JSON.stringify(schema, (_key, value) => {
     if (value && typeof value === 'object') {
@@ -66,152 +47,103 @@ function schemaToJson(schema, indent = 2) {
       seen.add(value);
     }
     return value;
-  }, indent);
+  }, 2);
 }
 
-/** Render a single operation as llms.txt-style text block (for a standalone route file). */
-function operationToText(pathTemplate, method, fragment, specName) {
-  const methodPath = `${method.toUpperCase()} ${pathTemplate}`;
+function operationToText({ method, path: pathTemplate, operation }, specName) {
+  const parts = [`# ${operation.operationId}`, '', `> ${specName}`, `> ${method} ${pathTemplate}`, ''];
 
-  const parts = [`# ${fragment.operationId}`, ''];
-  const blockquoteLines = [
-    specName,
-    methodPath,
-  ].filter(Boolean);
-  if (blockquoteLines.length) {
-    parts.push(blockquoteLines.map((line) => `> ${line}`).join('\n'), '', '');
+  if (operation.description) {
+    parts.push(operation.description.trim(), '');
   }
 
-  if (fragment.description) {
-    parts.push(fragment.description.trim(), '');
-  }
-
-  if (fragment.request?.parameters?.length) {
+  if (operation.parameters?.length) {
     parts.push('## Parameters', '');
-    for (const p of fragment.request.parameters) {
-      const req = p.required ? ' (required)' : '';
-      parts.push(`- ${p.name} (${p.in}): ${p.schema?.type ?? 'string'}${req}`);
+    for (const p of operation.parameters) {
+      parts.push(`- ${p.name} (${p.in}): ${p.schema?.type ?? 'string'}${p.required ? ' (required)' : ''}`);
       if (p.description) parts.push(`  ${p.description}`);
     }
     parts.push('');
   }
 
-  if (fragment.request?.bodySchema) {
-    parts.push('## Request body', '');
-    parts.push(schemaToJson(fragment.request.bodySchema));
-    parts.push('');
+  const bodySchema = operation.requestBody?.content?.['application/json']?.schema;
+  if (bodySchema) {
+    parts.push('## Request body', '', schemaToJson(bodySchema), '');
   }
 
-  if ((fragment.responseSchemas ?? []).length) {
+  const responses = SUCCESS_STATUSES
+    .map((status) => ({ status, schema: operation.responses?.[status]?.content?.['application/json']?.schema }))
+    .filter(({ schema }) => schema);
+  if (responses.length) {
     parts.push('## Response schema', '');
-    for (const { status, schema } of fragment.responseSchemas) {
-      parts.push(`${status}:`);
-      parts.push(...schemaToJson(schema).split('\n').map((line) => '  ' + line));
-      parts.push('');
+    for (const { status, schema } of responses) {
+      parts.push(`${status}:`, ...schemaToJson(schema).split('\n').map((line) => '  ' + line), '');
     }
   }
 
   return parts.join('\n');
 }
 
-function buildFragment(operation, pathTemplate, method) {
-  return {
-    method: method.toUpperCase(),
-    path: pathTemplate,
-    operationId: operation.operationId,
-    summary: operation.summary ?? null,
-    description: operation.description ?? null,
-    request: {
-      parameters: operation.parameters ?? [],
-      bodySchema: pickRequestBodySchema(operation.requestBody) ?? null,
-    },
-    responseSchemas: pickResponseSchemas(operation.responses),
-  };
+/**
+ * The specs link with Redoc anchors such as `#operation/api.projects.getMany`, which lead nowhere in a .txt file.
+ * Operation links point to the operation's .txt file; anything else to the reference page.
+ */
+function resolveLinks(text, { specId, page }, operationIds) {
+  return text.replace(/\]\((#[^)\s]+)\)/g, (match, hash) => {
+    const operationId = hash.match(/^#(?:tag\/[^/]+\/)?operation\/(.+)$/)?.[1];
+    const url = operationIds.has(operationId) ? `${API_BASE}/${specId}/${operationId}.txt` : `${SITE}${page}${hash}`;
+    return `](${url})`;
+  });
 }
 
-async function processSpec({ specId, name, file }) {
-  if (!fs.existsSync(file)) {
-    console.warn(`Skip ${specId}: file not found ${file}`);
-    return { specId, name, operations: [], byRoute: {} };
-  }
+async function processSpec(spec) {
+  const api = await SwaggerParser.dereference(path.join(SPECS_DIR, `${spec.specId}.yml`));
 
-  const api = await SwaggerParser.dereference(file);
-  const paths = api.paths ?? {};
-  const operations = [];
-  const byRoute = {};
-  const specDir = path.join(OUT_DIR, specId);
+  const operations = Object.entries(api.paths ?? {}).flatMap(([pathTemplate, pathItem]) =>
+    HTTP_METHODS
+      .filter((method) => pathItem?.[method]?.operationId)
+      .map((method) => ({ method: method.toUpperCase(), path: pathTemplate, operation: pathItem[method] })),
+  );
+  const operationIds = new Set(operations.map(({ operation }) => operation.operationId));
+
+  const specDir = path.join(OUT_DIR, spec.specId);
   fs.mkdirSync(specDir, { recursive: true });
-
-  for (const [pathTemplate, pathItem] of Object.entries(paths)) {
-    if (typeof pathItem !== 'object' || pathItem === null) continue;
-
-    for (const method of HTTP_METHODS) {
-      const operation = pathItem[method];
-      if (!operation?.operationId) continue;
-      const fragment = buildFragment(operation, pathTemplate, method);
-      operations.push({
-        operationId: operation.operationId,
-        method: fragment.method,
-        path: pathTemplate,
-        specId,
-        summary: operation.summary ?? null,
-      });
-      const routeKey = `${fragment.method}:${pathTemplate}`;
-      byRoute[routeKey] = operation.operationId;
-
-      const body = operationToText(pathTemplate, method, fragment, name);
-      const opPath = path.join(specDir, `${operation.operationId}.txt`);
-      fs.writeFileSync(opPath, body.trimEnd() + '\n', 'utf8');
-    }
+  for (const op of operations) {
+    const text = resolveLinks(operationToText(op, spec.name), spec, operationIds);
+    fs.writeFileSync(path.join(specDir, `${op.operation.operationId}.txt`), text.trimEnd() + '\n', 'utf8');
   }
 
-  return { specId, name, operations, byRoute };
-}
-
-/** Write a spec-specific index (operations for this spec only) at {specId}.txt. */
-function writeSpecIndex(specId, name, operations, baseUrl) {
-  const indexLines = [
-    `# ${name}`,
+  const index = [
+    `# ${spec.name}`,
     '',
-    `> Per-endpoint API spec for \`${specId}\`. One .txt file per route.`,
+    `> Per-endpoint API spec for \`${spec.specId}\`. One .txt file per route.`,
     '',
-    ...operations.map((op) => `- [${op.operationId}](${baseUrl}/${op.operationId}.txt) - ${op.summary || op.operationId}`),
+    ...operations.map(({ operation: { operationId, summary } }) =>
+      `- [${operationId}](${API_BASE}/${spec.specId}/${operationId}.txt) - ${summary || operationId}`),
   ];
-  const indexPath = path.join(OUT_DIR, `${specId}.txt`);
-  fs.mkdirSync(path.dirname(indexPath), { recursive: true });
-  fs.writeFileSync(indexPath, indexLines.join('\n').trimEnd() + '\n', 'utf8');
+  fs.writeFileSync(path.join(OUT_DIR, `${spec.specId}.txt`), index.join('\n') + '\n', 'utf8');
+
+  return operations.length;
 }
 
 async function main() {
-  fs.mkdirSync(OUT_DIR, { recursive: true });
-
-  const specList = [];
-
-  for (const config of SPEC_CONFIG) {
-    const result = await processSpec(config);
-    const baseUrl = `${API_BASE}/${result.specId}`;
-    writeSpecIndex(result.specId, result.name, result.operations, baseUrl);
-    specList.push({ specId: result.specId, name: result.name });
+  let total = 0;
+  for (const spec of SPECS) {
+    total += await processSpec(spec);
   }
 
-  const mainIndexLines = [
+  const mainIndex = [
     '# Crowdin API',
     '',
     '> Per-endpoint API specs for Crowdin API v2 and Crowdin Enterprise API v2. Each spec has its own index with operations for that API. Open a spec index to find an operation by operationId or METHOD:path, then open the linked .txt file for that route.',
     '',
     '## API specs',
     '',
-    ...specList.map(({ specId, name }) => `- [${name}](${API_BASE}/${specId}.txt): index and per-route files.`),
+    ...SPECS.map(({ specId, name }) => `- [${name}](${API_BASE}/${specId}.txt): index and per-route files.`),
   ];
+  fs.writeFileSync(path.join(OUT_DIR, 'api.txt'), mainIndex.join('\n') + '\n', 'utf8');
 
-  fs.writeFileSync(path.join(OUT_DIR, 'api.txt'), mainIndexLines.join('\n').trimEnd() + '\n', 'utf8');
-
-  const totalOps = specList.reduce((acc, { specId }) => {
-    const specDir = path.join(OUT_DIR, specId);
-    if (!fs.existsSync(specDir)) return acc;
-    return acc + fs.readdirSync(specDir).filter((f) => f.endsWith('.txt')).length;
-  }, 0);
-  console.log(`Generated main api.txt, 4 spec index .txt files, and ${totalOps} per-route .txt files at ${OUT_DIR}`);
+  console.log(`Generated main api.txt, ${SPECS.length} spec index .txt files, and ${total} per-route .txt files at ${OUT_DIR}`);
 }
 
 main().catch((err) => {
