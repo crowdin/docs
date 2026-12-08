@@ -19,7 +19,7 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
 
 ## 应用描述符结构
 
-应用描述符是一个 JSON 对象。自托管应用从自己的服务器提供它，而无服务器应用将其保留在项目中并通过 CLI 推送到 Crowdin。
+应用描述符是一个 JSON 对象。自托管应用从自己的服务器提供它，而无服务器应用将其保留在项目中，并与构建一起打包在应用文件内发送到 Crowdin。
 
 ### 自托管应用
 
@@ -66,9 +66,6 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
   "identifier": "your-application-identifier",
   "name": "Your Application",
   "description": "Application description",
-  "bundle": {
-    "mode": "internal"
-  },
   "scopes": [
     "project"
   ],
@@ -122,17 +119,18 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
     </td>
   </tr>
   <tr>
-    <td><code>bundle</code></td>
-    <td>
-      <p><strong>类型：</strong> <code>object</code></p>
-      <p><strong>描述：</strong> 仅适用于无服务器应用。 Crowdin 提供应用的位置。对于上传到 Crowdin 的包，将 <code>mode</code> 设置为 <code>internal</code>；或将 <code>mode</code> 设置为 <code>external</code>，并将 <code>url</code> 指向本地开发服务器。</p>
-    </td>
-  </tr>
-  <tr>
     <td><code>authentication</code></td>
     <td>
       <p><strong>类型：</strong> <code>Authentication</code></p>
       <p><strong>描述：</strong> 在 Crowdin 与应用之间签署请求时使用的身份验证类型。默认为 <code>none</code>，这是无服务器应用使用的类型。</p>
+    </td>
+  </tr>
+  <tr>
+    <td><code>agent</code></td>
+    <td>
+      <p><strong>类型：</strong> <code>object</code></p>
+      <p><strong>是否必需：</strong> 是（仅限使用 <code>crowdin_agent</code> 身份验证类型的自托管应用）</p>
+      <p><strong>说明：</strong> Crowdin 在应用安装时为该应用创建的机器人用户：<code>username</code>（必需），以及可选的 <code>name</code> 和 <code>avatarUrl</code>。在<a href="/developer/crowdin-apps-module-workflow-step-type/#authentication">工作流步骤类型</a>中了解更多。</p>
     </td>
   </tr>
   <tr>
@@ -193,7 +191,7 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
   每个应用必须具有唯一的 `baseUrl`。如果您希望从同一主机提供多个应用，请考虑在 `baseUrl` 中添加路径前缀。
 </Aside>
 
-`baseUrl` 必须以 `https://` 开头，并且在应用安装后，如果不先卸载应用，就无法更改，因此在将应用公开之前请先选择好。
+`baseUrl` 必须以 `https://` 开头。当它迁移到其他主机时，每个安装实例都会等待管理员批准更新，因此请在将应用公开之前选定它。
 
 清单中的所有其他 URL，例如 `logo`、`events` 和模块 URL，都相对于 `baseUrl`。每个都以 `/` 开头。 Crowdin 会移除 `baseUrl` 末尾的 `/`，因此 `https://example.com/` 和 `https://example.com` 效果相同。
 
@@ -202,7 +200,9 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
 指定 Crowdin 在签署发往应用的请求时使用的身份验证类型：
 
 * **`crowdin_app`**：通过 OAuth 应用。当应用需要自行随时调用 Crowdin API 时使用。
-* **`none`**：不使用 OAuth 应用。应用仍可访问 API，但仅在其在用户端运行时，例如其 iframe 打开时。无服务器应用使用此类型。
+* **`authorization_code`**：通过安装该应用的用户的 OAuth 授权码进行验证。 `installed` 事件携带该授权码，应用用它换取 API 令牌。
+* **`crowdin_app_with_code`**（仅限 Crowdin 企业版）：与 `crowdin_app` 类似，并且应用还会为每个打开其模块的用户获取授权码（位于模块的 JWT 中），另外在 `installed` 事件中为安装用户获取一个授权码。
+* **`none`**：不使用 OAuth 应用。应用仍可访问 API，但仅在其在用户端运行时，例如其 iframe 打开时。无服务器应用始终使用此类型。
 * **`crowdin_agent`**：通过 Crowdin 在安装应用时创建的专用机器人用户，这样应用之后可以在项目中继续工作，例如在自定义工作流步骤上。应用的 API 调用以该用户身份进行身份验证。[工作流步骤类型](/developer/crowdin-apps-module-workflow-step-type/#authentication)模块需要此类型。
 
 <ReadMore>
@@ -220,19 +220,19 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
 }
 ```
 
-| 字段         | 类型       | 描述                                                     |
-| ---------- | -------- | ------------------------------------------------------ |
-| `type`     | `string` | 要使用的身份验证类型：`none`（默认）、`crowdin_app` 或 `crowdin_agent`。 |
-| `clientId` | `string` | 通过 `crowdin_app` 类型进行授权的 OAuth 客户端 ID。                 |
+| 字段         | 类型       | 描述                                                                                                                  |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `string` | 要使用的身份验证类型：`none`（默认）、`authorization_code`、`crowdin_app`、`crowdin_agent` 或 `crowdin_app_with_code`（仅限 Crowdin 企业版）。 |
+| `clientId` | `string` | OAuth 客户端 ID。除 `none` 外的所有类型均必需；使用 `none` 时请省略此项。                                                                   |
 
 ## 模块
 
 模块是应用扩展 Crowdin 的方式。每种类型声明应用在界面中出现的位置或其处理的内容：
 
 * **UI 模块**：Crowdin 内的面板、仪表板、菜单和对话框。
-* **AI 模块**：自定义 AI 提供商、提示提供商和 AI 请求处理器。
+* **AI 模块**：自定义 AI 提供商、提示词提供商和 AI 请求处理器。
 * **文件处理模块**：自定义文件格式，以及导入和导出前后的处理。
-* **其他模块**：自定义机器翻译引擎、Webhook、工作流步骤、QA 检查和拼写检查器。
+* **其他模块**：自定义机器翻译引擎、Webhook、工作流步骤、品质保证检查和拼写检查器。
 
 <ReadMore>
   阅读更多关于 [UI 模块](/developer/crowdin-apps-modules-ui/)、[AI 模块](/developer/crowdin-apps-modules-ai/)和[文件处理模块](/developer/crowdin-apps-modules-file-processing/)的内容。
@@ -253,10 +253,10 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
 }
 ```
 
-| 事件          | 类型       | 描述                                                                                        |
-| ----------- | -------- | ----------------------------------------------------------------------------------------- |
-| `installed` | `string` | 在用户在 Crowdin 中安装应用后发送给应用。在 `crowdin_app` 和 `crowdin_agent` [身份验证](#authentication)类型下为必需。 |
-| `uninstall` | `string` | 在应用从 Crowdin 卸载之前发送给应用。                                                                   |
+| 事件          | 类型       | 描述                                                                                                  |
+| ----------- | -------- | --------------------------------------------------------------------------------------------------- |
+| `installed` | `string` | 在用户在 Crowdin 中安装应用后发送给应用，并在应用的权限或所有者更改时再次发送。除 `none` 外的所有[身份验证](#authentication)类型均必需，因为它携带应用所需的凭据。 |
+| `uninstall` | `string` | 在应用从 Crowdin 卸载之前发送给应用。                                                                             |
 
 ### 已安装事件载荷
 
@@ -294,16 +294,17 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
 
 参数：
 
-| 字段               | 类型        | 描述                                                                      |
-| ---------------- | --------- | ----------------------------------------------------------------------- |
-| `appId`          | `string`  | 在应用描述符文件中声明的应用标识符。                                                      |
-| `appSecret`      | `string`  | 用于授权你的 Crowdin 应用的唯一密钥。                                                 |
-| `clientId`       | `string`  | 在应用描述符文件中声明的 OAuth 客户端标识符。                                              |
-| `userId`         | `integer` | 安装应用的用户的数字标识符。                                                          |
-| `organizationId` | `integer` | 应用安装到的组织的数字标识符。                                                         |
-| `domain`         | `string`  | 应用安装到的 Crowdin 企业版组织的名称。在 Crowdin 中该值始终为 `null`。                        |
-| `baseUrl`        | `string`  | 应用安装到的 Crowdin 企业版组织的 `baseUrl`。在 Crowdin 中该值始终为 `https://crowdin.com`。 |
-| `agentId`        | `integer` | 为应用创建的代理用户的数字标识符。仅针对使用 `crowdin_agent` 身份验证类型的应用发送。                     |
+| 字段               | 类型        | 描述                                                                                   |
+| ---------------- | --------- | ------------------------------------------------------------------------------------ |
+| `appId`          | `string`  | 在应用描述符文件中声明的应用标识符。                                                                   |
+| `appSecret`      | `string`  | 用于授权你的 Crowdin 应用的唯一密钥。                                                              |
+| `clientId`       | `string`  | 在应用描述符文件中声明的 OAuth 客户端标识符。                                                           |
+| `userId`         | `integer` | 安装应用的用户的数字标识符。                                                                       |
+| `organizationId` | `integer` | 应用安装到的组织的数字标识符。                                                                      |
+| `domain`         | `string`  | 应用安装到的 Crowdin 企业版组织的名称。在 Crowdin 中该值始终为 `null`。                                     |
+| `baseUrl`        | `string`  | 应用安装到的 Crowdin 企业版组织的 `baseUrl`。在 Crowdin 中该值始终为 `https://crowdin.com`。              |
+| `agentId`        | `integer` | 为应用创建的代理用户的数字标识符。仅针对使用 `crowdin_agent` 身份验证类型的应用发送。                                  |
+| `code`           | `string`  | 安装该应用的用户的 OAuth 授权码。仅对使用 `authorization_code` 和 `crowdin_app_with_code` 身份验证类型的应用发送。 |
 
 ### 卸载事件载荷
 
@@ -314,6 +315,7 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
 ```json
 {
   "appId": "your-application-identifier",
+  "appSecret": "dbfg....asdffgg",
   "clientId": "your-client-id",
   "organizationId": 1,
   "domain": null,
@@ -324,6 +326,7 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
 ```json
 {
   "appId": "your-application-identifier",
+  "appSecret": "dbfg....asdffgg",
   "clientId": "your-client-id",
   "organizationId": 1,
   "domain": "{domain}",
@@ -333,10 +336,11 @@ import integratingCrowdinApps from '~/assets/images/integrating-crowdin-apps.svg
 
 参数：
 
-| 字段               | 类型        | 描述                                                                              |
-| ---------------- | --------- | ------------------------------------------------------------------------------- |
-| `appId`          | `string`  | 在应用描述符文件中声明的应用标识符。                                                              |
-| `clientId`       | `string`  | 在应用描述符文件中声明的 OAuth 客户端标识符。                                                      |
-| `organizationId` | `integer` | 应用卸载自的组织的数字标识符。                                                                 |
-| `domain`         | `string`  | 应用卸载自的 Crowdin 企业版组织的名称。在 Crowdin 中该值始终为 `null`。                                |
-| `baseUrl`        | `string`  | 应用卸载自的 Crowdin Enterprise 组织的 `baseUrl`。在 Crowdin 中该值始终为 `https://crowdin.com`。 |
+| 字段               | 类型        | 描述                                                                       |
+| ---------------- | --------- | ------------------------------------------------------------------------ |
+| `appId`          | `string`  | 在应用描述符文件中声明的应用标识符。                                                       |
+| `appSecret`      | `string`  | 用于授权你的 Crowdin 应用的唯一密钥。                                                  |
+| `clientId`       | `string`  | 在应用描述符文件中声明的 OAuth 客户端标识符。                                               |
+| `organizationId` | `integer` | 应用卸载自的组织的数字标识符。                                                          |
+| `domain`         | `string`  | 应用卸载自的 Crowdin 企业版组织的名称。在 Crowdin 中该值始终为 `null`。                         |
+| `baseUrl`        | `string`  | 应用卸载自的  Crowdin 企业版组织的 `baseUrl`。在 Crowdin 中该值始终为 `https://crowdin.com`。 |

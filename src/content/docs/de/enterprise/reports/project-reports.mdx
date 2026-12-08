@@ -21,6 +21,8 @@ import translatorAccuracyGenerated from '!/enterprise/reports/reports_translator
 
 Um den Projektstatus zusammen mit bestehenden Problemen anzuzeigen, die Effektivität der automatischen Übersetzungsmethoden zu bewerten, die Übersetzungskosten zu schätzen und zu berechnen, die aktivsten Mitglieder im Blick zu behalten und historische Daten bereits erstellter Berichte anzuzeigen, öffne dein Projekt und wähle **Berichte** in der linken Seitenleiste.
 
+Um weitere Berichte hinzuzufügen, können der Organisationsinhaber und die Administratoren auf der Seite **Übersicht** auf **Apps hinzufügen** klicken und eine Berichts-App aus dem Store installieren. Installierte Berichts-Apps werden auf dieser Seite neben den anderen Berichten und in der linken Seitenleiste unter **Berichte** angezeigt. Sichtbar sind sie für die Mitglieder und Projekte, die in den [Berechtigungen der App](/developer/crowdin-apps-installation/#crowdin-apps-permission-configuration) festgelegt sind.
+
 ## Projektübersicht
 
 Verwende diesen Bereich, um eine umfassende Zusammenfassung des Projektzustands zu erhalten, wichtige Aktivitäten zu überwachen und den Fortschritt über ausgewählte Zeiträume hinweg zu verfolgen. Oben rechts kannst du eine Berichtseinheit (*Wörter*, *Zeichenfolgen*, *Zeichen* oder *Zeichen mit Leerzeichen*) auswählen, die für alle Berichte in diesem Bereich gilt. Die prozentualen Vergleiche ergeben sich aus dem Vergleich des ausgewählten Zeitraums mit dem unmittelbar davorliegenden Zeitraum (bei Auswahl eines Monats wird beispielsweise der aktuelle Monat mit dem Vormonat verglichen).
@@ -196,7 +198,7 @@ Du kannst einen Bericht zur Kostenschätzung anhand der folgenden Filterparamete
 Wenn der ausgewählte Workflow-Schritt oder die ausgewählte Aufgabe auf einer [geänderten Ausgangssprache](/enterprise/workflows/#switch-source-language) basiert, wird die Schätzung anhand dieser Sprache berechnet, die im Bericht neben den Ergebnissen angezeigt wird. Wenn die ausgewählten Aufgaben unterschiedliche Ausgangssprachen verwenden, geben die Aufgabenabschnitte die jeweilige Ausgangssprache an, auf deren Grundlage sie berechnet wurden.
 
 <Aside>
-  Die endgültigen Übersetzungskosten können aus verschiedenen Gründen abweichen, z. B. durch hinzugefügte oder gelöschte Texte oder dadurch, dass mehrere Personen dieselbe Zeichenfolge in dieselbe Sprache übersetzen (beide Beiträge werden bei den Übersetzungskosten berücksichtigt).
+  Die endgültigen Übersetzungskosten können aufgrund verschiedener Faktoren abweichen, wie z. B. hinzugefügte oder gelöschte Texte, mehrere Personen, die dieselbe Zeichenfolge in dieselbe Sprache übersetzen (beide werden in den Übersetzungskosten berücksichtigt), [wiederholte Beiträge zu Aufgaben](#repeated-contributions) und andere.
 </Aside>
 
 ### Bericht erstellen {#generating-cost-estimate}
@@ -403,6 +405,36 @@ Um den Bericht zu den Übersetzungskosten zu erstellen, gehe wie folgt vor:
   Wenn sich der Umfang einer Aufgabe ändert, nachdem bereits Beiträge geleistet wurden (z. B. wenn einige Zeichenfolgen aus der Aufgabe entfernt wurden), werden diese Beiträge bei der Erstellung eines Übersetzungskostenberichts für **Alle Aufgaben** oder eine **bestimmte Aufgabe** weiterhin berücksichtigt.
 </Aside>
 
+### Beiträge in Aufgaben
+
+Damit der tatsächliche Arbeitsaufwand einer Aufgabe sichtbar wird, erfassen Berichte zu Übersetzungskosten die Beiträge einer Aufgabe unter dieser Aufgabe. Ein Beitrag zählt als innerhalb einer Aufgabe geleistet, wenn jemand im über die Aufgabe geöffneten Editor eine Übersetzung oder Freigabe speichert, die Aufgabe den Status „Zu erledigen“ oder „In Bearbeitung“ hat und die Zeichenfolge dieser Person zugewiesen ist. Alle anders geleisteten Beiträge (außerhalb einer Aufgabe, über die API, durch Datei-Upload oder automatische Übersetzung) werden ohne Aufgabe erfasst. Das gilt auch für Beiträge vor dem 30. November 2026.
+
+#### Bericht für Aufgaben
+
+Ein für eine Aufgabe erstellter Bericht zu Übersetzungskosten umfasst die unter dieser Aufgabe erfassten Beiträge sowie Beiträge ohne Aufgabenzuordnung zu den Zeichenfolgen der Aufgabe in der Aufgabensprache, sofern sie nach Erstellung der Aufgabe geleistet wurden. Unter einer anderen Aufgabe erfasste Beiträge werden nur im Bericht dieser Aufgabe gezählt. Zum Beispiel werden Übersetzungen aus einer Übersetzungsaufgabe nicht im Bericht der zugehörigen Korrekturaufgabe aufgeführt. Freigaben aus der Korrekturaufgabe werden wiederum nicht im Bericht der Übersetzungsaufgabe aufgeführt.
+
+<Aside>
+  Beiträge ohne Aufgabenzuordnung werden in den Berichten aller Aufgaben erfasst, die die Zeichenfolge in dieser Sprache enthalten und vor dem Beitrag erstellt wurden. Addierst du die Kosten mehrerer solcher Aufgaben, werden diese Beiträge mehrfach gezählt. Um die Gesamtkosten für einen Zeitraum zu ermitteln, einen Bericht für den Zeitraum erstellen, ohne Aufgaben auszuwählen.
+</Aside>
+
+#### Wiederholte Beiträge
+
+Hat dieselbe Person mehrere Übersetzungen für eine Zeichenfolge erstellt, wird nur eine gezählt, damit dieselbe Arbeit nicht mehrfach vergütet wird. Eine Ausnahme bilden Aufgaben: Enthält eine Aufgabe Zeichenfolgen, die die zugewiesene Person bereits vor Erstellung der Aufgabe übersetzt oder freigegeben hat, wird ihre Arbeit in der Aufgabe erneut gezählt. Dadurch bildet der Bericht den tatsächlich in der Aufgabe geleisteten Aufwand ab.
+
+Ein wiederholter Beitrag in einer Aufgabe:
+
+* Wird in einer Aufgabe gezählt, die nach dem letzten gezählten Beitrag derselben Art (Übersetzung oder Freigabe) dieser Person für die Zeichenfolge erstellt wurde.
+* Wird den vor diesem Beitrag erstellten Aufgaben zugeordnet, damit gleichzeitig laufende Aufgaben dieselbe Arbeit nicht doppelt zählen. Wird unter der Aufgabe erfasst, in der die Person den Beitrag zuerst hinzufügt. Andere Aufgaben führen ihn nicht in ihren Berichten auf.
+* Wird pro Aufgabe einmal gezählt, unabhängig davon, wie viele Übersetzungen die Person darin hinzufügt.
+* Wird anhand der Übereinstimmungswerte der neuen Übersetzung berechnet und erhöht die Einsparungen nicht.
+* Wird in den Bericht der Aufgabe und in den Bericht für den Zeitraum aufgenommen, in dem der Beitrag geleistet wurde.
+
+Die Zählung wiederholter Beiträge in Aufgaben kann nicht deaktiviert werden.
+
+#### Dienstleister
+
+Arbeitet ein Anbieter an einer [mit ihm geteilten Aufgabe](/enterprise/tasks/#shared-tasks), werden seine Beiträge dieser Aufgabe zugeordnet. So weist jede geteilte Aufgabe die Kosten für die Arbeit des Anbieters aus. Die Arbeit wird in jeder geteilten Aufgabe separat gezählt, auch wenn mehrere geteilte Aufgaben mit denselben Zeichenfolgen gleichzeitig laufen.
+
 ### Tarife {#rates-translation-cost}
 
 Du kannst die Preise für Basistarife festlegen und Nettotarifschemata konfigurieren. Diese geben den Prozentsatz des vollständigen Übersetzungstarifs an, der für Übersetzungen und Korrekturlesen auf Grundlage von **TM-Treffern**, **MT-Treffern**, **KI-Treffern** und **sonstigen Übersetzungen** gezahlt wird.
@@ -412,7 +444,7 @@ Du kannst die Preise für Basistarife festlegen und Nettotarifschemata konfiguri
 Im Abschnitt „Basistarife“ kannst du den Tarif für folgende Arbeitsart festlegen:
 
 * **Vollständige Übersetzung** &ndash; für jede von einer Person angefertigte Übersetzung.
-  <Aside>Wenn eine Zeichenfolge mehrere Übersetzungen derselben Person enthält, wird nur eine davon gezählt. Wenn eine Zeichenfolge mehrere Übersetzungen verschiedener Personen enthält, wird jede davon gezählt.</Aside>
+  <Aside>Hat dieselbe Person mehrere Übersetzungen für eine Zeichenfolge erstellt, wird nur eine gezählt. Ausgenommen sind [wiederholte Beiträge in Aufgaben](#repeated-contributions). Wenn eine Zeichenfolge mehrere Übersetzungen verschiedener Personen enthält, wird jede davon gezählt.</Aside>
 
 #### Erweiterte Einstellungen {#advanced-settings-translation-cost}
 
@@ -873,6 +905,10 @@ In diesem Bereich kannst du die mit Aufgaben in deinem Projekt verbundenen Koste
 
 Dieser Bericht summiert die Kosten für alle Aufgaben, für die entweder eine aufgezeichnete [Kostenschätzung](#cost-estimate) oder [Übersetzungskosten](#translation-cost) vorliegen. Die tatsächlichen Kosten aus dem Bericht „Übersetzungskosten“ haben immer Vorrang. Um die Finanzdaten einer Aufgabe in diese Zusammenfassung aufzunehmen, musst du zunächst einen Kosten- oder Kostenschätzungsbericht für diese Aufgabe erstellen.
 
+<Aside>
+  Beiträge ohne Aufgabenzuordnung werden im Bericht zu Übersetzungskosten jeder Aufgabe erfasst, die die Zeichenfolge enthält. Addierst du die Kosten mehrerer Aufgaben, können sie daher mehrfach gezählt werden. Weitere Informationen findest du unter [Bericht für Aufgaben](#report-for-tasks).
+</Aside>
+
 Du kannst einen Aufgabenkostenbericht anhand der folgenden Filterparameter erstellen:
 
 * **Gruppieren nach**: *Sprache* oder *Typ*.
@@ -895,7 +931,7 @@ Zusätzlich zum Bericht zu den Übersetzungskosten, der auf den nach Sprachen gr
 
 Der Bericht zu Rohdaten der Beiträge enthält je nach ausgewähltem Modus (Übersetzungen, Freigaben oder Stimmen) verschiedene Spalten. Jede Spalte liefert bestimmte Informationen. Beispielsweise hilft `source string text hash` dabei, Änderungen an Ausgangszeichenfolgen zu erkennen, auch wenn ihre `stringId` gleich bleibt. Beachte, dass mehrere Datensätze dieselbe `stringId` haben können, wenn sich der Quelltext-Hash oder die Pluralform unterscheidet.
 
-Bei wiederholten Übersetzungen durch denselben Benutzer für dieselbe Ausgangszeichenfolge, dieselbe Zielsprache und dieselbe Pluralform werden in den Berichtsstatistiken nur die Spalten `translationId`, `targetUnits` und `updatedAt` aktualisiert, sofern sich der Ausgangstext nicht geändert hat. Gelöschte Übersetzungen werden ebenfalls mitgezählt. Wenn du diese Spalten verstehst, kannst du die Rohdaten besser interpretieren und deinen Lokalisierungsprozess optimieren.
+Bei wiederholten Übersetzungen durch denselben Benutzer für dieselbe Ausgangszeichenfolge, dieselbe Zielsprache und dieselbe Pluralform werden in den Berichtsstatistiken nur die Spalten `translationId`, `targetUnits` und `updatedAt` aktualisiert, sofern sich der Ausgangstext nicht geändert hat. Gelöschte Übersetzungen werden ebenfalls mitgezählt. Ein wiederholter Beitrag, der in einer Aufgabe gezählt wurde (siehe [Wiederholte Beiträge](#repeated-contributions)), wird als separater Datensatz mit der Aufgaben-ID in der Spalte `taskId` hinzugefügt, sodass du erkennen kannst, für welche Aufgabe er gezählt wurde. Wenn der Bericht für eine Aufgabe erstellt wird, umfasst er sowohl die unter dieser Aufgabe erfassten Beiträge als auch diejenigen, die ohne Zuordnung zu einer Aufgabe erfasst wurden. Der Zeitraum wird durch die Daten im Bericht festgelegt, nicht durch das Erstellungsdatum der Aufgabe. Wenn du diese Spalten verstehst, kannst du die Rohdaten besser interpretieren und deinen Lokalisierungsprozess optimieren.
 
 In der folgenden Tabelle findest du die verfügbaren Berichtsspalten und die Modi, für die sie gelten (z. B. Übersetzungen, Freigaben und Stimmen):
 

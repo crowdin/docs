@@ -12,7 +12,6 @@ import { Icon } from 'astro-icon/components';
 import ReadMore from '~/components/ReadMore.astro';
 import QuestionAnswer from '~/components/QuestionAnswer.astro';
 import setUpIntegrationDropdown from '!/enterprise/integrations/set_up_integration_dropdown.png';
-import authorizationAzureRepos from '!/crowdin/integrations/azure_repos_integration_authorization.png';
 import unconfigured from '!/enterprise/integrations/integration_unconfigured.png';
 import unconfiguredSb from '!/enterprise/integrations/integration_unconfigured_sb.png';
 import syncNow from '!/enterprise/integrations/integration_sync_now.png';
@@ -38,29 +37,34 @@ Azure Repos 集成允许您在 Azure Repos 仓库和 Crowdin 企业版项目之�
 
 ## 连接 Azure Repos 账户
 
+该集成使用 Azure DevOps 账户的个人访问令牌连接到 Azure Repos。
+
+在 Azure DevOps 中创建[个人访问令牌](https://learn.microsoft.com/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate)，或请仓库所有者提供：
+
+* 必须为仓库所属的组织创建该令牌。
+* 在 **代码** 组中，选择 **完全** 和 **状态** 范围。
+
+<Aside title="权限">
+  该集成会在仓库所属的 Azure DevOps 项目中创建 Webhook（服务钩子订阅）。拥有该令牌的账户需要在该项目中具有服务钩子的 *编辑订阅* 和 *查看订阅* 权限。默认情况下，只有项目管理员拥有这些权限。详细了解[服务钩子权限](https://learn.microsoft.com/azure/devops/service-hooks/overview?view=azure-devops#q-what-permissions-do-i-need-to-set-up-a-subscription)。
+</Aside>
+
 <Steps>
   1. 打开您的项目，然后在左侧边栏中选择**集成**。
   2. 在“集成”列表中单击 **Azure Repos**。
-  3. 单击**设置集成**，然后从下拉列表中选择**源文件和翻译文件模式**或**目标文件包模式**，以通过您的 Azure Repos 账户进行集成。 <Image src={setUpIntegrationDropdown} alt="连接 Azure Repos" class="width-sm" />
+  3. 在 **组织** 字段中输入 Azure DevOps 组织的名称，在 **令牌** 字段中输入令牌。
+  4. 点击**设置集成**，然后从下拉列表中选择**源文件和翻译文件模式**或**目标文件包模式**。 <Image src={setUpIntegrationDropdown} alt="连接 Azure Repos" class="width-sm" />
      <Aside>在基于字符串的项目中，Azure Repos 集成仅限于**目标文件包模式**运作。</Aside>
-  4. 然后在 Azure Repos 端授权与 Crowdin 的连接：<Image src={authorizationAzureRepos} alt="Azure Repos 集成授权" />
 </Steps>
-
-如果您所需的仓库是私有的，并且您对其访问权限有限或没有访问权限，请向仓库所有者申请访问令牌。然后，单击**使用个人访问令牌**，将令牌填入*令牌*字段，再单击**设置集成**。
-
-<Aside title="权限">
-  使用访问令牌设置集成时，请确保您拥有所需仓库的项目管理员级别权限。
-</Aside>
 
 ### 选择仓库
 
-在出现的对话框中，选择您的仓库和需要翻译的分支。
+在打开的对话框中，选择要翻译的仓库和分支。
 
 <Tabs syncKey="projectType">
   <TabItem label="基于文件的项目">
     <Image src={unconfigured} alt="Azure Repos 集成未配置" />
 
-    建议将重复字符串切换为**在版本分支内显示**，这样相同的字符串将被隐藏在分支之间。如果您的源文件包含具有明显标识符（键）的字符串，最好使用此选项的*严格*版本。在其他情况下，请随意使用*常规*版本。
+    如果出现**重复字符串**字段，建议将其切换为**仅在同一个分支内显示**，这样相同的字符串将在分支之间隐藏。如果您的源文件包含具有明显标识符（键）的字符串，最好使用此选项的*严格*版本。在其他情况下，请随意使用*常规*版本。
   </TabItem>
   <TabItem label="基于字符串的项目">
     <Image src={unconfiguredSb} alt="Azure Repos 集成未配置" />
@@ -68,7 +72,7 @@ Azure Repos 集成允许您在 Azure Repos 仓库和 Crowdin 企业版项目之�
 </Tabs>
 
 <CardGrid>
-  <LinkCard title="重复的字符串" href="/zh/enterprise/project-settings/import/#重复字符串" />
+  <LinkCard title="重复字符串处理" href="/zh/enterprise/project-settings/import/#重复字符串" />
   <LinkCard title="版本管理" href="/zh/enterprise/version-management/" />
 </CardGrid>
 
@@ -229,4 +233,10 @@ Azure Repos 集成允许您在 Azure Repos 仓库和 Crowdin 企业版项目之�
   * 默认情况下，`[ci skip]` 标签会被添加到提交消息中，以跳过不必要的构建。详细了解[提交消息参数](/zh/developer/configuration-file/#提交消息)。
   * 使用[同步计划](#同步设置)配置首选同步间隔（例如，设置每 24 小时同步一次）。
   * 合并本地化分支时压缩提交以保持主分支历史记录干净整洁。
+</QuestionAnswer>
+
+<QuestionAnswer title="如果遇到“无法创建仓库 Webhook”错误，我该怎么办？">
+  *无法创建仓库 Webhook* 错误表示 Azure DevOps 拒绝在已连接仓库的项目中创建该集成的 Webhook（服务钩子订阅）。当拥有个人访问令牌的账户在该项目中不具有服务钩子的 *编辑订阅* 和 *查看订阅* 权限时，就会发生这种情况。
+
+  使用项目管理员的令牌，或请项目管理员将这些权限授予拥有该令牌的账户，然后在 Azure Repos 集成部分点击 **恢复**。详细了解[服务钩子权限](https://learn.microsoft.com/azure/devops/service-hooks/overview?view=azure-devops#q-what-permissions-do-i-need-to-set-up-a-subscription)。
 </QuestionAnswer>
