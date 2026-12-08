@@ -10,13 +10,13 @@ import { Aside } from '@astrojs/starlight/components';
 
 该模块支持集成高级、AI 驱动及其他专项 QA 检查，能够对译文进行验证，检测[默认 QA 检查](/enterprise/project-settings/qa-checks/)或基于 JavaScript 的[自定义 QA 检查](/enterprise/custom-qa-checks/)无法发现的细微问题。
 
-Crowdin Enterprise 通过 HTTP 将翻译分批发送到应用，应用会回答每个翻译是否通过检查。检查可以以两种模式之一运行：
+Crowdin 企业版通过 HTTP 将翻译分批发送到应用，应用会回答每个翻译是否通过检查。检查可以以两种模式之一运行：
 
 * **异步**（默认）：保存翻译后在后台调用应用。结果会在几秒或几分钟后出现在编辑器中，并且永远不会阻止翻译被保存。
 * **同步**：在保存翻译时也会调用应用，因此译员可以立即看到结果。项目可以将同步检查设置为[阻止](#blocking-checks)未通过检查的翻译。
 
 <Aside>
-  外部 QA 检查模块仅在 Crowdin Enterprise 中可用。
+  外部品质保证检查模块仅在  Crowdin 企业版中可用。
 </Aside>
 
 ## 访问权限
@@ -47,7 +47,7 @@ Crowdin Enterprise 通过 HTTP 将翻译分批发送到应用，应用会回答�
 }
 ```
 
-一个应用可以声明多个 `external-qa-check` 模块。每个模块都成为单独的 QA 检查。
+一个应用可以声明多个 `external-qa-check` 模块。每个模块都成为单独的品质保证检查。
 
 ## 属性
 
@@ -66,7 +66,7 @@ Crowdin Enterprise 通过 HTTP 将翻译分批发送到应用，应用会回答�
       <td>
         <p><strong>类型：</strong> <code>string</code></p>
         <p><strong>必需：</strong> 是</p>
-        <p><strong>描述：</strong> 模块的用户可读名称。<br />该名称显示在项目 QA 设置、编辑器中的 QA 问题以及导入报告中。</p>
+        <p><strong>描述：</strong> 模块的用户可读名称。<br />该名称显示在项目 QA 设置、编辑器中的品质保证问题以及导入报告中。</p>
       </td>
     </tr>
     <tr>
@@ -102,6 +102,16 @@ Crowdin Enterprise 通过 HTTP 将翻译分批发送到应用，应用会回答�
       </td>
     </tr>
     <tr>
+      <td><code>targets</code></td>
+      <td>
+        <p><strong>类型：</strong> <code>array</code></p>
+        <p><strong>是否必需：</strong> 否</p>
+        <p><strong>允许值：</strong> <code>translations</code>、<code>sources</code></p>
+        <p><strong>默认值：</strong> <code>["translations"]</code></p>
+        <p><strong>描述：</strong> 检查的对象：译文、源字符串或两者。至少列出一个值，每个值仅一次。<br />请参阅[源字符串检查](#source-string-checks)。</p>
+      </td>
+    </tr>
+    <tr>
       <td><code>url</code></td>
       <td>
         <p><strong>类型：</strong> <code>string</code></p>
@@ -112,9 +122,9 @@ Crowdin Enterprise 通过 HTTP 将翻译分批发送到应用，应用会回答�
     <tr>
       <td><code>environments</code></td>
       <td>
-        <p><strong>类型：</strong> <code>string</code></p>
+        <p><strong>类型：</strong> <code>array</code></p>
         <p><strong>允许值：</strong> <code>crowdin-enterprise</code></p>
-        <p><strong>描述：</strong> 可安装模块的环境集合。<br />此参数在跨产品的应用程序中必需。</p>
+        <p><strong>说明：</strong> 可安装模块的环境集合。<br />此参数在跨产品的应用程序中必需。</p>
       </td>
     </tr>
   </tbody>
@@ -122,7 +132,7 @@ Crowdin Enterprise 通过 HTTP 将翻译分批发送到应用，应用会回答�
 
 ## 外部 QA 检查应用与 Crowdin 之间的通信
 
-Crowdin 以带有 JSON 正文的 `POST` 请求形式，将翻译发送到 `runQaCheckUrl` 进行 QA 验证。应用检查翻译并在同一个 HTTP 响应中作答，可以[没有 QA 问题](#expected-response-from-the-app-without-qa-issues)，也可以[有 QA 问题](#expected-response-from-the-app-with-qa-issues)。
+Crowdin 以带有 JSON 正文的 `POST` 请求形式，将翻译发送到 `runQaCheckUrl` 进行 QA 验证。应用检查翻译并在同一个 HTTP 响应中作答，可以[没有品质保证问题](#expected-response-from-the-app-without-qa-issues)，也可以[有品质保证问题](#expected-response-from-the-app-with-qa-issues)。检查源字符串的模块还会收到[源字符串请求](#request-to-the-app-from-crowdin-for-source-strings)。
 
 * 每个请求包含针对一个检查、一种目标语言和一个文件（在基于字符串的项目中则没有文件）的翻译。
 * 请求包含 `Authorization: Bearer \<JWT>` 标头。令牌标识组织和应用。它不标识项目或用户；这些信息在请求正文中。使用应用的客户端密钥验证令牌。阅读更多关于 [Crowdin 应用安全性](/developer/crowdin-apps-security/)的内容。
@@ -289,7 +299,7 @@ Crowdin 以带有 JSON 正文的 `POST` 请求形式，将翻译发送到 `runQa
 ```
 
 * `error.message`（必需）：在编辑器中向译员显示的文本。使用纯文本，因为 HTML 不会被渲染。对于阻止性检查，该消息也会在 API 错误中返回。
-* `error.details`（可选）：包含任何附加数据的对象。它会与 QA 问题一起存储。
+* `error.details`（可选）：包含任何附加数据的对象。它会与品质保证问题一起存储。
 * `error.suggestedFixes`（可选）：在编辑器中向译员提供的修复建议。 `indexStart` 和 `indexEnd` 是翻译文本中的位置，`replacement` 是要放在那里的文本。
 
 ### 响应格式规则
@@ -299,7 +309,7 @@ Crowdin 会将整个响应视为无效并拒绝，如果：
 * 正文不是 JSON，或者不完全是 `{"data": {"validations": [...]}}`。
 * 任何对象包含上面示例中未显示的键。例如，不要向通过的翻译添加 `"error": null`，也不要在 `data` 旁边添加顶级 `error`。
 * `translationId` 不是整数，或者 `passed` 不是布尔值。
-* 带有 `"passed": false` 的翻译没有 `error` 对象。
+* 带有 `"passed": false` 的译文没有 `error.message`。
 * 请求中的某个翻译没有验证。
 
 带有请求中不存在的 ID 的验证会被忽略。
@@ -320,14 +330,106 @@ Crowdin 会将整个响应视为无效并拒绝，如果：
 
 如果响应与此示例不匹配，Crowdin 使用默认批处理大小 500。
 
+### Crowdin 向应用发送的源字符串请求
+
+请求载荷示例：
+
+```json collapse={13-38}
+{
+  "data": {
+    "target": "sources",
+    "strings": [
+      {
+        "id": 1234567,
+        "key": "update_success",
+        "context": "Confirmation of successful software update",
+        "maxLength": null,
+        "text": "The update was successfully installed."
+      }
+    ],
+    "sourceLanguage": {
+      "id": "en",
+      "name": "English",
+      "twoLettersCode": "en",
+      "threeLettersCode": "eng",
+      "locale": "en-US",
+      "pluralCategoryNames": ["one", "other"],
+      "pluralRules": "(n != 1)",
+      "pluralExamples": [1, 2],
+      "textDirection": "ltr",
+      "dialectOf": null
+    },
+    "targetLanguages": [
+      {
+        "id": "fr",
+        "name": "French",
+        "twoLettersCode": "fr",
+        "threeLettersCode": "fra",
+        "locale": "fr-FR",
+        "pluralCategoryNames": ["one", "other"],
+        "pluralRules": "(n > 1)",
+        "pluralExamples": [1, 2],
+        "textDirection": "ltr",
+        "dialectOf": null
+      }
+    ],
+    "project": {
+      "id": 123,
+      "type": 0,
+      "name": "Project Name",
+      "description": "Project Description",
+      "fields": []
+    }
+  }
+}
+```
+
+关于请求载荷的说明：
+
+* 在每个源字符串请求中，`target` 均为 `sources`。译文请求没有 `target` 字段，因此同时具有两种目标的应用程序可以借此区分这两种请求类型。
+* 对于复数形式的字符串，`text` 是一个 JSON 字符串，包含其复数形式的数组，例如 `"[\"1 file\",\"%d files\"]"`。
+* `project` 对象具有与[译文请求](#request-to-the-app-from-crowdin-for-runqacheckurl)相同的字段，但示例仅展示了其中一部分。
+
+### 应用针对源字符串的预期响应
+
+响应载荷示例：
+
+```json
+{
+  "data": {
+    "validations": [
+      {
+        "stringId": 1234567,
+        "passed": true
+      },
+      {
+        "stringId": 1234568,
+        "passed": false,
+        "error": {
+          "message": "The text uses \"login\" as a verb. Use \"log in\".",
+          "details": {
+            "rule": "log-in-verb"
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+* 为请求中的每个 `stringId` 返回一条验证结果。没有验证结果的字符串将获得 **检查未完成** 的 QA 状态。
+* `error.message`（可选）是在编辑器中显示在源字符串旁边的文本，最多 1,000 个字符。如果没有该字段，编辑器将显示检查名称。 `error.details` 和建议的修复方案不用于源字符串。
+* 响应必须包含 `data.validations`。没有数字 `stringId` 的验证结果将被忽略，任何不是 `true` 的 `passed` 值都计为检查失败。
+* 单个请求的[时间限制](#timeouts)为 60 秒。当请求失败或超时，或响应中没有 `data.validations` 时，请求中的字符串将获得 **检查未完成** 的 QA 状态。失败的请求不会重试：字符串将在下次更改或重新验证后再次检查。
+
 ## 在项目中启用检查
 
-应用安装后，每个 `external-qa-check` 模块在项目 QA 设置中显示为单独的检查。项目经理在**设置 > 品质保证**中启用它。仅当项目中启用了 QA 检查时，该检查才会运行。
+应用安装后，每个 `external-qa-check` 模块在项目 QA 设置中显示为单独的检查。项目经理在**设置 > 品质保证**中启用它。仅当项目中启用了品质保证检查时，该检查才会运行。
 
-对于每个启用的外部检查，项目经理在**保存翻译**下选择其严重性：
+对于每个启用的外部检查，项目经理在 **严重级别** 列中选择其严重级别：
 
-* **警告**（默认）：译员会看到 QA 问题，并且仍然可以通过**仍然保存**来保存翻译。异步检查始终使用此严重性。
-* **错误**：未通过检查的翻译不会被保存。仅适用于具有 `supportsSynchronousRun: true` 的检查。使用[编辑项目](/developer/enterprise/api/v2/#operation/api.projects.patch) API 方法更新项目时，将检查 ID 添加到 `externalQaCheckIds`，并将 `externalQaChecksIgnorable` 中的值设置为 `false` 以使其成为阻止性检查。
+* **警告**（默认）：译者会看到品质保证问题，但仍可保存译文。异步检查始终使用此严重性。
+* **错误**：未通过检查的翻译不会被保存。仅适用于具有 `supportsSynchronousRun: true` 的检查。项目 QA 设置会将此类检查标记为 **保存时**。使用[编辑项目](/developer/enterprise/api/v2/#operation/api.projects.patch) API 方法更新项目时，将检查 ID 添加到 `externalQaCheckIds`，并将 `externalQaChecksIgnorable` 中的值设置为 `false` 以使其成为阻止性检查。
 
 如果应用更新移除了 `supportsSynchronousRun`，该检查将停止在所有项目中阻止翻译，并作为异步检查工作。
 
@@ -337,7 +439,7 @@ Crowdin 会将整个响应视为无效并拒绝，如果：
 
 ### 后台检查
 
-每个启用的外部检查（无论是否同步）都会在以下情况下在后台被调用：
+每个启用的译文外部检查，无论是否同步，都会在以下情况下后台调用：
 
 * 某个翻译成为字符串的顶级翻译时（例如，在新翻译、批准、投票之后，或当先前的顶级翻译被删除时）。
 * 编辑现有翻译时。
@@ -368,11 +470,11 @@ Crowdin 会将整个响应视为无效并拒绝，如果：
 
 | 翻译添加位置             | 发生的情况                           |
 | ------------------ | ------------------------------- |
-| 编辑器，单条翻译           | 翻译不会被保存。没有**仍然保存**选项。           |
+| 编辑器，单条翻译           | 译文不会被保存，译者无法覆盖此检查。              |
 | API，添加翻译           | API 返回 HTTP 400 和应用的错误消息。       |
 | API，翻译批量操作         | 整个请求被拒绝，不会保存任何内容。               |
 | 编辑器，**查找和替换**或批量保存 | 只有未通过检查的翻译不会被保存。                |
-| 文件上传，自动翻译          | 未通过检查的翻译会被跳过。报告会将其显示为被 QA 检查跳过。 |
+| 文件上传，自动翻译          | 未通过检查的翻译会被跳过。报告会将其显示为被品质保证检查跳过。 |
 
 <Aside>
   阻止性检查永远不会因为应用不可用而阻止翻译。如果应用未及时应答，翻译会被保存。参见[错误处理](#error-handling)。
@@ -380,17 +482,31 @@ Crowdin 会将整个响应视为无效并拒绝，如果：
 
 ### 重新验证
 
-要使用应用的检查重新检查现有翻译，请调用[重新验证 QA 检查](/developer/enterprise/api/v2/#operation/api.projects.qa-checks.revalidate.post) API 方法，并在 `externalQaCheckIds` 中传递检查 ID。你可以使用[列出外部 QA 检查](/developer/enterprise/api/v2/#operation/api.external-qa-checks.getMany) API 方法获取 ID。[项目 QA 设置](/enterprise/project-settings/qa-checks/#revalidate-qa-checks)中的**重新验证**按钮仅重新运行**术语一致性**和**AI 驱动的检查**。
+要使用应用的检查重新检查现有翻译，请调用[重新验证品质保证检查](/developer/enterprise/api/v2/#operation/api.projects.qa-checks.revalidate.post) API 方法，并在 `externalQaCheckIds` 中传递检查 ID。你可以使用[列出外部品质保证检查](/developer/enterprise/api/v2/#operation/api.external-qa-checks.getMany) API 方法获取 ID。在[项目 QA 设置](/enterprise/project-settings/qa-checks/#revalidate-qa-checks)中，当选中 **外部检查** 时，**重新验证** 对话框会重新运行来自应用程序的检查，包括你的应用程序。
 
 一个项目中一次只能运行一个重新验证。重新验证仅检查顶级翻译，并且不会重试失败的请求。
 
 ### 验证翻译而不保存
 
-[通过 QA 检查验证文本](/developer/enterprise/api/v2/#operation/api.projects.translations.validate-qa-checks.post) API 方法检查翻译而不保存它们。它使用[同步超时](#timeouts)调用所有启用的外部检查，无论是否同步。如果检查未应答，响应包含 `Unable to complete check {name}.` 问题。
+[通过品质保证检查验证文本](/developer/enterprise/api/v2/#operation/api.projects.translations.validate-qa-checks.post) API 方法检查翻译而不保存它们。它使用[同步超时](#timeouts)调用所有启用的外部检查，无论是否同步。如果检查未应答，响应包含 `Unable to complete check {name}.` 问题。
+
+## 源字符串检查
+
+在 [`targets`](#properties) 中包含 `sources` 的模块会检查源字符串。在项目 QA 设置中，该检查显示在[**自定义源字符串检查**](/enterprise/project-settings/qa-checks/#custom-source-string-checks)下，项目经理可以在那里以 **警告** 严重级别启用它。其问题会显示在编辑器中源字符串旁边，在所有目标语言中均如此，且永远不会阻止保存。
+
+Crowdin 企业版在以下情况下会后台调用 `runQaCheckUrl` 来处理源字符串：
+
+* 添加了源字符串（例如通过文件上传），或其文本、键、语境或最大长度发生更改。
+* 项目经理在项目中启用了该检查。然后该检查会读取它尚未检查的每个字符串。
+* 项目经理在选中 **外部检查** 的情况下重新验证项目。
+
+一个请求最多包含一个项目的 50 个源字符串。来自 `getBatchSizeUrl` 的批处理大小、重试、15 分钟限制以及其他章节中描述的[熔断器](#circuit-breaker)仅适用于译文检查。
+
+有关请求和预期响应，请参阅[Crowdin 向应用发送的源字符串请求](#request-to-the-app-from-crowdin-for-source-strings)。
 
 ## 批处理
 
-Crowdin Enterprise 按目标语言和文件对一次操作的翻译进行分组，并将每组拆分为应用从 `getBatchSizeUrl` 返回的大小的批次。
+Crowdin 企业版按目标语言和文件对一次操作的翻译进行分组，并将每组拆分为应用从 `getBatchSizeUrl` 返回的大小的批次。
 
 * 默认批处理大小为 500。如果未设置 `getBatchSizeUrl`、对其请求失败或返回 `0` 或更少，也会使用该默认值。
 * 批处理大小会被缓存，因此新值会在 10 分钟内生效。
@@ -408,10 +524,11 @@ Crowdin Enterprise 按目标语言和文件对一次操作的翻译进行分组�
 | ------------------- | ------------------- |
 | 同步检查，单条翻译           | 10 秒                |
 | 同步检查，多条翻译           | 60 秒                |
-| 通过 QA 检查 API 方法验证文本 | 单条翻译 10 秒，多条翻译 60 秒 |
+| 通过品质保证检查 API 方法验证文本 | 单条翻译 10 秒，多条翻译 60 秒 |
 | 后台检查和重新验证           | 15 分钟               |
+| 源字符串检查              | 60 秒                |
 
-失败的请求不会立即重试。重试仅针对后台检查发生，如下所述。
+失败的请求不会立即重试。重试仅发生在译文的背景检查中，如下文所述。
 
 ## 错误处理
 
@@ -421,16 +538,18 @@ Crowdin Enterprise 按目标语言和文件对一次操作的翻译进行分组�
 
 | 调用                  | 失败时发生的情况                                                                     |
 | ------------------- | ---------------------------------------------------------------------------- |
-| 同步检查                | 翻译被保存，并带有 QA 问题 `Unable to complete check {name}.`（严重性**警告**）。后台检查稍后会再次调用应用。 |
-| 后台检查                | 该检查稍后会重试，次数有限。如果最后一次尝试也失败，翻译会得到相同的错误。                                        |
-| 重新验证                | 翻译会立即得到相同的错误，无需重试。                                                           |
-| 通过 QA 检查 API 方法验证文本 | 响应包含相同的错误。不会保存任何内容。                                                          |
+| 同步检查                | 翻译被保存，并带有品质保证问题 `Unable to complete check {name}.`（严重性**警告**）。后台检查稍后会再次调用应用。 |
+| 后台检查                | 该检查稍后会重试，次数有限。如果最后一次尝试也失败，译文将获得 **检查未完成** 的 QA 状态。                           |
+| 重新验证                | 译文将立即获得 **检查未完成** 的 QA 状态，不进行重试。                                             |
+| 通过品质保证检查 API 方法验证文本 | 响应包含相同的错误。不会保存任何内容。                                                          |
 
-`Unable to complete check {name}.` 问题永远不会阻止翻译。它在过滤器和统计中计为 QA 问题，并会一直保留，直到该翻译的下一次成功检查（例如，在下一次保存、源文本更改或重新验证之后）。
+`Unable to complete check {name}.` 问题永远不会阻止翻译。它在过滤器和统计中计为品质保证问题，并会一直保留，直到该翻译的下一次成功检查（例如，在下一次保存、源文本更改或重新验证之后）。
+
+**检查未完成** 的 QA 状态不是品质保证问题，也永远不会阻止译文。编辑器会显示哪个检查未运行，**译文品质保证问题** 筛选器的 **品质保证检查未完成** 选项会列出此类译文，并且下次应用对该译文作出响应时该状态会清除。
 
 ### 断路器
 
-为保护已宕机的应用，Crowdin Enterprise 会在反复失败后暂停调用它一小段时间：
+为保护已宕机的应用， Crowdin 企业版会在反复失败后暂停调用它一小段时间：
 
 * 在反复失败的请求之后，对该检查的调用会暂停约一分钟。
 * 暂停适用于整个组织：所有项目和所有类型的调用。
@@ -444,24 +563,24 @@ Crowdin Enterprise 按目标语言和文件对一次操作的翻译进行分组�
 
 * **保持请求打开**（仅后台调用）。后台检查对一个请求最多等待 15 分钟。将其用于偶尔的长时间检查，而不是作为正常响应时间。
 * **返回错误并让 Crowdin 重试。** HTTP `5xx` 或 `429` 响应会使后台检查稍后重试，次数有限。重复错误会暂停整个组织的检查，如[断路器](#circuit-breaker)所述。
-* **现在应答并稍后请求重新验证。** 立即响应，在后台完成工作，然后在 `externalQaCheckIds` 中带上你的检查 ID 调用[重新验证 QA 检查](/developer/enterprise/api/v2/#operation/api.projects.qa-checks.revalidate.post) API 方法。这需要项目经理权限，并会为整个项目重新检查，因此请将其用于罕见的大型更新。
+* **现在应答并稍后请求重新验证。** 立即响应，在后台完成工作，然后在 `externalQaCheckIds` 中带上你的检查 ID 调用[重新验证品质保证检查](/developer/enterprise/api/v2/#operation/api.projects.qa-checks.revalidate.post) API 方法。这需要项目经理权限，并会为整个项目重新检查，因此请将其用于罕见的大型更新。
 
 如果同步检查未在时间限制内应答，翻译会被保存，后台检查会以 15 分钟的限制再次请求。因此，有时较慢的同步检查仍然会得到结果，但会更晚且不会阻止。
 
 ## 调用量和速率限制
 
-Crowdin Enterprise 不限制其调用应用的频率。唯一的限制是对于一组翻译的 10 个并行请求以及[断路器](#circuit-breaker)。针对以下负载来源规划你的应用及其背后任何服务的容量：
+Crowdin 企业版不限制其调用应用的频率。唯一的限制是对于一组翻译的 10 个并行请求以及[断路器](#circuit-breaker)。针对以下负载来源规划你的应用及其背后任何服务的容量：
 
 * **日常工作**：在编辑器中或通过 API 的每次保存都会发送一个请求。文件上传和自动翻译每批发送一个请求。
-* **重复文本**：结果不会被缓存，不同项目中的相同文本会分别检查。在**仍然保存**、批准、投票、源文本更改、重试或重新验证之后，相同文本会再次发送。通过 AI 进行自动翻译并在 QA 问题上重试时，每个文本会发送两次：一次为第一个 AI 输出，一次为最终文本。
-* **完整重新检查**：当项目经理在项目中启用检查，或使用其 ID 调用重新验证 QA 检查 API 方法时，项目中每个字符串的顶级翻译都会在所有语言中检查。你的应用无法控制这种情况何时发生。
+* **重复文本**：结果不会被缓存，不同项目中的相同文本会分别检查。当译者仍保存译文时，以及在批准、投票、源文本更改、重试或重新验证之后，会再次发送相同的文本。通过 AI 进行自动翻译并在品质保证问题上重试时，每个文本会发送两次：一次为第一个 AI 输出，一次为最终文本。
+* **完整重新检查**：当项目经理在项目中启用检查，或使用其 ID 调用重新验证品质保证检查 API 方法时，项目中每个字符串的顶级翻译都会在所有语言中检查。你的应用无法控制这种情况何时发生。源字符串检查在相同情况下会获取项目的每个源字符串，每个请求 50 个字符串。
 * **并行工作**：组织中所有项目的操作同时运行，并且每个操作都发送自己的请求。
 
 例如，一个有 10,000 个字符串和 5 种目标语言的项目有 50,000 条顶级翻译。在该项目中启用检查会发送所有这些翻译，在默认批处理大小下为 100 个请求。
 
 如果你的应用依赖于有严格速率限制的服务，请遵循以下建议：
 
-* **速率限制**：在服务前面放置队列和速率限制器。当服务繁忙时，Crowdin Enterprise 不会降低请求速率。
+* **速率限制**：在服务前面放置队列和速率限制器。当服务繁忙时， Crowdin 企业版不会降低请求速率。
 * **缓存**：按源文本、翻译文本、目标语言和检查版本缓存结果。
 * **重复项**：在批次中移除重复项。复数形式和重复的字符串通常共享相同的文本。
 * **批量调用**：如果服务支持，将整个批次在一次调用中发送到服务，而不是每条翻译一次调用。
@@ -475,10 +594,11 @@ Crowdin Enterprise 不限制其调用应用的频率。唯一的限制是对于�
 
 ## 故障排除
 
-| 问题                                      | 可能原因                                 | 如何修复                                                                  |
-| --------------------------------------- | ------------------------------------ | --------------------------------------------------------------------- |
-| 翻译显示 `Unable to complete check {name}.` | 应用超时、返回 HTTP 错误或返回无效响应。              | 检查响应是否完全符合[格式规则](#response-format-rules)，以及应用是否在[时间限制](#timeouts)内应答。 |
-| 检查在所有项目中失败约一分钟                          | [断路器](#circuit-breaker)在反复失败后暂停了该检查。 | 修复失败的原因。调用会在约一分钟后自动恢复。                                                |
-| 无法选择**错误**严重性                           | 模块没有 `supportsSynchronousRun: true`。 | 在清单中向模块添加 `"supportsSynchronousRun": true` 并更新应用。                     |
-| 阻止性检查未阻止某些翻译                            | 翻译是由不调用同步检查的操作添加的，或者应用未及时应答。         | 参见[同步检查](#synchronous-checks)和[错误处理](#error-handling)。                |
-| 翻译之间的结果混淆                               | 应用按 `translationId` 存储或缓存结果。         | 完全按收到的内容返回 `translationId`，并改为按文本缓存。                                  |
+| 问题                                      | 可能原因                                              | 如何修复                                                                  |
+| --------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------- |
+| 翻译显示 `Unable to complete check {name}.` | 应用超时、返回 HTTP 错误或返回无效响应。                           | 检查响应是否完全符合[格式规则](#response-format-rules)，以及应用是否在[时间限制](#timeouts)内应答。 |
+| 译文或源字符串具有 **检查未完成** 的 QA 状态             | 背景检查或重新验证未从应用获得有效响应（对于译文，是在最后一次尝试之后），或响应遗漏了某个字符串。 | 检查[格式规则](#response-format-rules)和[时间限制](#timeouts)，然后在项目中重新验证该检查。     |
+| 检查在所有项目中失败约一分钟                          | [断路器](#circuit-breaker)在反复失败后暂停了该检查。              | 修复失败的原因。调用会在约一分钟后自动恢复。                                                |
+| 无法选择**错误**严重性                           | 模块没有 `supportsSynchronousRun: true`。              | 在清单中向模块添加 `"supportsSynchronousRun": true` 并更新应用。                     |
+| 阻止性检查未阻止某些翻译                            | 翻译是由不调用同步检查的操作添加的，或者应用未及时应答。                      | 参见[同步检查](#synchronous-checks)和[错误处理](#error-handling)。                |
+| 翻译之间的结果混淆                               | 应用按 `translationId` 存储或缓存结果。                      | 完全按收到的内容返回 `translationId`，并改为按文本缓存。                                  |

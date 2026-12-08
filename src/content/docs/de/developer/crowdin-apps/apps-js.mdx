@@ -262,7 +262,7 @@ AP.getContext(function(contextData) {
       <td><code>user.isAdmin</code></td>
       <td>
         <p><strong>Typ:</strong> <code>boolean</code></p>
-        <p><strong>Beschreibung:</strong> Crowdin Enterprise only. Gibt an, ob der Benutzer über Administratorzugriff auf die Organisation verfügt.</p>
+        <p><strong>Beschreibung:</strong> Nur in Crowdin Enterprise verfügbar. Gibt an, ob der Benutzer über Administratorzugriff auf die Organisation verfügt.</p>
       </td>
     </tr>
     <tr>
@@ -411,7 +411,7 @@ AP.getContext(function(contextData) {
       <td><code class="whitespace-nowrap">editor.task_id</code></td>
       <td>
         <p><strong>Typ:</strong> <code>integer</code></p>
-        <p><strong>Beschreibung:</strong> Die numerische ID der aktuellen Aufgabe. <Aside>Dieses Feld ist nur vorhanden, wenn die [aufgabenbasierte Zugriffskontrolle](/project-settings/privacy-collaboration/#privacy) in den Projekteinstellungen aktiviert ist.</Aside></p>
+        <p><strong>Beschreibung:</strong> Die numerische ID der aktuellen Aufgabe. <Aside>Dies ist nur vorhanden, wenn die [aufgabenbasierte Zugriffskontrolle](/project-settings/security-permissions/#privacy) in den Projekteinstellungen aktiviert ist.</Aside></p>
       </td>
     </tr>
     <tr>
@@ -1609,7 +1609,7 @@ AP.editor.getString(function(stringData) {
       </td>
     </tr>
     <tr>
-      <td><code>Kontext</code></td>
+      <td><code>context</code></td>
       <td>
         <p><strong>Typ:</strong> <code>Zeichenkette</code> | <code>null</code></p>
         <p><strong>Beschreibung:</strong> Der mit der Zeichenkette verknüpfte Kontext.</p>
@@ -2808,6 +2808,15 @@ Das `CustomFilterObject` enthält alle im Dialog des erweiterten Filters des Edi
       </td>
     </tr>
     <tr>
+      <td><code>duplicate_statuses</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>array</code></p>
+        <p><strong>Zulässige Werte:</strong> <code>"single"</code>, <code>"master"</code>,
+        <code>"duplicate_shared"</code>, <code>"duplicate_own"</code></p>
+        <p><strong>Beschreibung:</strong> Filtert Zeichenketten nach ihrem Duplikatstatus. Ein String stimmt überein, wenn er einen der angegebenen Status hat. Diese Eigenschaft gilt nur für Projekte, die Duplikate automatisch übersetzen. Die veraltete <code>duplicates</code> Zeichenketteigenschaft wird weiterhin akzeptiert.</p>
+      </td>
+    </tr>
+    <tr>
       <td><code>croql_expression</code></td>
       <td>
         <p><strong>Typ:</strong> <code>Zeichenkette</code></p>
@@ -2858,14 +2867,16 @@ AP.editor.setCustomFilter({
     updated_from: '',
     updated_to: '',
     translations: '', // 'translated', 'untranslated'
-    duplicates: '',
+    duplicate_statuses: [], // 'single', 'master', 'duplicate_shared', 'duplicate_own'
+    duplicates: '', // Deprecated. Use duplicate_statuses.
     tm_and_mt: '',
     pre_translation: '',
     approvals: '',
     comments: '', // 'have_comments', 'no_comments'
     screenshots: '',
     visibility: '',
-    qa_issues: '',
+    qa_issues: '', // Setting this clears accepted_qa_issues.
+    accepted_qa_issues: '', // Setting this clears qa_issues.
     labels: [],
     label_match_rule: 'any', // 'all', 'any'
     exclude_labels: [],
@@ -4248,6 +4259,148 @@ Closes the currently open modal, but only if it was opened by your app using `AP
 // Close the modal
 AP.editor.closeModal();
 ```
+
+#### AP.editor.ui.openTermDialog(request, [callback]) {#open-term-dialog}
+
+Öffnet den Dialog **Begriff erstellen** des Editors und füllt ihn mit einem Begriff und seinen Übersetzungen aus. Die Übersetzungen werden als Begriffe im Entwurfsstatus hinzugefügt. Erst wenn du den Begriff speicherst, werden sie ins Glossar übernommen.
+
+Wenn das Standardglossar des Projekts bereits den Begriff (oder das in `conceptId` festgelegte Konzept) enthält, öffnet sich das Dialogfeld mit diesem Konzept und fügt nur die Sprachen hinzu, die noch fehlen. Andernfalls erstellt das Dialogfeld ein neues Konzept.
+
+<Aside>
+  Diese Methode aus einer Benutzeraktion in deiner App aufrufen, z. B. beim Klicken auf eine Schaltfläche. Das Dialogfeld wird nur geöffnet, wenn der Frame deiner App den Fokus hat.
+</Aside>
+
+**Beispiel:**
+
+```js
+AP.editor.ui.openTermDialog({
+  term: 'discount',
+  partOfSpeech: 'noun',
+  type: 'full form',
+  translations: [
+    { languageId: 'uk', text: 'знижка', partOfSpeech: 'noun', gender: 'feminine', type: 'full form' }
+  ]
+}, function(opened) {
+  if (!opened) {
+    console.log("The term dialog wasn't opened.");
+  }
+});
+```
+
+##### Parameter
+
+<table>
+  <tbody>
+    <tr>
+      <td><code>request</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>object</code></p> <p><strong>Erforderlich:</strong> Ja</p> <p><strong>Beschreibung:</strong> Der Begriff und seine Übersetzungen. Siehe unten die <code>Input Object Structure</code>.</p>
+      </td>
+    </tr>
+    <tr>
+      <td><code>callback</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>function</code></p> <p><strong>Erforderlich:</strong> Nein</p> <p><strong>Beschreibung:</strong> Eine optionale Callback-Funktion, die einen <code>boolean</code>-Wert erhält: <code>true</code>, wenn das Dialogfeld geöffnet wird, oder <code>false</code>, wenn die Anfrage ungültig ist, der Frame deiner App nicht im Fokus ist, du in diesem Projekt keine Glossarbegriffe hinzufügen kannst, das Projektglossar nicht verfügbar ist oder bereits ein Begriffsdialog geöffnet ist.</p>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+##### Struktur des Eingabeobjekts
+
+<table>
+  <tbody>
+    <tr>
+      <td><code>term</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>string</code></p>
+        <p><strong>Erforderlich:</strong> ja</p>
+        <p><strong>Beschreibung:</strong> Der Begriff in der Ausgangssprache des Projekts. Maximale Länge: 512 Zeichen.</p>
+      </td>
+    </tr>
+    <tr>
+      <td><code>partOfSpeech</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>string</code></p>
+        <p><strong>Erforderlich:</strong> nein</p>
+        <p><strong>Beschreibung:</strong> Die Wortart des Begriffs, wie sie in der Crowdin-API bezeichnet wird (zum Beispiel <code>noun</code> oder <code>proper noun</code>) oder als Code (zum Beispiel <code>NOUN</code> oder <code>PROPN</code>). Gilt nur für ein neues Konzept.</p>
+      </td>
+    </tr>
+    <tr>
+      <td><code>type</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>string</code></p>
+        <p><strong>Erforderlich:</strong> nein</p>
+        <p><strong>Beschreibung:</strong> Der Typ des Begriffs. Gilt nur für ein neues Konzept.</p>
+        <p><strong>Zulässige Werte:</strong> <code>full form</code>, <code>acronym</code>, <code>abbreviation</code>, <code>short form</code>, <code>phrase</code>, <code>variant</code>.</p>
+      </td>
+    </tr>
+    <tr>
+      <td><code>conceptId</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>integer</code></p>
+        <p><strong>Erforderlich:</strong> nein</p>
+        <p><strong>Beschreibung:</strong> Die ID eines Konzepts im Standardglossar des Projekts, dem die Übersetzungen hinzugefügt werden. Wird sie nicht angegeben, sucht der Dialog den Begriff in diesem Glossar.</p>
+      </td>
+    </tr>
+    <tr>
+      <td><code>translations</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>array</code></p>
+        <p><strong>Erforderlich:</strong> nein</p>
+        <p><strong>Beschreibung:</strong> Die Übersetzungen des Begriffs, eine pro Sprache. Der Dialog verwendet die ersten 500 Einträge. Siehe unten die <code>Struktur des Übersetzungsobjekts</code>.</p>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+##### Struktur des Übersetzungsobjekts
+
+<table>
+  <tbody>
+    <tr>
+      <td><code>languageId</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>string</code> | <code>integer</code></p>
+        <p><strong>Erforderlich:</strong> ja</p>
+        <p><strong>Beschreibung:</strong> Die Sprache, wie sie von der Crowdin-API angegeben wird (zum Beispiel <code>uk</code> oder <code>es-ES</code>), oder die numerische Sprach-ID des Editors. Der Dialog fügt Übersetzungen für die Zielsprachen des Projekts hinzu und überspringt weitere Übersetzungen für dieselbe Sprache.</p>
+      </td>
+    </tr>
+    <tr>
+      <td><code>text</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>string</code></p>
+        <p><strong>Erforderlich:</strong> ja</p>
+        <p><strong>Beschreibung:</strong> Der Begriff in der jeweiligen Sprache. Maximale Länge: 512 Zeichen.</p>
+      </td>
+    </tr>
+    <tr>
+      <td><code>partOfSpeech</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>string</code></p>
+        <p><strong>Erforderlich:</strong> nein</p>
+        <p><strong>Beschreibung:</strong> Die Wortart der Übersetzung, im selben Format wie <code>partOfSpeech</code> des Begriffs.</p>
+      </td>
+    </tr>
+    <tr>
+      <td><code>gender</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>string</code></p>
+        <p><strong>Erforderlich:</strong> nein</p>
+        <p><strong>Beschreibung:</strong> Das grammatische Geschlecht der Übersetzung.</p>
+        <p><strong>Zulässige Werte:</strong> <code>masculine</code>, <code>feminine</code>, <code>common</code>, <code>neuter</code>, <code>other</code>.</p>
+      </td>
+    </tr>
+    <tr>
+      <td><code>type</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>string</code></p>
+        <p><strong>Erforderlich:</strong> nein</p>
+        <p><strong>Beschreibung:</strong> Der Typ der Übersetzung; zulässig sind dieselben Werte wie für den <code>type</code> des Begriffs.</p>
+      </td>
+    </tr>
+  </tbody>
+</table>
 
 ## Projekt-Aktionen
 

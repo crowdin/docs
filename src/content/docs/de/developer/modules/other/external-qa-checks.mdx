@@ -106,6 +106,17 @@ Eine App kann mehrere `external-qa-check`-Module deklarieren. Jedes Modul wird z
       </td>
     </tr>
     <tr>
+      <td><code>targets</code></td>
+      <td>
+        <p><strong>Typ:</strong> <code>array</code></p>
+        <p><strong>Erforderlich:</strong> nein</p>
+        <p><strong>Zulässige Werte:</strong> <code>translations</code>, <code>sources</code></p>
+        <p><strong>Standard:</strong> <code>["translations"]</code></p>
+        <p><strong>Beschreibung:</strong> Gibt an, worauf die Prüfung angewendet wird: Übersetzungen, Ausgangszeichenfolgen oder beides. Mindestens einen Wert angeben und jeden Wert nur einmal aufführen.<br />
+        Siehe [Prüfungen von Ausgangszeichenfolgen](#source-string-checks).</p>
+      </td>
+    </tr>
+    <tr>
       <td><code>url</code></td>
       <td>
         <p><strong>Typ:</strong> <code>string</code></p> <p><strong>Erforderlich:</strong> nein</p> <p><strong>Beschreibung:</strong> Die relative URL zur Einstellungsseite des Moduls.</p>
@@ -114,9 +125,7 @@ Eine App kann mehrere `external-qa-check`-Module deklarieren. Jedes Modul wird z
     <tr>
       <td><code>environments</code></td>
       <td>
-        <p><strong>Typ:</strong> <code>string</code></p>
-        <p><strong>Zulässige Werte:</strong> <code>crowdin-enterprise</code></p>
-        <p><strong>Beschreibung:</strong> Menge der Umgebungen, in denen ein Modul installiert werden kann.<br />
+        <p><strong>Typ:</strong> <code>array</code></p> <p><strong>Zulässige Werte:</strong> <code>crowdin-enterprise</code></p> <p><strong>Beschreibung:</strong> Menge der Umgebungen, in denen ein Modul installiert werden kann.<br />
         Dieser Parameter wird für produktübergreifende Anwendungen benötigt.</p>
       </td>
     </tr>
@@ -125,7 +134,7 @@ Eine App kann mehrere `external-qa-check`-Module deklarieren. Jedes Modul wird z
 
 ## Kommunikation zwischen der App für externe QA-Prüfungen und Crowdin
 
-Crowdin sendet Übersetzungen zur Qualitätssicherung als `POST`-Anfrage mit einem JSON-Body an `runQaCheckUrl`. Die App überprüft die Übersetzungen und gibt in derselben HTTP-Antwort entweder [ohne QA-Probleme](#erwartete-Antwort-der-App-ohne-QA-Probleme) oder [mit QA-Problemen](#erwartete-Antwort-der-App-mit-QA-Problemen) eine Antwort zurück.
+Crowdin sendet Übersetzungen zur Qualitätssicherung als `POST`-Anfrage mit einem JSON-Body an `runQaCheckUrl`. Die App überprüft die Übersetzungen und gibt in derselben HTTP-Antwort entweder [ohne QA-Probleme](#erwartete-Antwort-der-App-ohne-QA-Probleme) oder [mit QA-Problemen](#erwartete-Antwort-der-App-mit-QA-Problemen) eine Antwort zurück. Ein Modul, das Ausgangszeichenfolgen prüft, erhält außerdem [Anfragen für Ausgangszeichenfolgen](#request-to-the-app-from-crowdin-for-source-strings).
 
 * Jede Anfrage enthält Übersetzungen für eine Prüfung, eine Zielsprache und eine Datei (bzw. keine Datei bei stringbasierten Projekten).
 * Die Anfrage enthält den Header `Authorization: Bearer \<JWT>`. Das Token identifiziert die Organisation und die App. Es gibt weder das Projekt noch den Benutzer an; diese Angaben befinden sich im Request-Body. Überprüfe das Token anhand des Client-Secrets der App. Erfahre mehr über [die Sicherheit von Crowdin Apps](/developer/crowdin-apps-security/).
@@ -302,7 +311,7 @@ Crowdin lehnt die gesamte Antwort als ungültig ab, wenn:
 * Der Body kein JSON ist oder nicht exakt `{"data": {"validations": [...]}}` entspricht.
 * Ein Objekt einen Schlüssel enthält, der in den obigen Beispielen nicht aufgeführt ist. Füge beispielsweise bei einer bestandenen Übersetzung nicht `"error": null` hinzu und füge neben `data` kein `error` auf oberster Ebene hinzu.
 * `translationId` keine Ganzzahl ist oder `passed` kein Boolescher Wert ist.
-* Eine Übersetzung mit `"passed": false` enthält kein `error`-Objekt.
+* Für eine Übersetzung mit `"passed": false` ist `error.message` nicht vorhanden.
 * Eine Übersetzung aus der Anfrage keine Validierung enthält.
 
 Validierungen mit IDs, die nicht in der Anfrage enthalten waren, werden ignoriert.
@@ -323,14 +332,106 @@ Beispiel für die Nutzlast der Antwort:
 
 Wenn die Antwort nicht diesem Beispiel entspricht, verwendet Crowdin die Standard-Stapelgröße von 500.
 
+### Anfrage von Crowdin an die App für Ausgangszeichenfolgen
+
+Beispiel für die Nutzlast der Anfrage:
+
+```json collapse={13-38}
+{
+  "data": {
+    "target": "sources",
+    "strings": [
+      {
+        "id": 1234567,
+        "key": "update_success",
+        "context": "Bestätigung einer erfolgreichen Softwareaktualisierung",
+        "maxLength": null,
+        "text": "Das Update wurde erfolgreich installiert."
+      }
+    ],
+    "sourceLanguage": {
+      "id": "en",
+      "name": "Englisch",
+      "twoLettersCode": "en",
+      "threeLettersCode": "eng",
+      "locale": "en-US",
+      "pluralCategoryNames": ["one", "other"],
+      "pluralRules": "(n != 1)",
+      "pluralExamples": [1, 2],
+      "textDirection": "ltr",
+      "dialectOf": null
+    },
+    "targetLanguages": [
+      {
+        "id": "fr",
+        "name": "Französisch",
+        "twoLettersCode": "fr",
+        "threeLettersCode": "fra",
+        "locale": "fr-FR",
+        "pluralCategoryNames": ["one", "other"],
+        "pluralRules": "(n > 1)",
+        "pluralExamples": [1, 2],
+        "textDirection": "ltr",
+        "dialectOf": null
+      }
+    ],
+    "project": {
+      "id": 123,
+      "type": 0,
+      "name": "Projektname",
+      "description": "Projektbeschreibung",
+      "fields": []
+    }
+  }
+}
+```
+
+Hinweise zur Payload der Anfrage:
+
+* Bei jeder Anfrage für Ausgangszeichenfolgen ist `target` auf `sources` gesetzt. Bei Anfragen für Übersetzungen fehlt das Feld `target`. Eine App, die beide Ziele verarbeitet, kann die beiden Anfragetypen daher anhand dieses Felds unterscheiden.
+* Bei einer Zeichenfolge mit Pluralformen ist `text` ein JSON-String mit einem Array ihrer Pluralformen, zum Beispiel `"[\"1 file\",\"%d files\"]"`.
+* Das Objekt `project` enthält dieselben Felder wie bei [Anfragen für Übersetzungen](#request-to-the-app-from-crowdin-for-runqacheckurl); das Beispiel zeigt jedoch nur einige davon.
+
+### Erwartete Antwort der App für Ausgangszeichenfolgen
+
+Beispiel für die Nutzlast der Antwort:
+
+```json
+{
+  "data": {
+    "validations": [
+      {
+        "stringId": 1234567,
+        "passed": true
+      },
+      {
+        "stringId": 1234568,
+        "passed": false,
+        "error": {
+          "message": "Der Text verwendet \"login\" als Verb. Verwende \"log in\".",
+          "details": {
+            "rule": "log-in-verb"
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+* Für jede `stringId` aus der Anfrage eine Validierung zurückgeben. Eine Zeichenfolge ohne Validierung erhält den QA-Status **Prüfung unvollständig**.
+* `error.message` (optional) ist der Text, der neben der Ausgangszeichenfolge im Editor angezeigt wird; maximal 1.000 Zeichen. Ohne diese Angabe zeigt der Editor den Namen der Prüfung an. `error.details` und vorgeschlagene Korrekturen werden für Ausgangszeichenfolgen nicht verwendet.
+* Die Antwort muss `data.validations` enthalten. Eine Validierung ohne numerische `stringId` wird ignoriert. Jeder Wert von `passed`, der nicht `true` ist, gilt als fehlgeschlagene Prüfung.
+* Das [Zeitlimit](#timeouts) für eine Anfrage beträgt 60 Sekunden. Wenn die Anfrage fehlschlägt oder das Zeitlimit überschritten wird oder die Antwort kein `data.validations` enthält, erhalten die Zeichenfolgen der Anfrage den QA-Status **Prüfung unvollständig**. Fehlgeschlagene Anfragen werden nicht erneut gesendet. Eine Zeichenfolge wird nach ihrer nächsten Änderung oder einer erneuten Validierung wieder geprüft.
+
 ## Prüfung in einem Projekt aktivieren
 
 Wenn die App installiert ist, wird jedes `external-qa-check`-Modul als separate Prüfung in den QA-Einstellungen des Projekts angezeigt. Ein Projektmanager aktiviert sie unter **Einstellungen > Qualitätssicherung**. Die Prüfung wird nur ausgeführt, wenn QA-Prüfungen im Projekt aktiviert sind.
 
-Für jede aktivierte externe Prüfung wählst du unter **Übersetzungen speichern** den Schweregrad aus:
+Für jede aktivierte externe Prüfung legt ein Projektmanager in der Spalte **Schweregrad** den Schweregrad fest:
 
-* **Warnung** (Standard): Du siehst das QA-Ticket und kannst die Übersetzung dennoch mit **Trotzdem speichern** speichern. Asynchrone Prüfungen verwenden immer diesen Schweregrad.
-* **Fehler**: Eine Übersetzung, die die Prüfung nicht besteht, wird nicht gespeichert. Nur für Prüfungen mit `supportsSynchronousRun: true` verfügbar. Wenn du ein Projekt mithilfe der API-Methode [Edit Project](/developer/enterprise/api/v2/#operation/api.projects.patch) aktualisierst, füge die Prüfungs-ID zu `externalQaCheckIds` hinzu und setze ihren Wert in `externalQaChecksIgnorable` auf `false`, um die Prüfung blockierend zu machen.
+* **Warnung** (Standard): Übersetzer sehen das QA-Problem und können die Übersetzung trotzdem speichern. Asynchrone Prüfungen verwenden immer diesen Schweregrad.
+* **Fehler**: Eine Übersetzung, die die Prüfung nicht besteht, wird nicht gespeichert. Nur für Prüfungen mit `supportsSynchronousRun: true` verfügbar. In den QA-Einstellungen des Projekts wird eine solche Prüfung als **Beim Speichern** gekennzeichnet. Wenn du ein Projekt mithilfe der API-Methode [Edit Project](/developer/enterprise/api/v2/#operation/api.projects.patch) aktualisierst, füge die Prüfungs-ID zu `externalQaCheckIds` hinzu und setze ihren Wert in `externalQaChecksIgnorable` auf `false`, um die Prüfung blockierend zu machen.
 
 Wenn ein App-Update `supportsSynchronousRun` entfernt, blockiert die Prüfung in allen Projekten keine Übersetzungen mehr und funktioniert als asynchrone Prüfung.
 
@@ -340,7 +441,7 @@ Wenn ein App-Update `supportsSynchronousRun` entfernt, blockiert die Prüfung in
 
 ### Hintergrundprüfungen
 
-Jede aktivierte externe Prüfung wird unabhängig davon, ob sie synchron ist oder nicht, im Hintergrund aufgerufen, wenn:
+Jede aktivierte externe Übersetzungsprüfung wird im Hintergrund aufgerufen, unabhängig davon, ob sie synchron ausgeführt wird, wenn:
 
 * Eine Übersetzung zur obersten Übersetzung eines Strings wird (z. B. nach einer neuen Übersetzung, einer Genehmigung, einer Abstimmung oder wenn die vorherige oberste Übersetzung gelöscht wird).
 * Eine vorhandene Übersetzung bearbeitet wird.
@@ -371,7 +472,7 @@ Wenn eine Übersetzung eine Prüfung mit dem Schweregrad **Fehler** nicht besteh
 
 | Wo die Übersetzung hinzugefügt wird                                   | Was passiert                                                                                                                                        |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Editor, einzelne Übersetzung                                          | Die Übersetzung wird nicht gespeichert. Es gibt keine Option **Trotzdem speichern**.                                                                |
+| Editor, einzelne Übersetzung                                          | Die Übersetzung wird nicht gespeichert, und Übersetzer können die Prüfung nicht übergehen.                                                          |
 | API, Add Translation                                                  | Die API antwortet mit HTTP 400 und der Nachricht der App.                                                                                           |
 | API, Translation Batch Operations                                     | Die gesamte Anfrage wird abgelehnt und nichts wird gespeichert.                                                                                     |
 | Editor, **Suchen und Ersetzen** oder Speichern mehrerer Übersetzungen | Nur die Übersetzungen, die die Prüfung nicht bestanden haben, werden nicht gespeichert.                                                             |
@@ -383,13 +484,27 @@ Wenn eine Übersetzung eine Prüfung mit dem Schweregrad **Fehler** nicht besteh
 
 ### Erneute Prüfung
 
-Um vorhandene Übersetzungen erneut mit der Prüfung deiner App zu prüfen, rufe die API-Methode [Revalidate QA Checks](/developer/enterprise/api/v2/#operation/api.projects.qa-checks.revalidate.post) auf und übergib die Prüfungs-ID in `externalQaCheckIds`. Du kannst die ID mithilfe der API-Methode [List External QA Checks](/developer/enterprise/api/v2/#operation/api.external-qa-checks.getMany) abrufen. Die Schaltfläche **Erneut validieren** in den [QA-Einstellungen des Projekts](/enterprise/project-settings/qa-checks/#revalidate-qa-checks) führt die Prüfung nur für **Konsistente Terminologie** und **KI-gestützte Prüfung** erneut aus.
+Um vorhandene Übersetzungen erneut mit der Prüfung deiner App zu prüfen, rufe die API-Methode [Revalidate QA Checks](/developer/enterprise/api/v2/#operation/api.projects.qa-checks.revalidate.post) auf und übergib die Prüfungs-ID in `externalQaCheckIds`. Du kannst die ID mithilfe der API-Methode [List External QA Checks](/developer/enterprise/api/v2/#operation/api.external-qa-checks.getMany) abrufen. Im Dialogfeld **Erneut validieren** der [QA-Einstellungen des Projekts](/enterprise/project-settings/qa-checks/#revalidate-qa-checks) werden Prüfungen von Apps, einschließlich deiner App, erneut ausgeführt, wenn **Externe Prüfungen** ausgewählt ist.
 
 Pro Projekt kann immer nur eine erneute Prüfung gleichzeitig ausgeführt werden. Bei der erneuten Prüfung werden nur die obersten Übersetzungen geprüft und fehlgeschlagene Anfragen nicht erneut versucht.
 
 ### Übersetzungen ohne Speichern validieren
 
 Die API-Methode [Validate text by QA Checks](/developer/enterprise/api/v2/#operation/api.projects.translations.validate-qa-checks.post) prüft Übersetzungen, ohne sie zu speichern. Sie ruft alle aktivierten externen Prüfungen auf, unabhängig davon, ob sie synchron sind oder nicht, und verwendet dabei die [synchronen Zeitlimits](#timeouts). Wenn eine Prüfung nicht antwortet, enthält die Antwort das Problem `Unable to complete check {name}.`.
+
+## Prüfungen von Ausgangszeichenfolgen
+
+Ein Modul mit `sources` in [`targets`](#properties) prüft Ausgangszeichenfolgen. In den QA-Einstellungen des Projekts erscheint die Prüfung unter [**Benutzerdefinierte Prüfungen für Ausgangszeichenfolgen**](/enterprise/project-settings/qa-checks/#custom-source-string-checks). Dort kann ein Projektmanager sie mit dem Schweregrad **Warnung** aktivieren. Die Probleme werden in jeder Zielsprache neben der Ausgangszeichenfolge im Editor angezeigt und verhindern niemals das Speichern.
+
+Crowdin Enterprise ruft `runQaCheckUrl` für Ausgangszeichenfolgen im Hintergrund auf, wenn:
+
+* Eine Ausgangszeichenfolge hinzugefügt wird (zum Beispiel durch einen Datei-Upload) oder sich ihr Text, Schlüssel, Kontext oder die maximale Länge ändert.
+* Ein Projektmanager die Prüfung in einem Projekt aktiviert. Die Prüfung liest dann alle Zeichenfolgen, die sie noch nicht geprüft hat.
+* Ein Projektmanager das Projekt mit ausgewählter Option **Externe Prüfungen** erneut validiert.
+
+Eine Anfrage enthält bis zu 50 Ausgangszeichenfolgen aus einem Projekt. Die in anderen Abschnitten beschriebene Batchgröße von `getBatchSizeUrl`, die Wiederholungsversuche, das Zeitlimit von 15 Minuten und der [Circuit Breaker](#circuit-breaker) gelten nur für Prüfungen von Übersetzungen.
+
+Die Anfrage und die erwartete Antwort findest du unter [Anfrage von Crowdin an die App für Ausgangszeichenfolgen](#request-to-the-app-from-crowdin-for-source-strings).
 
 ## Stapelverarbeitung
 
@@ -413,8 +528,9 @@ Das Zeitlimit gilt für jede Anfrage, nicht für den gesamten Vorgang.
 | Synchrone Prüfung, mehrere Übersetzungen              | 60 Sekunden                                                             |
 | API-Methode „Text anhand von QA-Prüfungen validieren“ | 10 Sekunden für eine Übersetzung, 60 Sekunden für mehrere Übersetzungen |
 | Hintergrundprüfung und erneute Prüfung                | 15 Minuten                                                              |
+| Prüfung von Ausgangszeichenfolgen                     | 60 Sekunden                                                             |
 
-Fehlgeschlagene Anfragen werden nicht sofort erneut versucht. Erneute Versuche erfolgen nur bei Hintergrundprüfungen, wie unten beschrieben.
+Fehlgeschlagene Anfragen werden nicht sofort erneut versucht. Wiederholungsversuche gibt es nur bei Hintergrundprüfungen von Übersetzungen, wie unten beschrieben.
 
 ## Fehlerbehandlung
 
@@ -425,11 +541,13 @@ Was als Nächstes passiert, hängt davon ab, wie die Prüfung aufgerufen wurde:
 | Aufruf                                                | Was bei einem Fehler passiert                                                                                                                                            |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Synchrone Prüfung                                     | Die Übersetzung wird mit dem QA-Problem `Unable to complete check {name}.` (Schweregrad **Warnung**) gespeichert. Die Hintergrundprüfung ruft die App später erneut auf. |
-| Hintergrundprüfung                                    | Die Prüfung wird später einige Male erneut versucht. Wenn auch der letzte Versuch fehlschlägt, erhalten die Übersetzungen dasselbe Problem.                              |
-| Erneute Prüfung                                       | Die Übersetzungen erhalten sofort dasselbe Problem, ohne erneute Versuche.                                                                                               |
+| Hintergrundprüfung                                    | Die Prüfung wird später einige Male erneut versucht. Schlägt auch der letzte Versuch fehl, erhalten die Übersetzungen den QA-Status **Prüfung unvollständig**.           |
+| Erneute Prüfung                                       | Die Übersetzungen erhalten sofort und ohne Wiederholungsversuche den QA-Status **Prüfung unvollständig**.                                                                |
 | API-Methode „Text anhand von QA-Prüfungen validieren“ | Die Antwort enthält dasselbe Problem. Nichts wird gespeichert.                                                                                                           |
 
 Das Problem `Unable to complete check {name}.` blockiert niemals eine Übersetzung. Es zählt in Filtern und Statistiken als QA-Problem und bleibt bestehen, bis die Übersetzung das nächste Mal erfolgreich geprüft wird (z. B. nach dem nächsten Speichern, einer Änderung des Ausgangstexts oder einer erneuten Prüfung).
+
+Der QA-Status **Prüfung unvollständig** ist kein QA-Problem und verhindert ebenfalls niemals das Speichern einer Übersetzung. Der Editor zeigt an, welche Prüfung nicht ausgeführt wurde. Die Option **QA-Prüfung unvollständig** im Filter **QA-Probleme bei Übersetzungen** listet solche Übersetzungen auf. Der Status wird gelöscht, wenn die App das nächste Mal eine Antwort zur Übersetzung zurückgibt.
 
 ### Leistungsschutzschalter
 
@@ -456,8 +574,8 @@ Wenn eine synchrone Prüfung nicht innerhalb des Zeitlimits antwortet, wird die 
 Crowdin Enterprise begrenzt nicht, wie oft es eine App aufruft. Die einzigen Limits sind die 10 parallelen Anfragen für eine Gruppe von Übersetzungen und der [Leistungsschutzschalter](#circuit-breaker). Plane die Kapazität deiner App und aller dahinterliegenden Dienste für diese Lastquellen ein:
 
 * **Täglicher Betrieb**: Jedes Speichern im Editor oder über die API sendet eine Anfrage. Datei-Uploads und automatische Übersetzungen senden eine Anfrage pro Stapel.
-* **Wiederholte Texte**: Ergebnisse werden nicht zwischengespeichert, und identische Texte in verschiedenen Projekten werden separat geprüft. Derselbe Text wird nach **Trotzdem speichern**, einer Genehmigung, einer Abstimmung, einer Änderung des Ausgangstexts, einem erneuten Versuch oder einer erneuten Prüfung erneut gesendet. Die automatische Übersetzung per KI mit erneuten Versuchen bei QA-Problemen sendet jeden Text zweimal: einmal für die erste KI-Ausgabe und einmal für den endgültigen Text.
-* **Vollständige erneute Prüfungen**: Wenn ein Projektmanager die Prüfung in einem Projekt aktiviert oder die API-Methode Revalidate QA Checks mit ihrer ID aufgerufen wird, wird die oberste Übersetzung jedes Strings im Projekt in allen Sprachen geprüft. Deine App hat keine Kontrolle darüber, wann dies geschieht.
+* **Wiederholte Texte**: Ergebnisse werden nicht zwischengespeichert, und identische Texte in verschiedenen Projekten werden separat geprüft. Derselbe Text wird erneut gesendet, wenn du die Übersetzung trotzdem speicherst, und auch nach einer Freigabe, Abstimmung, Änderung des Ausgangstexts, einem erneuten Versuch oder einer erneuten Validierung. Die automatische Übersetzung per KI mit erneuten Versuchen bei QA-Problemen sendet jeden Text zweimal: einmal für die erste KI-Ausgabe und einmal für den endgültigen Text.
+* **Vollständige erneute Prüfungen**: Wenn ein Projektmanager die Prüfung in einem Projekt aktiviert oder die API-Methode Revalidate QA Checks mit ihrer ID aufgerufen wird, wird die oberste Übersetzung jedes Strings im Projekt in allen Sprachen geprüft. Deine App hat keine Kontrolle darüber, wann dies geschieht. Die Prüfung der Ausgangszeichenfolgen verarbeitet in denselben Fällen alle Ausgangszeichenfolgen des Projekts, jeweils 50 Zeichenfolgen pro Anfrage.
 * **Parallele Verarbeitung**: Vorgänge in allen Projekten der Organisation werden gleichzeitig ausgeführt, und jeder Vorgang sendet eigene Anfragen.
 
 Ein Projekt mit 10.000 Strings und 5 Zielsprachen hat beispielsweise 50.000 oberste Übersetzungen. Wenn die Prüfung in diesem Projekt aktiviert wird, werden alle diese Übersetzungen gesendet, also 100 Anfragen bei der Standard-Stapelgröße.
@@ -478,10 +596,11 @@ Wenn deine App von einem Dienst mit strengen Ratenlimits abhängt, befolge diese
 
 ## Fehlerbehebung
 
-| Problem                                                              | Wahrscheinliche Ursache                                                                                                                        | Lösung                                                                                                                                                           |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bei Übersetzungen wird `Unable to complete check {name}.` angezeigt. | Die App hat das Zeitlimit überschritten, einen HTTP-Fehler zurückgegeben oder eine ungültige Antwort geliefert.                                | Prüfe, dass die Antwort exakt den [Regeln für das Antwortformat](#response-format-rules) entspricht und die App innerhalb der [Zeitlimits](#timeouts) antwortet. |
-| Die Prüfung schlägt in allen Projekten etwa eine Minute lang fehl    | Der [Leistungsschutzschalter](#circuit-breaker) hat die Prüfung nach wiederholten Fehlern pausiert.                                            | Behebe die Ursache der Fehler. Aufrufe werden nach etwa einer Minute automatisch fortgesetzt.                                                                    |
-| Der Schweregrad **Fehler** kann nicht ausgewählt werden              | Das Modul enthält nicht `supportsSynchronousRun: true`.                                                                                        | Füge dem Modul im Manifest `"supportsSynchronousRun": true` hinzu und aktualisiere die App.                                                                      |
-| Eine blockierende Prüfung blockiert einige Übersetzungen nicht       | Die Übersetzung wurde durch einen Vorgang hinzugefügt, der keine synchronen Prüfungen aufruft, oder die App hat nicht rechtzeitig geantwortet. | Siehe [Synchrone Prüfungen](#synchronous-checks) und [Fehlerbehandlung](#error-handling).                                                                        |
-| Ergebnisse werden zwischen Übersetzungen vertauscht                  | Die App speichert oder cached Ergebnisse anhand von `translationId`.                                                                           | Gib `translationId` exakt so zurück, wie es empfangen wurde, und cache stattdessen anhand des Textes.                                                            |
+| Problem                                                                                             | Wahrscheinliche Ursache                                                                                                                                                                              | Lösung                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bei Übersetzungen wird `Unable to complete check {name}.` angezeigt.                                | Die App hat das Zeitlimit überschritten, einen HTTP-Fehler zurückgegeben oder eine ungültige Antwort geliefert.                                                                                      | Prüfe, dass die Antwort exakt den [Regeln für das Antwortformat](#response-format-rules) entspricht und die App innerhalb der [Zeitlimits](#timeouts) antwortet. |
+| Für Übersetzungen oder Ausgangszeichenfolgen wird der QA-Status **Prüfung unvollständig** angezeigt | Hintergrundprüfungen oder eine erneute Validierung haben keine gültige Antwort von der App erhalten (bei Übersetzungen nach dem letzten Versuch) oder die Antwort hat eine Zeichenfolge ausgelassen. | Die [Formatierungsregeln](#response-format-rules) und [Zeitlimits](#timeouts) prüfen und anschließend die Prüfung im Projekt erneut validieren.                  |
+| Die Prüfung schlägt in allen Projekten etwa eine Minute lang fehl                                   | Der [Leistungsschutzschalter](#circuit-breaker) hat die Prüfung nach wiederholten Fehlern pausiert.                                                                                                  | Behebe die Ursache der Fehler. Aufrufe werden nach etwa einer Minute automatisch fortgesetzt.                                                                    |
+| Der Schweregrad **Fehler** kann nicht ausgewählt werden                                             | Das Modul enthält nicht `supportsSynchronousRun: true`.                                                                                                                                              | Füge dem Modul im Manifest `"supportsSynchronousRun": true` hinzu und aktualisiere die App.                                                                      |
+| Eine blockierende Prüfung blockiert einige Übersetzungen nicht                                      | Die Übersetzung wurde durch einen Vorgang hinzugefügt, der keine synchronen Prüfungen aufruft, oder die App hat nicht rechtzeitig geantwortet.                                                       | Siehe [Synchrone Prüfungen](#synchronous-checks) und [Fehlerbehandlung](#error-handling).                                                                        |
+| Ergebnisse werden zwischen Übersetzungen vertauscht                                                 | Die App speichert oder cached Ergebnisse anhand von `translationId`.                                                                                                                                 | Gib `translationId` exakt so zurück, wie es empfangen wurde, und cache stattdessen anhand des Textes.                                                            |

@@ -19,7 +19,7 @@ Der App-Deskriptor ist eine JSON-Datei, normalerweise `manifest.json`, die Crowd
 
 ## Struktur des App-Deskriptors
 
-Der App-Deskriptor ist ein JSON-Objekt. Eine selbst gehostete App stellt sie über ihren eigenen Server bereit, während eine serverlose App sie im Projekt speichert und mit der CLI an Crowdin überträgt.
+Der App-Deskriptor ist ein JSON-Objekt. Eine selbst gehostete App wird von ihrem eigenen Server bereitgestellt. Eine Serverless-App bleibt im Projekt und wird zusammen mit ihrem Build in der App-Datei an Crowdin übermittelt.
 
 ### Self-Hosted App
 
@@ -64,11 +64,8 @@ Ein serverloser Deskriptor enthält kein `baseUrl`, deklariert UI-Module ohne `u
 ```json title="manifest.json"
 {
   "identifier": "your-application-identifier",
-  "name": "Your Application",
-  "description": "Application description",
-  "bundle": {
-    "mode": "internal"
-  },
+  "name": "Deine Anwendung",
+  "description": "Anwendungsbeschreibung",
   "scopes": [
     "project"
   ],
@@ -76,7 +73,7 @@ Ein serverloser Deskriptor enthält kein `baseUrl`, deklariert UI-Module ohne `u
     "project-menu": [
       {
         "key": "your-module-key",
-        "name": "Module name"
+        "name": "Modulname"
       }
     ]
   }
@@ -122,17 +119,18 @@ Ein serverloser Deskriptor enthält kein `baseUrl`, deklariert UI-Module ohne `u
     </td>
   </tr>
   <tr>
-    <td><code>bundle</code></td>
-    <td>
-      <p><strong>Typ:</strong> <code>object</code></p>
-      <p><strong>Beschreibung:</strong> Serverless Apps nur. Where Crowdin serves the App von. Set <code>mode</code> to <code>internal</code> für the Bundle uploaded to Crowdin, oder to <code>external</code> mit a <code>url</code> that points to a lokal Entwicklung Server.</p>
-    </td>
-  </tr>
-  <tr>
     <td><code>authentication</code></td>
     <td>
       <p><strong>Typ:</strong> <code>Authentication</code></p>
       <p><strong>Beschreibung:</strong> The authentication Typ verwendet wenn signing Anfrages between Crowdin und the App. Defaults to <code>none</code>, die is the Typ Serverlos Apps use.</p>
+    </td>
+  </tr>
+  <tr>
+    <td><code>agent</code></td>
+    <td>
+      <p><strong>Typ:</strong> <code>object</code></p>
+      <p><strong>Erforderlich:</strong> ja (nur selbst gehostete Apps mit dem Authentifizierungstyp <code>crowdin_agent</code>)</p>
+      <p><strong>Beschreibung:</strong> Der Bot-Nutzer, den Crowdin bei der Installation für die App erstellt: <code>username</code> (erforderlich) sowie optional <code>name</code> und <code>avatarUrl</code>. Weitere Informationen findest du unter <a href="/developer/crowdin-apps-module-workflow-step-type/#authentication">Workflow-Schritttyp</a>.</p>
     </td>
   </tr>
   <tr>
@@ -193,7 +191,7 @@ Ein serverloser Deskriptor enthält kein `baseUrl`, deklariert UI-Module ohne `u
   Jede App muss über ein eindeutiges `baseUrl` verfügen. Wenn du mehrere Apps über denselben Host bereitstellen möchtest, solltest du ein Pfadpräfix in `baseUrl` aufnehmen.
 </Aside>
 
-`baseUrl` muss mit `https://` beginnen und kann nach der Installation der App nicht geändert werden, ohne die App zuvor zu deinstallieren. Wähle ihn daher, bevor du die App veröffentlichst.
+`baseUrl` muss mit `https://` beginnen. Bei einem Wechsel zu einem anderen Host muss für jede Installation erst ein Admin das Update freigeben. Daher den Host festlegen, bevor du die App veröffentlichst.
 
 Alle anderen URLs im Manifest, wie beispielsweise `logo`, `events` und Modul-URLs, beziehen sich relativ auf `baseUrl`. Beginne jeden Eintrag mit `/`. Crowdin entfernt ein abschließendes „/“ aus „baseUrl“, sodass „https://example.com/“ und „https://example.com“ gleich funktionieren.
 
@@ -202,7 +200,9 @@ Alle anderen URLs im Manifest, wie beispielsweise `logo`, `events` und Modul-URL
 Gibt den Authentifizierungstyp an, den Crowdin zum Signieren von Anfragen an die App verwendet:
 
 * **`crowdin_app`**: Through an OAuth App. Verwende ihn, wenn die App die Crowdin API jederzeit selbst aufruft.
-* **`none`**: Ohne OAuth-App. Die App kann die API weiterhin erreichen, aber nur, während sie auf der Benutzerseite ausgeführt wird, beispielsweise solange ihr Iframe geöffnet ist. Serverlose Anwendungen verwenden diesen Typ.
+* **`authorization_code`**: Über einen OAuth-Autorisierungscode für den Benutzer, der die App installiert hat. Das Ereignis `installed` enthält den Code, den die App gegen ein API-Token eintauscht.
+* **`crowdin_app_with_code`** (nur Crowdin Enterprise): Wie bei `crowdin_app` erhält die App zusätzlich für jeden Benutzer, der eines ihrer Module öffnet, einen Autorisierungscode (im JWT des Moduls) sowie einen Code für den Benutzer, der die App installiert hat, im Ereignis `installed`.
+* **`none`**: Ohne OAuth-App. Die App kann die API weiterhin erreichen, aber nur, während sie auf der Benutzerseite ausgeführt wird, beispielsweise solange ihr Iframe geöffnet ist. Serverlose Apps verwenden immer diesen Typ.
 * **`crowdin_agent`**: Über einen speziellen Bot-Benutzer, den Crowdin bei der Installation der App anlegt, damit die App anschließend weiterhin in deinen Projekten funktioniert, beispielsweise in einem benutzerdefinierten Workflow-Schritt. Die API-Aufrufe deiner App werden als dieser Benutzer authentifiziert. Wird vom Modul [Workflow-Schritt-Typ](/developer/crowdin-apps-module-workflow-step-type/#authentication) benötigt.
 
 <ReadMore>
@@ -220,10 +220,10 @@ Beispiel:
 }
 ```
 
-| Feld       | Typ      | Beschreibung                                                                                               |
-| ---------- | -------- | ---------------------------------------------------------------------------------------------------------- |
-| `type`     | `string` | Die Authentifizierungsart, die du verwenden kannst: `none` (Standard), `crowdin_app` oder `crowdin_agent`. |
-| `clientId` | `string` | OAuth-Client-ID für die Autorisierung über den Typ `crowdin_app`.                                          |
+| Feld       | Typ      | Beschreibung                                                                                                                                                          |
+| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `string` | Zu verwendender Authentifizierungstyp: `none` (Standard), `authorization_code`, `crowdin_app`, `crowdin_agent` oder `crowdin_app_with_code` (nur Crowdin Enterprise). |
+| `clientId` | `string` | OAuth-Client-ID. Für alle Typen außer `none` erforderlich; bei `none` weglassen.                                                                                      |
 
 ## Module
 
@@ -253,10 +253,10 @@ Beispiel:
 }
 ```
 
-| Event       | Typ      | Beschreibung                                                                                                                                                             |
-| ----------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `installed` | `string` | Wird an die App gesendet, nachdem du sie in Crowdin installiert hast. Erforderlich bei den [Authentifizierungstypen](#authentication) `crowdin_app` und `crowdin_agent`. |
-| `uninstall` | `string` | Wird an die App gesendet, bevor diese aus Crowdin deinstalliert wird.                                                                                                    |
+| Event       | Typ      | Beschreibung                                                                                                                                                                                                                                                                                                   |
+| ----------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `installed` | `string` | Wird an die App gesendet, nachdem ein Benutzer sie in Crowdin installiert hat, und erneut, wenn sich die Berechtigungen oder der Inhaber der App ändern. Bei allen [Authentifizierungstypen](#authentication) außer `none` erforderlich, da darüber die von der App benötigten Anmeldedaten übertragen werden. |
+| `uninstall` | `string` | Wird an die App gesendet, bevor diese aus Crowdin deinstalliert wird.                                                                                                                                                                                                                                          |
 
 ### Installierte Ereignis-Nutzdaten
 
@@ -294,16 +294,17 @@ Payload Beispiel:
 
 Eigenschaften:
 
-| Feld             | Typ       | Beschreibung                                                                                                                                                  |
-| ---------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appId`          | `string`  | Die Kennung deiner App, die in der App-Deskriptordatei angegeben ist.                                                                                         |
-| `appSecret`      | `string`  | Der eindeutige Schlüssel, der für die Autorisierung deiner Crowdin-App verwendet wird.                                                                        |
-| `clientId`       | `string`  | Die OAuth-Client-ID, die in der App-Deskriptordatei deklariert ist.                                                                                           |
-| `userId`         | `integer` | Die numerische Kennung des Benutzers, der die App installiert hat.                                                                                            |
-| `organizationId` | `integer` | Die numerische Kennung der Organisation, in der die App installiert wurde.                                                                                    |
-| `domain`         | `string`  | Der Name der Organisation in Crowdin Enterprise, in der die App installiert wurde. In Crowdin ist der Wert immer `null`.                                      |
-| `baseUrl`        | `string`  | Die `baseUrl` deiner Organisation in Crowdin Enterprise, in der du die App installiert hast. In Crowdin lautet der Wert für dich immer `https://crowdin.com`. |
-| `agentId`        | `integer` | Die numerische Kennung des für die App angelegten Agentenbenutzers. Wird nur für Apps mit dem Authentifizierungstyp `crowdin_agent` gesendet.                 |
+| Feld             | Typ       | Beschreibung                                                                                                                                                                             |
+| ---------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appId`          | `string`  | Die Kennung deiner App, die in der App-Deskriptordatei angegeben ist.                                                                                                                    |
+| `appSecret`      | `string`  | Der eindeutige Schlüssel, der für die Autorisierung deiner Crowdin-App verwendet wird.                                                                                                   |
+| `clientId`       | `string`  | Die OAuth-Client-ID, die in der App-Deskriptordatei deklariert ist.                                                                                                                      |
+| `userId`         | `integer` | Die numerische Kennung des Benutzers, der die App installiert hat.                                                                                                                       |
+| `organizationId` | `integer` | Die numerische Kennung der Organisation, in der die App installiert wurde.                                                                                                               |
+| `domain`         | `string`  | Der Name der Organisation in Crowdin Enterprise, in der die App installiert wurde. In Crowdin ist der Wert immer `null`.                                                                 |
+| `baseUrl`        | `string`  | Die `baseUrl` deiner Organisation in Crowdin Enterprise, in der du die App installiert hast. In Crowdin lautet der Wert für dich immer `https://crowdin.com`.                            |
+| `agentId`        | `integer` | Die numerische Kennung des für die App angelegten Agentenbenutzers. Wird nur für Apps mit dem Authentifizierungstyp `crowdin_agent` gesendet.                                            |
+| `code`           | `string`  | Der OAuth-Autorisierungscode für den Benutzer, der die App installiert hat. Wird nur bei Apps mit den Authentifizierungstypen `authorization_code` und `crowdin_app_with_code` gesendet. |
 
 ### Nutzdaten für die Deinstallation
 
@@ -312,23 +313,11 @@ Crowdin sendet das `uninstall`-Ereignis an die App, bevor diese entfernt wird. �
 Payload Beispiel:
 
 ```json
-{
-  "appId": "your-application-identifier",
-  "clientId": "your-client-id",
-  "organizationId": 1,
-  "domain": null,
-  "baseUrl": "https://crowdin.com"
-}
+{ "appId": "your-application-identifier", "appSecret": "dbfg....asdffgg", "clientId": "your-client-id", "organizationId": 1, "domain": null, "baseUrl": "https://crowdin.com" }
 ```
 
 ```json
-{
-  "appId": "your-application-identifier",
-  "clientId": "your-client-id",
-  "organizationId": 1,
-  "domain": "{domain}",
-  "baseUrl": "https://{domain}.crowdin.com"
-}
+{ "appId": "your-application-identifier", "appSecret": "dbfg....asdffgg", "clientId": "your-client-id", "organizationId": 1, "domain": "{domain}", "baseUrl": "https://{domain}.crowdin.com" }
 ```
 
 Eigenschaften:
@@ -336,6 +325,7 @@ Eigenschaften:
 | Feld             | Typ       | Beschreibung                                                                                                                                                  |
 | ---------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `appId`          | `string`  | Die Kennung deiner App, die in der App-Deskriptordatei angegeben ist.                                                                                         |
+| `appSecret`      | `string`  | Der eindeutige Schlüssel, der für die Autorisierung deiner Crowdin-App verwendet wird.                                                                        |
 | `clientId`       | `string`  | Die OAuth-Client-ID, die in der App-Deskriptordatei deklariert ist.                                                                                           |
 | `organizationId` | `integer` | Die numerische Kennung der Organisation, aus der du die App deinstalliert hast.                                                                               |
 | `domain`         | `string`  | Der Name der Organisation in Crowdin Enterprise, aus der du die App deinstalliert hast. In Crowdin ist der Wert immer `null`.                                 |

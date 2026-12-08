@@ -11,6 +11,7 @@ import ReadMore from '~/components/ReadMore.astro';
 
 import fileTranslated from '/src/assets/code/webhooks/file.translated.json?raw';
 import fileApproved from '/src/assets/code/webhooks/file.approved.json?raw';
+import fileQaFinished from '/src/assets/code/webhooks/file.qa.finished.json?raw';
 import fileAdded from '/src/assets/code/webhooks/file.added.json?raw';
 import fileUpdated from '/src/assets/code/webhooks/file.updated.json?raw';
 import fileReverted from '/src/assets/code/webhooks/file.reverted.json?raw';
@@ -19,6 +20,7 @@ import branchTranslated from '/src/assets/code/webhooks/branch.translated.json?r
 import branchApproved from '/src/assets/code/webhooks/branch.approved.json?raw';
 import projectTranslated from '/src/assets/code/webhooks/project.translated.json?raw';
 import projectApproved from '/src/assets/code/webhooks/project.approved.json?raw';
+import projectQaFinished from '/src/assets/code/webhooks/project.qa.finished.json?raw';
 import projectBuilt from '/src/assets/code/webhooks/project.built.json?raw';
 import preTranslationCompleted from '/src/assets/code/webhooks/preTranslation.completed.json?raw';
 import translationUpdated from '/src/assets/code/webhooks/translation.updated.json?raw';
@@ -29,6 +31,13 @@ import stringUpdated from '/src/assets/code/webhooks/string.updated.json?raw';
 import stringUpdatedSb from '/src/assets/code/webhooks/sb/string.updated.json?raw';
 import stringDeleted from '/src/assets/code/webhooks/string.deleted.json?raw';
 import stringDeletedSb from '/src/assets/code/webhooks/sb/string.deleted.json?raw';
+import stringLabelsAssigned from '/src/assets/code/webhooks/string.labelsAssigned.json?raw';
+import stringLabelsAssignedSb from '/src/assets/code/webhooks/sb/string.labelsAssigned.json?raw';
+import stringLabelsUnassigned from '/src/assets/code/webhooks/string.labelsUnassigned.json?raw';
+import stringLabelsUnassignedSb from '/src/assets/code/webhooks/sb/string.labelsUnassigned.json?raw';
+import labelCreated from '/src/assets/code/webhooks/label.created.json?raw';
+import labelUpdated from '/src/assets/code/webhooks/label.updated.json?raw';
+import labelDeleted from '/src/assets/code/webhooks/label.deleted.json?raw';
 import suggestionAdded from '/src/assets/code/webhooks/suggestion.added.json?raw';
 import suggestionAddedSb from '/src/assets/code/webhooks/sb/suggestion.added.json?raw';
 import suggestionUpdated from '/src/assets/code/webhooks/suggestion.updated.json?raw';
@@ -114,6 +123,7 @@ Du kannst Webhooks für verschiedene Ereignisse konfigurieren, die im Projekt, K
 
 * [Datei vollständig übersetzt](#file-fully-translated) &ndash; eine Datei wird in eine der Zielsprachen übersetzt
 * [Datei vollständig geprüft](#file-fully-reviewed) &ndash; Übersetzungen in einer Datei werden für eine der Zielsprachen freigegeben
+* [Datei-QA-Prüfungen abgeschlossen](#file-qa-checks-finished) &ndash; Die QA-Prüfungen für eine Datei in einer der Zielsprachen sind abgeschlossen
 * [Datei hinzugefügt](#file-added) &ndash; eine neue Datei wird zum Projekt hinzugefügt
 * [Datei aktualisiert](#file-updated) &ndash; eine Datei wird aktualisiert
 * [Datei zurückgesetzt](#file-reverted) &ndash; eine Datei wird auf die vorherige Revision zurückgesetzt
@@ -128,6 +138,7 @@ Du kannst Webhooks für verschiedene Ereignisse konfigurieren, die im Projekt, K
 
 * [Projekt vollständig übersetzt](#project-fully-translated) &ndash; alle Dateien werden in eine der Zielsprachen übersetzt
 * [Projekt vollständig geprüft](#project-fully-reviewed) &ndash; die Übersetzungen in allen Dateien werden für eine der Zielsprachen freigegeben
+* [Projekt-QA-Prüfungen abgeschlossen](#project-qa-checks-finished) &ndash; Die QA-Prüfungen für alle Dateien in einer der Zielsprachen sind abgeschlossen
 * [Projekt erfolgreich erstellt](#project-successfully-built) &ndash; ein Projekt wird erfolgreich erstellt
 * [Automatische Übersetzung abgeschlossen](#auto-translation-completed) &ndash; eine automatische Übersetzung wurde abgeschlossen, ist fehlgeschlagen oder wurde abgebrochen
 * [Exportierte Übersetzung aktualisiert](#exported-translation-updated) &ndash; die endgültige Übersetzung eines Textes wird aktualisiert
@@ -137,6 +148,14 @@ Du kannst Webhooks für verschiedene Ereignisse konfigurieren, die im Projekt, K
 * [Quelltext hinzugefügt](#source-string-added) &ndash; ein neuer Text wird zum Projekt hinzugefügt
 * [Quelltext aktualisiert](#source-string-updated) &ndash; ein Text im Projekt wird aktualisiert
 * [Quelltext gelöscht](#source-string-deleted) &ndash; ein Text wird gelöscht
+* [Einer Zeichenfolge zugewiesene Labels](#labels-assigned-to-string) &ndash; Einer Zeichenfolge sind Labels zugewiesen
+* [Labels von einer Zeichenfolge entfernt](#labels-unassigned-from-string) &ndash; Einer Zeichenfolge wurden Labels entzogen
+
+#### Label
+
+* [Label erstellt](#label-created) &ndash; Ein Label wurde erstellt
+* [Label aktualisiert](#label-updated) &ndash; Der Titel eines Labels wurde aktualisiert
+* [Label gelöscht](#label-deleted) &ndash; Ein Label wurde gelöscht
 
 #### Vorgeschlagene Übersetzung
 
@@ -169,7 +188,7 @@ Du kannst Webhooks für verschiedene Ereignisse konfigurieren, die im Projekt, K
 
 ## Beispiele für Webhook-Payloads
 
-Sieh dir Beispiele für die Webhook-Payloads verschiedener Ereignisse an.
+Beispiele der Webhook-Payloads für die unterstützten Ereignisse anzeigen. Die Beispiele zeigen, wie die Payloads in Crowdin aussehen. In Crowdin Enterprise unterscheiden sich die Payloads geringfügig. Zum Vergleich die [Payloads von Ereignissen in Crowdin und Crowdin Enterprise](#crowdin-and-crowdin-enterprise-events-payloads) ansehen.
 
 ### Datei vollständig übersetzt
 
@@ -178,6 +197,10 @@ Sieh dir Beispiele für die Webhook-Payloads verschiedener Ereignisse an.
 ### Datei vollständig geprüft
 
 <Code code={fileApproved} lang="json" wrap />
+
+### Datei-QA-Prüfungen abgeschlossen
+
+<Code code={fileQaFinished} lang="json" wrap />
 
 ### Datei hinzugefügt
 
@@ -210,6 +233,10 @@ Sieh dir Beispiele für die Webhook-Payloads verschiedener Ereignisse an.
 ### Projekt vollständig geprüft
 
 <Code code={projectApproved} lang="json" wrap />
+
+### Projekt-QA-Prüfungen abgeschlossen
+
+<Code code={projectQaFinished} lang="json" wrap />
 
 ### Projekt erfolgreich erstellt
 
@@ -262,6 +289,40 @@ Sieh dir Beispiele für die Webhook-Payloads verschiedener Ereignisse an.
     <Code code={stringDeletedSb} lang="json" wrap />
   </TabItem>
 </Tabs>
+
+### Einer Zeichenfolge zugewiesene Labels
+
+<Tabs syncKey="projectType">
+  <TabItem label="Dateibasiertes Projekt">
+    <Code code={stringLabelsAssigned} lang="json" wrap />
+  </TabItem>
+  <TabItem label="Zeichenfolgenbasiertes Projekt">
+    <Code code={stringLabelsAssignedSb} lang="json" wrap />
+  </TabItem>
+</Tabs>
+
+### Labels von einer Zeichenfolge entfernt
+
+<Tabs syncKey="projectType">
+  <TabItem label="Dateibasiertes Projekt">
+    <Code code={stringLabelsUnassigned} lang="json" wrap />
+  </TabItem>
+  <TabItem label="Zeichenfolgenbasiertes Projekt">
+    <Code code={stringLabelsUnassignedSb} lang="json" wrap />
+  </TabItem>
+</Tabs>
+
+### Label erstellt
+
+<Code code={labelCreated} lang="json" wrap />
+
+### Label aktualisiert
+
+<Code code={labelUpdated} lang="json" wrap />
+
+### Label gelöscht
+
+<Code code={labelDeleted} lang="json" wrap />
 
 ### Vorgeschlagene Übersetzung hinzugefügt
 
@@ -449,7 +510,7 @@ Die Payload-Struktur für Ereignisse von Crowdin und Crowdin Enterprise ist grun
 -    "visibility": "private",
 -    "publicDownloads": true,
 
-+    "logo": ""data:image/png;base64,iVBORw0KGgoAAAANSU....",
++    "logo": "data:image/png;base64,iVBORw0KGgoAAAANSU....",
 +    "isExternal": false,
 +    "externalType": null,
 +    "hasCrowdsourcing": true,

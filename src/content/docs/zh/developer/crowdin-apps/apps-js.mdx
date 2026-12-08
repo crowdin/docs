@@ -41,7 +41,7 @@ Crowdin Apps JS 是一个 JavaScript 库，可实现您的应用与 Crowdin UI �
 
 <Aside>
   * 此方法的载荷是动态的。根据应用加载的页面（例如编辑器与项目工具），它可能包含不同的属性集。
-  * 当值不可用时，其键会从上下文对象中省略，而不是设置为 `null`。
+  * 当值不可用时，其键会从语境对象中省略，而不是设置为 `null`。
   * `user`、`project` 和 `permissions` 详细信息不是 <a href="#get-jwt-token">AP.getJwtToken</a> 返回的 JWT 令牌的一部分，因此它们仅在浏览器中可供应用使用。
 </Aside>
 
@@ -206,7 +206,7 @@ AP.getContext(function(contextData) {
       <td><code class="whitespace-nowrap">project_identifier</code></td>
       <td>
         <p><strong>类型：</strong> <code>string</code></p>
-        <p><strong>描述：</strong> 模块打开所在项目的标识符。当模块在项目上下文中运行且标识符可用时存在。</p>
+        <p><strong>描述：</strong> 模块打开所在项目的标识符。当模块在项目语境中运行且标识符可用时存在。</p>
       </td>
     </tr>
     <tr>
@@ -220,14 +220,14 @@ AP.getContext(function(contextData) {
       <td><code class="whitespace-nowrap">organization_domain</code></td>
       <td>
         <p><strong>类型：</strong> <code>string</code></p>
-        <p><strong>描述：</strong> 应用安装所在组织的域（仅 Crowdin Enterprise）。</p>
+        <p><strong>描述：</strong> 应用安装所在组织的域（仅 Crowdin 企业版）。</p>
       </td>
     </tr>
     <tr>
       <td><code>group_id</code></td>
       <td>
         <p><strong>类型：</strong> <code>integer</code></p>
-        <p><strong>描述：</strong> 打开应用的组的唯一数字 ID（仅 Crowdin Enterprise）。当<a href="/developer/crowdin-apps-module-group-reports/">组织报告模块</a>在组中打开时存在。</p>
+        <p><strong>描述：</strong> 打开应用的组的唯一数字 ID（仅 Crowdin 企业版）。当<a href="/developer/crowdin-apps-module-group-reports/">组织报告模块</a>在组中打开时存在。</p>
       </td>
     </tr>
     <tr>
@@ -270,7 +270,7 @@ AP.getContext(function(contextData) {
       <td><code>project</code></td>
       <td>
         <p><strong>类型：</strong> <code>object</code></p>
-        <p><strong>描述：</strong> 包含应用运行所在项目的详细信息的对象。当应用在项目上下文中运行时
+        <p><strong>描述：</strong> 包含应用运行所在项目的详细信息的对象。当应用在项目语境中运行时
         存在。</p>
       </td>
     </tr>
@@ -329,7 +329,7 @@ AP.getContext(function(contextData) {
         <p><strong>类型：</strong> <code>array</code></p>
         <p><strong>描述：</strong> 用户在当前项目中拥有的角色。仅列出最高级别的访问权限，因此具有 <code>admin</code>、<code>owner</code>、<code>manager</code> 或
         <code>developer</code> 角色的用户没有 <code>translator</code>、<code>proofreader</code> 或
-        <code>language_coordinator</code> 条目。当应用在项目上下文中运行时存在，对于在项目中没有角色的用户
+        <code>language_coordinator</code> 条目。当应用在项目语境中运行时存在，对于在项目中没有角色的用户
         为空。</p>
       </td>
     </tr>
@@ -337,7 +337,7 @@ AP.getContext(function(contextData) {
       <td><code class="whitespace-nowrap">permissions[].name</code></td>
       <td>
         <p><strong>类型：</strong> <code>string</code></p>
-        <p><strong>允许值：</strong> <code>admin</code>（仅 Crowdin Enterprise）、<code>owner</code>、
+        <p><strong>允许值：</strong> <code>admin</code>（仅 Crowdin 企业版）、<code>owner</code>、
         <code>manager</code>、<code>developer</code>、<code>language_coordinator</code>、<code>translator</code>、
         <code>proofreader</code></p>
       </td>
@@ -670,7 +670,7 @@ AP.getPageState(function(pageState) {
       <td><code class="whitespace-nowrap">workflowStepStatusFilter</code></td>
       <td>
         <p><strong>类型：</strong> <code>string</code> | <code>null</code></p>
-        <p><strong>描述：</strong> 仅 Crowdin Enterprise。当前工作流步骤上工作流步骤状态的
+        <p><strong>描述：</strong> 仅 Crowdin 企业版。当前工作流步骤上工作流步骤状态的
         活动过滤器，或在未选择状态时为 <code>ALL</code>。有关允许的值，请参见 <code><a href="#get-workflow-step-status-filter">AP.editor.getWorkflowStepStatusFilter</a></code>。</p>
       </td>
     </tr>
@@ -2858,7 +2858,8 @@ AP.editor.setCustomFilter({
     comments: '', // 'have_comments', 'no_comments'
     screenshots: '',
     visibility: '',
-    qa_issues: '',
+    qa_issues: '', // 设置此项将清除 accepted_qa_issues。
+    accepted_qa_issues: '', // 设置此项将清除 qa_issues。
     labels: [],
     label_match_rule: 'any', // 'all', 'any'
     exclude_labels: [],
@@ -4228,9 +4229,9 @@ AP.editor.closeModal()；
 
 #### AP.editor.ui.openTermDialog(request, [callback]) {#open-term-dialog}
 
-打开编辑器的**创建术语**对话框，并填写术语及其翻译。翻译将作为草稿术语添加，在用户保存术语之前不会添加到术语库中。
+打开编辑器的**创建术语**对话框，并填写术语及其翻译。翻译将作为草稿术语添加，在用户保存术语之前不会添加到术语表中。
 
-如果项目的默认术语库中已有该术语（或 `conceptId` 中设置的概念），对话框将打开该概念，并仅添加其尚未包含的语言。否则，对话框将创建一个新概念。
+如果项目的默认术语表中已有该术语（或 `conceptId` 中设置的概念），对话框将打开该概念，并仅添加其尚未包含的语言。否则，对话框将创建一个新概念。
 
 <Aside>
   在应用的用户操作中调用此方法，例如按钮点击。仅当应用框架具有焦点时，对话框才会打开。
@@ -4271,7 +4272,7 @@ AP.editor.ui.openTermDialog({
         <p><strong>类型：</strong> <code>function</code></p>
         <p><strong>是否必需：</strong> 否</p>
         <p><strong>说明：</strong> 可选的​​回调函数，接收一个 <code>boolean</code> 值：
-        对话框打开时为 <code>true</code>，请求无效、应用框架没有焦点、用户无法在此项目中添加术语库术语、项目术语库不可用或术语对话框已打开时为 <code>false</code>。</p>
+        对话框打开时为 <code>true</code>，请求无效、应用框架没有焦点、用户无法在此项目中添加术语表术语、项目术语表不可用或术语对话框已打开时为 <code>false</code>。</p>
       </td>
     </tr>
   </tbody>
@@ -4314,7 +4315,7 @@ AP.editor.ui.openTermDialog({
       <td>
         <p><strong>类型：</strong> <code>integer</code></p>
         <p><strong>是否必需：</strong> 否</p>
-        <p><strong>说明：</strong> 项目默认术语库中用于添加翻译的概念 ID。如果省略，对话框将在该术语库中查找术语。</p>
+        <p><strong>说明：</strong> 项目默认术语表中用于添加翻译的概念 ID。如果省略，对话框将在该术语表中查找术语。</p>
       </td>
     </tr>
     <tr>
