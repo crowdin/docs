@@ -5,7 +5,10 @@ const container = document.getElementById('redoc-container');
 watchForLoadError(container);
 mountBackLink(container);
 
-init(container.dataset.specUrl, { disableTelemetry: true }, container);
+init(container.dataset.specUrl, {
+  disableTelemetry: true,
+  sortRequiredPropsFirst: true,
+}, container);
 
 // Redoc 3 has no load callback. When the spec fails to load, it renders a `role="alert"` box with the raw error,
 // which crawlers would index, so the static fallback is shown instead.
