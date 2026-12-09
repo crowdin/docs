@@ -104,6 +104,7 @@ const config = defineConfig({
         minHeadingLevel: 2,
         maxHeadingLevel: 4,
       },
+      routeMiddleware: './src/routeData.ts',
       components: {
         Head: './src/components/Head.astro',
         Header: './src/components/Header.astro',
