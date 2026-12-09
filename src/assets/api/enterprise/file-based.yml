@@ -7464,7 +7464,7 @@ paths:
       tags:
         - Distributions
       summary: 'Edit Distribution'
-      description: '**Required scopes:** `project.translation` (Read and Write).'
+      description: "**Required scopes:** `project.translation` (Read and Write).\n\nUpdates the name, the content or the pause state of the distribution. Replacing `/isPaused` with `true` takes the distribution content offline: the CDN stops serving it, and the distribution cannot be released until `/isPaused` is set back to `false`. The content is moved in the background, so it can take a moment to go offline or back online.\n\n__Note:__ A distribution cannot be edited while Content Delivery of the whole account is paused"
       operationId: api.projects.distributions.patch
       parameters:
         -
@@ -7510,6 +7510,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '409':
+          description: 'A release of this distribution is in progress'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictExceptionResource'
         '500':
           description: 'Internal Server Error'
           content:
@@ -34589,6 +34595,7 @@ components:
             - /name
             - /fileIds
             - /bundleIds
+            - /isPaused
           x-doc-sections:
             - file-based
       type: object
@@ -34611,6 +34618,8 @@ components:
               oneOf:
                 -
                   type: string
+                -
+                  type: boolean
     DistributionOperationTest:
       description: 'A JSON Patch `Test` operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4.6)'
       required:
@@ -34625,6 +34634,8 @@ components:
               oneOf:
                 -
                   type: string
+                -
+                  type: boolean
     DistributionCreateForm:
       required:
         - name
@@ -34790,6 +34801,16 @@ components:
           example:
             - 45
             - 62
+        isPaused:
+          description: 'Whether a project manager paused this distribution. While it is paused, its content is not served and it cannot be released'
+          type: boolean
+          example: false
+        pausedAt:
+          description: 'When the distribution was paused, in UTC. `null` if it is not paused'
+          type: string
+          format: date-time
+          example: null
+          nullable: true
         createdAt:
           type: string
           format: date-time
