@@ -1,0 +1,382 @@
+/*
+ * Article typography (.sl-markdown-content): headings, prose, links, lists, inline code, tables,
+ * images, quotes and disclosure blocks. Values come from Raven tokens only (see ../global.css).
+ */
+
+.sl-markdown-content {
+	color: var(--crowdin-body-color);
+	font-size: var(--crowdin-typography-body-lg-font-size);
+}
+
+/* ---- Headings -------------------------------------------------------------------------------- */
+
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6):not(:where(.not-content *)) {
+	font-family: var(--docs-font-title);
+	font-weight: var(--crowdin-font-weight-semibold);
+	color: var(--crowdin-title-color);
+}
+
+/*
+ * Each level's size and line height go on Starlight's heading wrapper as well, so the heading link in it can be one line
+ * of the heading tall (see "Heading links" below).
+ */
+.sl-markdown-content :is(h2, .sl-heading-wrapper.level-h2):not(:where(.not-content *)) {
+	font-size: var(--crowdin-typography-heading-4-font-size);
+	line-height: var(--crowdin-typography-heading-4-line-height);
+	letter-spacing: var(--crowdin-typography-heading-4-letter-spacing);
+}
+
+.sl-markdown-content :is(h3, .sl-heading-wrapper.level-h3):not(:where(.not-content *)) {
+	font-size: var(--crowdin-typography-heading-5-font-size);
+	line-height: var(--crowdin-typography-heading-5-line-height);
+	letter-spacing: var(--crowdin-typography-heading-5-letter-spacing);
+}
+
+.sl-markdown-content :is(h4, .sl-heading-wrapper.level-h4):not(:where(.not-content *)) {
+	font-size: var(--crowdin-typography-heading-6-font-size);
+	line-height: var(--crowdin-typography-heading-6-line-height);
+}
+
+.sl-markdown-content :is(h5, h6, .sl-heading-wrapper.level-h5, .sl-heading-wrapper.level-h6):not(:where(.not-content *)) {
+	font-family: var(--docs-font-body);
+	font-size: var(--crowdin-font-size-base);
+	line-height: var(--crowdin-line-height-24);
+}
+
+/* Section rhythm: more room above a heading than below it, scaled by level. */
+.sl-markdown-content :is(h2, .sl-heading-wrapper.level-h2):not(:first-child):not(:where(.not-content *)) {
+	margin-top: var(--crowdin-spacing-12);
+}
+
+.sl-markdown-content :is(h3, .sl-heading-wrapper.level-h3):not(:first-child):not(:where(.not-content *)) {
+	margin-top: var(--crowdin-spacing-8);
+}
+
+.sl-markdown-content :is(h4, h5, h6, .sl-heading-wrapper.level-h4, .sl-heading-wrapper.level-h5, .sl-heading-wrapper.level-h6):not(:first-child):not(:where(.not-content *)) {
+	margin-top: var(--crowdin-spacing-6);
+}
+
+.sl-markdown-content :is(h2, h3, h4, h5, h6, .sl-heading-wrapper) + :not(:where(.not-content *)) {
+	margin-top: var(--crowdin-spacing-3);
+}
+
+/*
+ * Heading links. Starlight puts each one after its heading, so a screen reader reads the heading first; it is drawn in
+ * the gutter before the heading's first line, as on the blog and in the API reference (api.scss): Starlight's link icon
+ * at 16px in Graphite Muted, 8px from the text, shown while the heading is hovered or the link has focus, so the text
+ * never moves. The gutter has room for it from 72rem; below that the links are hidden, and the heading text itself
+ * still links to its section (see "Heading self-links" below).
+ */
+.sl-markdown-content .sl-heading-wrapper {
+	position: relative;
+}
+
+.sl-markdown-content .sl-heading-wrapper > :first-child:not([hidden]) {
+	display: block;
+	padding-inline-end: 0;
+}
+
+.sl-markdown-content .sl-anchor-link {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: 100%;
+	display: none;
+	align-items: center;
+	height: 1lh;
+	margin: 0;
+	padding-inline-end: var(--crowdin-spacing-2);
+	color: var(--crowdin-text-muted);
+	opacity: 0;
+	transition:
+		opacity var(--docs-duration) var(--docs-ease-out),
+		color var(--docs-duration) var(--docs-ease-out);
+}
+
+/* Starlight widens the link's target past its box, over the first letters of the heading. */
+.sl-markdown-content .sl-anchor-link::after {
+	content: none;
+}
+
+.sl-markdown-content .sl-heading-wrapper:hover > .sl-anchor-link,
+.sl-markdown-content .sl-anchor-link:focus-visible {
+	opacity: 1;
+}
+
+.sl-markdown-content .sl-anchor-link:hover {
+	color: var(--crowdin-title-color);
+}
+
+/*
+ * The link centers the icon, so Starlight's nudge down is dropped; and the link takes its icon's width, which the reset's
+ * `max-width: 100%` on SVGs would bring down to nothing.
+ */
+.sl-markdown-content .sl-anchor-icon > svg {
+	display: block;
+	width: var(--crowdin-btn-sm-icon-size);
+	max-width: none;
+	height: var(--crowdin-btn-sm-icon-size);
+	transform: none;
+}
+
+@media (min-width: 72rem) {
+	.sl-markdown-content .sl-anchor-link {
+		display: flex;
+	}
+}
+
+/* Heading self-links: rehype-autolink-headings wraps the heading text in a link to its section. */
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6) > a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6) > a:hover {
+	text-decoration: underline;
+	text-decoration-thickness: var(--crowdin-border-width-default);
+	text-decoration-color: var(--crowdin-gray-03);
+	text-underline-offset: var(--docs-underline-offset);
+}
+
+/* ---- Prose ----------------------------------------------------------------------------------- */
+
+.sl-markdown-content :is(p, li) {
+	text-wrap: pretty;
+}
+
+.sl-markdown-content :is(strong, b):not(:where(.not-content *)) {
+	font-weight: var(--crowdin-font-weight-semibold);
+	color: var(--crowdin-title-color);
+}
+
+/*
+ * Links. Raven's primary is the same hue as body text, so links carry a permanent underline to stay
+ * distinguishable without relying on color (WCAG 1.4.1). A link that is itself marked `not-content`, such as a whole
+ * card (RepoCard.astro), is left alone too: Starlight's own rules only skip what is inside such an element, and an
+ * underline on a card link runs under every line of text in it.
+ */
+.sl-markdown-content a:not(:where(.not-content, .not-content *, .sl-link-button, .rvn-btn, .sl-link-card a, .card a, .sl-anchor-link, :is(h1, h2, h3, h4, h5, h6) > a)) {
+	color: var(--crowdin-title-color);
+	font-weight: var(--crowdin-font-weight-medium);
+	text-decoration: underline;
+	text-decoration-thickness: var(--crowdin-border-width-default);
+	text-decoration-color: var(--crowdin-gray-03);
+	text-underline-offset: var(--docs-underline-offset);
+	transition: text-decoration-color var(--docs-duration) var(--docs-ease-out);
+
+	&:hover {
+		text-decoration-color: currentColor;
+	}
+}
+
+/* ---- Lists ----------------------------------------------------------------------------------- */
+
+.sl-markdown-content :is(ul, ol):not(:where(.not-content *)) {
+	padding-inline-start: var(--crowdin-spacing-6);
+}
+
+.sl-markdown-content li:not(:where(.not-content *)) + li:not(:where(.not-content *)) {
+	margin-top: var(--crowdin-spacing-1_5);
+}
+
+.sl-markdown-content li::marker {
+	color: var(--crowdin-text-muted);
+}
+
+.sl-markdown-content ol > li::marker {
+	font-weight: var(--crowdin-font-weight-medium);
+}
+
+/* ---- Inline code and keyboard keys ----------------------------------------------------------- */
+
+.sl-markdown-content code:not(:where(.not-content *, pre *)) {
+	padding: 0.125em 0.375em;
+	border-radius: var(--crowdin-border-radius-sm);
+	background-color: var(--crowdin-gray-008);
+	color: var(--crowdin-title-color);
+	font-size: 0.875em;
+	overflow-wrap: anywhere;
+}
+
+.sl-markdown-content a code:not(:where(.not-content *, pre *)) {
+	color: inherit;
+}
+
+/* ---- Tables ---------------------------------------------------------------------------------- */
+
+.sl-markdown-content table:not(:where(.not-content *)) {
+	border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+	border-radius: var(--crowdin-border-radius-default);
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: var(--crowdin-typography-body-md-font-size);
+	line-height: var(--crowdin-typography-body-md-line-height);
+}
+
+.sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+	padding: var(--crowdin-spacing-2_5) var(--crowdin-spacing-3);
+	border-bottom: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+	vertical-align: top;
+}
+
+.sl-markdown-content tr:last-child > td:not(:where(.not-content *)) {
+	border-bottom: 0;
+}
+
+.sl-markdown-content th:not(:where(.not-content *)) {
+	background-color: var(--crowdin-level-1-bg);
+	color: var(--crowdin-title-color);
+	font-weight: var(--crowdin-font-weight-semibold);
+	text-align: start;
+}
+
+.sl-markdown-content th:first-child:not(:where(.not-content *)) {
+	border-start-start-radius: var(--crowdin-border-radius-default);
+}
+
+.sl-markdown-content th:last-child:not(:where(.not-content *)) {
+	border-start-end-radius: var(--crowdin-border-radius-default);
+}
+
+/* ---- Media ----------------------------------------------------------------------------------- */
+
+.sl-markdown-content img:not(.no-shadow) {
+	margin-top: var(--crowdin-spacing-2);
+	border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+	border-radius: var(--crowdin-border-radius-md);
+}
+
+.sl-markdown-content img.crowdin-modal {
+	border-radius: var(--crowdin-border-radius-xl);
+}
+
+.sl-markdown-content .inline-icon {
+	display: inline;
+	margin: 0 var(--crowdin-spacing-1);
+}
+
+.sl-markdown-content li > .inline-icon {
+	/* Optical alignment with the text baseline inside list items. */
+	margin-bottom: -2px !important;
+}
+
+/* Screenshot widths, set per image in the articles. */
+.sl-markdown-content .width-sm {
+	width: 100% !important;
+	max-width: 24rem !important;
+}
+
+.sl-markdown-content .width-md {
+	width: 100% !important;
+	max-width: 28rem !important;
+}
+
+.sl-markdown-content .width-lg {
+	width: 100% !important;
+	max-width: 32rem !important;
+}
+
+.sl-markdown-content .width-xl {
+	width: 100% !important;
+	max-width: 36rem !important;
+}
+
+.sl-markdown-content .width-2xl {
+	width: 100% !important;
+	max-width: 42rem !important;
+}
+
+/*
+ * Secondary text inside content, such as "optional" under a parameter name. Same name as the app's
+ * Bootstrap class; theme-aware, unlike Tailwind's fixed gray steps (text-gray-400 is 2.5:1 on white).
+ * The second selector outranks the article's own text colors.
+ */
+.text-muted,
+.sl-markdown-content .text-muted {
+	color: var(--crowdin-text-muted);
+}
+
+/* ---- Quotes, rules, disclosure --------------------------------------------------------------- */
+
+.sl-markdown-content blockquote:not(:where(.not-content *)) {
+	padding: var(--crowdin-spacing-3) var(--crowdin-spacing-4);
+	border: 0;
+	border-radius: var(--crowdin-border-radius-default);
+	background-color: var(--crowdin-level-1-bg);
+	color: var(--crowdin-body-color);
+}
+
+.sl-markdown-content hr:not(:where(.not-content *)) {
+	border-bottom-color: var(--crowdin-border-color);
+}
+
+.sl-markdown-content details:not(:where(.not-content *)) {
+	padding: 0;
+	border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+	border-radius: var(--crowdin-border-radius-default);
+	background-color: var(--crowdin-body-bg);
+}
+
+.sl-markdown-content details:not(:where(.not-content *)) > summary {
+	padding: var(--crowdin-spacing-3) var(--crowdin-spacing-4);
+	border-radius: var(--crowdin-border-radius-default);
+	color: var(--crowdin-title-color);
+	font-weight: var(--crowdin-font-weight-semibold);
+	transition: background-color var(--docs-duration) var(--docs-ease-out);
+}
+
+.sl-markdown-content details:not(:where(.not-content *)) > summary:hover {
+	background-color: var(--crowdin-item-hover-bg);
+}
+
+.sl-markdown-content details[open]:not(:where(.not-content *)) > summary {
+	border-end-start-radius: 0;
+	border-end-end-radius: 0;
+	border-bottom: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+}
+
+.sl-markdown-content details:not(:where(.not-content *)) > :not(summary) {
+	margin-inline: var(--crowdin-spacing-4);
+}
+
+.sl-markdown-content details:not(:where(.not-content *)) > :not(summary):last-child {
+	margin-bottom: var(--crowdin-spacing-4);
+}
+
+/* ---- Homepage directory (src/content/docs/index.mdx and its translations) -------------------- */
+
+html[data-has-hero] .sl-markdown-content > .grid {
+	gap: var(--crowdin-spacing-10) var(--crowdin-spacing-8);
+	padding-top: var(--crowdin-spacing-12);
+	border-top: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+}
+
+/* The group headings carry no rule: the one Hairline above the directory sets it apart from the hero. */
+html[data-has-hero] .sl-markdown-content > .grid > div > h2 {
+	line-height: var(--crowdin-typography-heading-6-line-height);
+}
+
+html[data-has-hero] .sl-markdown-content > .grid ul {
+	padding-inline-start: 0;
+}
+
+html[data-has-hero] .sl-markdown-content > .grid li {
+	margin-top: 0;
+	padding-block: var(--crowdin-spacing-1);
+}
+
+html[data-has-hero] .sl-markdown-content > .grid li a {
+	color: var(--crowdin-body-color);
+	font-weight: var(--crowdin-font-weight-regular);
+	text-decoration: none;
+	transition: color var(--docs-duration) var(--docs-ease-out);
+}
+
+html[data-has-hero] .sl-markdown-content > .grid li a:hover {
+	color: var(--crowdin-title-color);
+	text-decoration: underline;
+	text-decoration-color: var(--crowdin-gray-03);
+}
+
+html[data-has-hero] .sl-markdown-content > .grid li .inline-icon {
+	color: var(--crowdin-text-muted);
+}

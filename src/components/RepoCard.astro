@@ -14,47 +14,123 @@ const official = organization === 'crowdin';
 const { stars, forks } = await getRepoStats(organization, slug);
 ---
 
-<a href={`https://github.com/${organization}/${slug}`} target="_blank" class="no-underline">
-    <div id={slug} class="repo-card block p-4 rounded-lg duration-200 hover:-translate-y-1 hover:shadow-lg">
-        {official && (
-            <div class="mb-2">
-                <div class="inline-block bg-accent-600 text-white text-sm py-1 pe-1 ps-3 rounded-2xl">
-                    <span>{Astro.locals.t('repo.official')}</span>
-                    <Icon name="mdi:checkbox-marked-circle" class="inline-icon align-bottom size-5" />
-                </div>
-            </div>
-        )}
+<a id={slug} href={`https://github.com/${organization}/${slug}`} target="_blank" rel="noopener" class="repo-card not-content">
+    {official && (
+        <span class="repo-card__badge">
+            {Astro.locals.t('repo.official')}
+            <Icon name="mdi:check-decagram" aria-hidden="true" />
+        </span>
+    )}
 
-        <div class="flex items-center h-8 gap-x-2">
-            <img src={`/images/repo-card/${slug}.png`} class="w-10 no-shadow" alt={title} />
-            <h5 class="text-lg font-semibold !mt-0">{title}</h5>
-        </div>
+    <span class="repo-card__head">
+        <img src={`/images/repo-card/${slug}.png`} class="repo-card__logo no-shadow" alt="" />
+        <span class="repo-card__title">{title}</span>
+    </span>
 
-        <div class="flex flex-row gap-x-4 text-md text-gray-500 dark:text-gray-300">
-            <span>
-                <Icon name="mdi:star" class="inline-icon align-middle size-4" />
-                <span class="stars inline-flex align-middle font-semibold">{stars}</span>
-            </span>
+    <span class="repo-card__stats">
+        <span>
+            <Icon name="mdi:star-outline" aria-hidden="true" />
+            <span class="stars">{stars}</span>
+        </span>
+        <span>
+            <Icon name="mdi:source-fork" aria-hidden="true" />
+            <span class="forks">{forks}</span>
+        </span>
+    </span>
 
-            <span>
-                <Icon name="mdi:source-fork" class="inline-icon align-middle size-4" />
-                <span class="forks inline-flex align-middle font-semibold">{forks}</span>
-            </span>
-        </div>
-        <p>{Astro.locals.t('repo.viewInstall')}</p>
-    </div>
+    <span class="repo-card__cta">{Astro.locals.t('repo.viewInstall')}</span>
 </a>
 
 <style>
     .repo-card {
-      border: 1px solid var(--sl-color-gray-5);
-      border-radius: 0.5rem;
-      padding: 1rem;
-      box-shadow: var(--sl-shadow-sm);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--crowdin-spacing-3);
+        height: 100%;
+        padding: var(--crowdin-spacing-5);
+        border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+        border-radius: var(--crowdin-border-radius-md);
+        background-color: var(--crowdin-body-bg);
+        color: var(--crowdin-body-color);
+        text-decoration: none;
+        transition:
+            border-color var(--docs-duration) var(--docs-ease-out),
+            background-color var(--docs-duration) var(--docs-ease-out);
     }
 
     .repo-card:hover {
-      background: var(--sl-color-gray-7, var(--sl-color-gray-6));
-      border-color: var(--sl-color-gray-2);
+        border-color: var(--crowdin-gray-02);
+        background-color: var(--crowdin-level-1-bg);
+    }
+
+    .repo-card__badge {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--crowdin-spacing-1);
+        padding: var(--crowdin-badge-padding-y) var(--crowdin-badge-padding-x);
+        border-radius: var(--crowdin-badge-border-radius);
+        background-color: var(--crowdin-success-bg);
+        color: var(--docs-success-accent);
+        font-size: var(--crowdin-badge-font-size);
+        font-weight: var(--crowdin-badge-font-weight);
+        line-height: var(--crowdin-badge-line-height);
+        letter-spacing: var(--crowdin-badge-letter-spacing);
+    }
+
+    .repo-card__head {
+        display: flex;
+        align-items: center;
+        gap: var(--crowdin-spacing-3);
+    }
+
+    .repo-card__logo {
+        width: var(--crowdin-btn-md-height);
+        height: auto;
+    }
+
+    .repo-card__title {
+        color: var(--crowdin-title-color);
+        font-family: var(--docs-font-title);
+        font-size: var(--crowdin-typography-heading-6-font-size);
+        font-weight: var(--crowdin-font-weight-semibold);
+        line-height: var(--crowdin-typography-heading-6-line-height);
+    }
+
+    .repo-card__stats {
+        display: flex;
+        gap: var(--crowdin-spacing-4);
+        color: var(--crowdin-text-muted);
+        font-size: var(--crowdin-typography-body-md-font-size);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .repo-card__stats > span {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--crowdin-spacing-1);
+    }
+
+    .repo-card__stats .stars,
+    .repo-card__stats .forks {
+        color: var(--crowdin-title-color);
+        font-weight: var(--crowdin-font-weight-semibold);
+    }
+
+    /* The card's one underline, which darkens on hover as an article link's does. */
+    .repo-card__cta {
+        margin-top: auto;
+        color: var(--crowdin-title-color);
+        font-size: var(--crowdin-typography-body-md-font-size);
+        font-weight: var(--crowdin-font-weight-medium);
+        text-decoration: underline;
+        text-decoration-thickness: var(--crowdin-border-width-default);
+        text-decoration-color: var(--crowdin-gray-03);
+        text-underline-offset: var(--docs-underline-offset);
+        transition: text-decoration-color var(--docs-duration) var(--docs-ease-out);
+    }
+
+    .repo-card:hover .repo-card__cta {
+        text-decoration-color: currentColor;
     }
 </style>

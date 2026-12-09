@@ -1,5 +1,7 @@
 ---
 import Default from '@astrojs/starlight/components/Footer.astro';
+import LanguageSelect from '@astrojs/starlight/components/LanguageSelect.astro';
+import ThemeSelect from '@astrojs/starlight/components/ThemeSelect.astro';
 import Feedback from '~/components/Feedback.astro';
 import SocialIcons from '~/components/SocialIcons.astro';
 import { getRelativeLocaleUrl } from 'astro:i18n';
@@ -14,41 +16,118 @@ const showFeedback = !isHomepage && !embedded && Astro.locals.starlightRoute.id 
 ---
 
 <style>
-    footer a {
+    .home-footer {
+        display: flex;
+        flex-direction: column;
+        gap: var(--crowdin-spacing-6);
+        margin-top: var(--crowdin-spacing-16);
+        padding-top: var(--crowdin-spacing-8);
+        border-top: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
         color: var(--crowdin-text-muted);
+        font-size: var(--crowdin-typography-body-md-font-size);
+        line-height: var(--crowdin-typography-body-md-line-height);
+    }
 
-        &:hover {
-            color: var(--crowdin-body-color);
+    /* One row where it fits. Where it doesn't, the links, then the selects, move to rows of their own, kept to the end. */
+    @media (min-width: 40rem) {
+        .home-footer {
+            flex-direction: row;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: center;
         }
+    }
+
+    .home-footer__copyright {
+        margin: 0;
+        margin-inline-end: auto;
+        white-space: nowrap;
+    }
+
+    .home-footer__links {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--crowdin-spacing-3) var(--crowdin-spacing-6);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    @media (min-width: 40rem) {
+        .home-footer__links {
+            display: flex;
+            flex-wrap: wrap;
+        }
+    }
+
+    .home-footer a {
+        color: var(--crowdin-text-muted);
+        text-decoration: none;
+        transition: color var(--docs-duration) var(--docs-ease-out);
+    }
+
+    .home-footer a:hover {
+        color: var(--crowdin-title-color);
+        text-decoration: underline;
+        text-underline-offset: var(--docs-underline-offset);
+    }
+
+    .doc-feedback {
+        display: flex;
+        justify-content: center;
+        margin-top: var(--crowdin-spacing-8);
+    }
+
+    /*
+     * The bar ends the page. The Help Scout button loads on the same pages (see Head.astro) and stays at the bottom right
+     * of the window, in the bottom 100px; the space under the bar lets the page scroll the language select clear of it.
+     */
+    .footer-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--crowdin-spacing-4) var(--crowdin-spacing-6);
+        margin-top: var(--crowdin-spacing-8);
+        padding-top: var(--crowdin-spacing-6);
+        padding-bottom: var(--crowdin-spacing-16);
+        border-top: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
     }
 
     .footer-social {
-        border-color: var(--sl-color-hairline);
+        display: flex;
+        align-items: center;
+        gap: var(--crowdin-spacing-5);
     }
 
-    .footer-social :global(a) {
-        display: inline-flex;
-        color: var(--sl-color-gray-3);
-
-        &:hover {
-            color: var(--sl-color-white);
-        }
+    /*
+     * The theme and language selects, styled with the rest of the page chrome in src/style/theme/chrome.css. They are
+     * ghost controls: their icon and caret line up with the edges of the text around them, and their fills reach past.
+     */
+    .footer-preferences {
+        display: flex;
+        flex: none;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--crowdin-spacing-2);
+        margin-inline: calc(-1 * var(--crowdin-spacing-2));
     }
 </style>
 
 {isHomepage ? (
-    <hr class="h-px mt-12 mb-8 bg-gray-200 border-0 dark:bg-gray-700">
-    <footer class="sl-flex">
-        <div class="flex flex-col gap-6 text-sm sm:flex-row sm:items-center">
-            <p class="sm:mr-auto">Crowdin &copy; {year}</p>
-            <div class="grid grid-cols-2 gap-4 sm:flex sm:gap-6">
-                <a class="no-underline" href="https://status.crowdin.com/" target="_blank">{Astro.locals.t('footer.status')}</a>
-                <a class="no-underline" href={getRelativeLocaleUrl(locale, 'terms')}>{Astro.locals.t('footer.terms')}</a>
-                <a class="no-underline" href={getRelativeLocaleUrl(locale, 'privacy-policy')}>{Astro.locals.t('footer.privacy')}</a>
-                <a class="no-underline" href={getRelativeLocaleUrl(locale, 'cookies')}>{Astro.locals.t('footer.cookies')}</a>
-                <a class="no-underline" href="https://crowdin.com/page/security">{Astro.locals.t('footer.security')}</a>
-                <a class="no-underline" href="/llms.txt">{Astro.locals.t('footer.llms')}</a>
-            </div>
+    <footer class="home-footer">
+        <p class="home-footer__copyright">Crowdin &copy; {year}</p>
+        <ul class="home-footer__links" role="list">
+            <li><a href="https://status.crowdin.com/" target="_blank" rel="noopener">{Astro.locals.t('footer.status')}</a></li>
+            <li><a href={getRelativeLocaleUrl(locale, 'terms')}>{Astro.locals.t('footer.terms')}</a></li>
+            <li><a href={getRelativeLocaleUrl(locale, 'privacy-policy')}>{Astro.locals.t('footer.privacy')}</a></li>
+            <li><a href={getRelativeLocaleUrl(locale, 'cookies')}>{Astro.locals.t('footer.cookies')}</a></li>
+            <li><a href="https://crowdin.com/page/security">{Astro.locals.t('footer.security')}</a></li>
+            <li><a href="/llms.txt">{Astro.locals.t('footer.llms')}</a></li>
+        </ul>
+        <div class="footer-preferences print:hidden">
+            <ThemeSelect />
+            <LanguageSelect />
         </div>
     </footer>
     ) : (
@@ -57,16 +136,24 @@ const showFeedback = !isHomepage && !embedded && Astro.locals.starlightRoute.id 
 }
 
 {showFeedback && (
-    <div class="w-full flex">
-        <div class="mx-auto">
-            <Feedback />
-        </div>
+    <div class="doc-feedback print:hidden">
+        <Feedback />
     </div>
 )}
 
-{/* Social links on documentation pages; the header shows them only on the homepage (see Head.astro). */}
+{/*
+  * Social links and the theme and language selects on documentation pages; the header shows the social links only on
+  * the homepage (see Header.astro). Never on embedded pages: the theme select would replace the theme the application
+  * passes them (see Header.astro).
+  */}
 {!isHomepage && !embedded && (
-    <div class="footer-social flex justify-center items-center gap-5 mt-8 pt-6 border-t print:hidden">
-        <SocialIcons />
+    <div class="footer-bar print:hidden">
+        <div class="footer-social">
+            <SocialIcons />
+        </div>
+        <div class="footer-preferences">
+            <ThemeSelect />
+            <LanguageSelect />
+        </div>
     </div>
 )}

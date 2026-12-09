@@ -56,6 +56,24 @@ There are a couple of custom components in this project that you can use:
 
 - `RepoCard` - A component that displays a card with a repository details like stars and forks count.
 
+- `IconCard` - Starlight's `Card` with an icon from the installed [icon packs](#icons), for topics Starlight's own card icons don't cover. Use an outline Material Design Icon (`mdi:*-outline` where one exists): the Crowdin app uses the same set.
+
+  ```mdx
+  import IconCard from '~/components/IconCard.astro';
+
+  <IconCard title="Invite users" icon="mdi:account-plus-outline">
+    Invite people to your projects and define their access level.
+  </IconCard>
+  ```
+
+- `IconLinkCard` - Starlight's `LinkCard` with a logo before the title, for hub pages where every card in a group stands for a product, an integration or a tool, such as the integrations overview. Use a single-color logo from `src/icons/logos` (`logos/github`), a product mark from `src/icons` (`crowdin`, `crowdin-enterprise`), or an outline Material Design Icon for a card that isn't a brand. Cross-links between articles stay plain `LinkCard`s.
+
+  ```mdx
+  import IconLinkCard from '~/components/IconLinkCard.astro';
+
+  <IconLinkCard title="GitHub" icon="logos/github" href="/github-integration/" />
+  ```
+
 ## Icons
 
 You can use Starlight's [`Icon`](https://starlight.astro.build/guides/components/#icon) component. It provides some basic set of icons.
@@ -67,6 +85,8 @@ import { Icon } from '@astrojs/starlight/components';
 ```
 
 Also, you can use [Astro Icon](https://www.astroicon.dev/guides/components/) component. It supports Local Icons (`/src/icons/*.svg`) and various Icon Packs.
+
+The brand logos in `src/icons/logos` (for `IconLinkCard`) are single-color: they use `currentColor` and take the text color in both themes, never the brand's colors. Each one is cropped to its content in a square `viewBox`, so all of them show at the same size. They come from the blog's integration logos and from the brand icons of Starlight and Material Design Icons; a new logo is made the same way.
 
 Installed Icon packs:
 
@@ -184,6 +204,16 @@ You can use badges in the documentation in a several ways:
 - Add a badge to the heading in the markdown file: `### Example :badge[New]`. [More examples](https://starlight-heading-badges.vercel.app/usage/).
 
 `New` badges added to articles or sections should stay there for three months. After that, remove them so they don't outshine the features that are actually new.
+
+## Styles
+
+The site uses Raven, Crowdin's design system, so the docs look and behave like the Crowdin app. [DESIGN.md](DESIGN.md) describes the visual rules, and [PRODUCT.md](PRODUCT.md) describes who the docs are for and the principles behind them.
+
+- Take every color, size, radius, shadow, and z-index from a Raven token (`var(--crowdin-*)`). Don't hard-code hex or pixel values; if Raven has no token for what you need, ask the Raven team for one.
+- `src/style/global.css` maps Starlight's variables onto Raven tokens. The theme styles are split by area in `src/style/theme/`: `chrome.css` (header, sidebar, search, table of contents), `content.css` (article typography), and `components.css` (buttons, asides, badges, cards, tabs).
+- The API reference pages are styled in `src/style/api/api.scss`, which maps Redoc's CSS variables onto the same Raven tokens.
+- The Raven tokens are vendored into `src/style/raven/`. Don't edit these files by hand: they are copies of Raven's built tokens.
+- For secondary text inside content, such as "optional" under a parameter name, use `class="text-muted"`. Tailwind's gray classes (`text-gray-400` and similar) keep the same color in both themes and fail contrast checks.
 
 ## API Documentation
 

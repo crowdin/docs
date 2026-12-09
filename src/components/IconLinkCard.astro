@@ -1,0 +1,70 @@
+---
+/*
+ * Starlight's `LinkCard` with a logo or an icon before the title, for hub pages where each card stands for a product, an
+ * integration or a tool. It renders Starlight's markup, so the look Starlight's link cards share (theme/components.css)
+ * applies to it too; the layout below repeats the one Starlight scopes to its own component.
+ */
+import { Icon as StarlightIcon } from '@astrojs/starlight/components';
+import { Icon } from 'astro-icon/components';
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'a'>, 'title'> {
+	title: string;
+	description?: string;
+	/** A single-color logo from `src/icons/logos` (`logos/github`), a product mark from `src/icons` or an Iconify name. */
+	icon: string;
+}
+
+const { title, description, icon, ...attributes } = Astro.props;
+---
+
+<div class="sl-link-card">
+	<span class="sl-flex stack">
+		<a {...attributes}>
+			<Icon name={icon} class="logo" aria-hidden="true" />
+			<span class="title" set:html={title} />
+		</a>
+		{description && <span class="description" set:html={description} />}
+	</span>
+	<StarlightIcon name="right-arrow" size="1.333em" class="icon rtl:flip" />
+</div>
+
+<style>
+	/* The title and the description stack beside the arrow, and the link covers the whole card. */
+	.sl-link-card {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr auto;
+	}
+
+	.stack {
+		flex-direction: column;
+		gap: var(--crowdin-spacing-2);
+	}
+
+	/* The logo stands before the title the way the card icons do: 20px in Graphite, 8px from the title. */
+	a {
+		display: flex;
+		align-items: center;
+		gap: var(--crowdin-spacing-2);
+		line-height: var(--sl-line-height-headings);
+		text-decoration: none;
+	}
+
+	a::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+
+	a > :global(.logo) {
+		flex-shrink: 0;
+		width: var(--crowdin-btn-icon-size-md);
+		height: var(--crowdin-btn-icon-size-md);
+		color: var(--crowdin-title-color);
+	}
+
+	.title {
+		font-weight: var(--crowdin-font-weight-semibold);
+	}
+</style>
