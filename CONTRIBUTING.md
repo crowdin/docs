@@ -86,7 +86,7 @@ import { Icon } from '@astrojs/starlight/components';
 
 Also, you can use [Astro Icon](https://www.astroicon.dev/guides/components/) component. It supports Local Icons (`/src/icons/*.svg`) and various Icon Packs.
 
-The brand logos in `src/icons/logos` (for `IconLinkCard`) are single-color: they use `currentColor` and take the text color in both themes, never the brand's colors. Each one is cropped to its content in a square `viewBox`, so all of them show at the same size. They come from the blog's integration logos and from the brand icons of Starlight and Material Design Icons; a new logo is made the same way.
+The brand logos in `src/icons/logos` (for `IconLinkCard`) are single-color: they use `currentColor` and take the text color in both themes, never the brand's colors. Each one is cropped to its content in a square `viewBox`, so all of them show at the same size.
 
 Installed Icon packs:
 
