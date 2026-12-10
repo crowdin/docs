@@ -45,6 +45,8 @@ const config = defineConfig({
       title: 'Crowdin Docs',
       defaultLocale: 'root',
       locales: starlightLocales,
+      // The heading text links to its section (rehype-autolink-headings below), so Starlight's link after it is off.
+      markdown: { headingLinks: false },
       head: [
         // Custom consent mode https://www.cookieyes.com/documentation/implementing-google-consent-mode-using-cookieyes/
         {
@@ -99,7 +101,6 @@ const config = defineConfig({
         minHeadingLevel: 2,
         maxHeadingLevel: 4,
       },
-      routeMiddleware: './src/routeData.ts',
       components: {
         Head: './src/components/Head.astro',
         Header: './src/components/Header.astro',

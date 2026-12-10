@@ -207,10 +207,10 @@ You can use badges in the documentation in a several ways:
 
 ## Styles
 
-The site uses Raven, Crowdin's design system, so the docs look and behave like the Crowdin app. [DESIGN.md](DESIGN.md) describes the visual rules, and [PRODUCT.md](PRODUCT.md) describes who the docs are for and the principles behind them.
+The site uses Raven, Crowdin's design system, so the docs look and behave like the Crowdin app.
 
-- Take every color, size, radius, shadow, and z-index from a Raven token (`var(--crowdin-*)`). Don't hard-code hex or pixel values; if Raven has no token for what you need, ask the Raven team for one.
-- `src/style/global.css` maps Starlight's variables onto Raven tokens. The theme styles are split by area in `src/style/theme/`: `chrome.css` (header, sidebar, search, table of contents), `content.css` (article typography), and `components.css` (buttons, asides, badges, cards, tabs).
+- Take every color, size, radius, shadow, and z-index from a Raven token (`var(--crowdin-*)`). Don't hard-code hex or pixel values. Where Raven has no token for the purpose, as for the search dialog's backdrop, build the value from Raven's palette (`var(--color-*)`) and ask the Raven team for a token.
+- `src/style/global.css` maps Starlight's variables onto Raven tokens. The theme styles are split by area in `src/style/theme/`: `chrome.css` (header, sidebar, search, footer), `table-of-contents.css`, `content.css` (article typography), and `components.css` (buttons, asides, badges, cards, tabs). They are imported into the `components` cascade layer, so they override Starlight's styles and give way to Tailwind utilities in MDX. `table-of-contents.css` stays outside the layers: it overrides the starlight-heading-badges plugin, whose styles are outside them too.
 - The API reference pages are styled in `src/style/api/api.scss`, which maps Redoc's CSS variables onto the same Raven tokens.
 - The Raven tokens are vendored into `src/style/raven/`. Don't edit these files by hand: they are copies of Raven's built tokens.
 - For secondary text inside content, such as "optional" under a parameter name, use `class="text-muted"`. Tailwind's gray classes (`text-gray-400` and similar) keep the same color in both themes and fail contrast checks.

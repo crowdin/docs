@@ -8,7 +8,6 @@ import { pluginCollapsibleSections } from '@expressive-code/plugin-collapsible-s
 export default {
   plugins: [pluginCollapsibleSections()],
   themes: ['github-dark-default', 'github-light-default'],
-  useStarlightDarkModeSwitch: true,
   useStarlightUiThemeColors: true,
   styleOverrides: {
     borderRadius: 'var(--crowdin-border-radius-default)',

@@ -1,5 +1,6 @@
 /*
- * Page chrome: header, search, theme and language selects, sidebar, table of contents, page footer.
+ * Page chrome: header, search, theme and language selects, sidebar, page footer. The table of contents is in
+ * table-of-contents.css.
  * Values come from Raven tokens only (see ../global.css).
  */
 
@@ -8,17 +9,27 @@
 header.header {
 	background-color: var(--crowdin-body-bg);
 	border-bottom: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
-	/*
-	 * The hairline comes out of the bottom padding, so the content box is 40px and the 32px and 40px controls center
-	 * on whole pixels, where the menu button and the API reference's logo sit. On a half pixel, a 1x screen rounds the
-	 * logo image down and the "Docs" beside it up, a pixel above the wordmark's baseline.
-	 */
+	/* The hairline comes out of the bottom padding, so the 32px and 40px controls center on whole pixels. */
 	padding-bottom: calc(var(--sl-nav-pad-y) - var(--crowdin-border-width-default));
 }
 
+/*
+ * The header ends with the search box. Only the homepage, whose search is in its hero, keeps the social links there;
+ * elsewhere they are in the page footer (Footer.astro).
+ */
 .header .title-wrapper + .sl-flex {
 	justify-content: flex-end;
-	margin-right: var(--crowdin-spacing-2);
+}
+
+:root:not(:has(.home-hero)) .header .right-group {
+	display: none;
+}
+
+/* Below 50rem the menu button follows the search: a step more than Starlight's gap between them. */
+@media (max-width: 49.9375rem) {
+	.header .title-wrapper + .sl-flex {
+		margin-right: var(--crowdin-spacing-2);
+	}
 }
 
 /*
@@ -35,6 +46,10 @@ header.header {
 
 @media (min-width: 50rem) {
 	.header {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	:root:has(.home-hero) .header {
 		grid-template-columns: auto minmax(0, 1fr) auto;
 	}
 
@@ -428,106 +443,9 @@ site-search dialog::backdrop {
 
 /* ---- Table of contents ----------------------------------------------------------------------- */
 
+/* The list itself is styled in table-of-contents.css. */
 .right-sidebar {
 	border-inline-start: 0;
-}
-
-starlight-toc nav {
-	padding-top: var(--crowdin-spacing-2);
-}
-
-/* "On this page" after a list icon. */
-starlight-toc h2 {
-	display: flex;
-	align-items: center;
-	gap: var(--crowdin-spacing-2);
-	margin-bottom: var(--crowdin-spacing-3);
-	font-family: var(--docs-font-body);
-	font-size: var(--crowdin-typography-body-md-font-size);
-	font-weight: var(--crowdin-font-weight-medium);
-	line-height: var(--crowdin-typography-body-md-line-height);
-	color: var(--crowdin-title-color);
-}
-
-/* mdi:format-align-left, the outline set the app uses. */
-starlight-toc h2::before {
-	content: '';
-	flex: none;
-	width: var(--crowdin-btn-icon-size-sm);
-	height: var(--crowdin-btn-icon-size-sm);
-	background-color: currentColor;
-	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3h18v2H3zm0 4h12v2H3zm0 4h18v2H3zm0 4h12v2H3zm0 4h18v2H3z'/%3E%3C/svg%3E")
-		center / contain no-repeat;
-}
-
-/*
- * The entries hang off a 1px rail, as nested pages do in the sidebar, and nested entries step in from it. The section
- * being read darkens its stretch of the rail and its title; its weight stays, so a long title never rewraps as the
- * reader scrolls.
- */
-starlight-toc nav > ul {
-	border-inline-start: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
-	font-size: var(--crowdin-typography-body-sm-font-size);
-}
-
-/* The line height is set on the links themselves: the list component gives them one of its own. */
-starlight-toc a {
-	margin-inline-start: calc(-1 * var(--crowdin-border-width-default));
-	padding-block: var(--crowdin-spacing-1_5);
-	padding-inline: calc(var(--crowdin-spacing-3) * (var(--depth) + 1)) 0;
-	border-inline-start: var(--crowdin-border-width-default) solid transparent;
-	border-radius: 0;
-	color: var(--crowdin-text-muted);
-	line-height: var(--crowdin-typography-body-sm-line-height);
-	text-wrap: pretty;
-	transition:
-		color var(--docs-duration) var(--docs-ease-out),
-		border-color var(--docs-duration) var(--docs-ease-out);
-}
-
-starlight-toc a:hover {
-	color: var(--crowdin-title-color);
-}
-
-starlight-toc a[aria-current='true'],
-starlight-toc a[aria-current='true']:hover {
-	border-inline-start-color: var(--crowdin-title-color);
-	color: var(--crowdin-title-color);
-}
-
-mobile-starlight-toc .toggle {
-	font-family: var(--docs-font-body);
-	font-size: var(--crowdin-typography-body-sm-font-size);
-	font-weight: var(--crowdin-font-weight-semibold);
-	color: var(--crowdin-title-color);
-}
-
-/*
- * The open mobile list is a menu: its rows keep the list component's 14px text, touch-sized padding, hairlines and the
- * check on the current entry. The current entry also takes weight, which the desktop list leaves alone.
- */
-mobile-starlight-toc a {
-	transition: color var(--docs-duration) var(--docs-ease-out);
-}
-
-mobile-starlight-toc a:hover {
-	color: var(--crowdin-title-color);
-}
-
-mobile-starlight-toc a[aria-current='true'] {
-	font-weight: var(--crowdin-font-weight-medium);
-}
-
-mobile-starlight-toc nav {
-	border-bottom-color: var(--crowdin-border-color);
-	background-color: var(--crowdin-body-bg);
-}
-
-mobile-starlight-toc .dropdown {
-	border-color: var(--crowdin-border-color);
-	border-radius: var(--crowdin-dropdown-border-radius);
-	background-color: var(--crowdin-level-3-bg);
-	box-shadow: var(--crowdin-shadow-dropdown);
 }
 
 /* ---- Page title and footer ------------------------------------------------------------------- */
@@ -568,17 +486,10 @@ mobile-starlight-toc .dropdown {
 	transition: background-color var(--docs-duration) var(--docs-ease-out);
 }
 
-:root[data-theme] .sl-menu-button {
-	background-color: transparent;
-	color: var(--crowdin-title-color);
-}
-
-.sl-menu-button:hover,
-:root[data-theme] .sl-menu-button:hover {
+.sl-menu-button:hover {
 	background-color: var(--crowdin-btn-hover-bg);
 }
 
-.sl-menu-button:has(~ :popover-open),
-:root[data-theme] .sl-menu-button:has(~ :popover-open) {
+.sl-menu-button:has(~ :popover-open) {
 	background-color: var(--crowdin-btn-active-bg);
 }

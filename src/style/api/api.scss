@@ -295,10 +295,7 @@ body {
 }
 
 // The logo (`info.x-logo` in the specs) sits where the docs header has it, so it stays put between the docs and this
-// reference: 24px in from the edge and centred in the header's 64px, with the search box and the menu's highlights
-// lined up under it. It is the docs header's logo file at the docs header's height: 24px, the file's own size and the
-// size the Crowdin website gives it.
-// Redoc's own rules for the logo load after these and are as specific as two classes, hence the longer selectors.
+// reference. Redoc's own logo rules load after these, hence the longer selectors.
 .redoc .menu-content [data-testid="logo"] {
   display: flex;
   align-items: center;
@@ -383,10 +380,11 @@ body > #project-type {
   display: none;
 }
 
-// The project type after the reference's title (redoc-init.js): a default Raven badge, Code Wash with Graphite text.
-// Redoc's title is a wrapping flex row with a gap, so the badge sits beside the title, or under it where the column is
-// too narrow.
-.api-project-type {
+// The project type after the reference's title, as redoc-init.js names it: a default Raven badge, Code Wash with
+// Graphite text. Redoc's title is a wrapping flex row with a gap, so the badge sits beside the title, or under it where
+// the column is too narrow.
+.redoc h1[data-component-name="Typography/H1"]::after {
+  content: var(--api-project-type);
   padding: var(--crowdin-badge-lg-padding-y) var(--crowdin-badge-lg-padding-x);
   border-radius: var(--crowdin-badge-border-radius);
   background-color: var(--crowdin-gray-008);
@@ -416,30 +414,19 @@ body > #project-type {
   display: none;
 }
 
-// Deep links before headings, parameters and properties look like the docs' heading links (theme/content.css): a bare
-// 16px link icon in Graphite Muted, Graphite on hover. Redoc draws its icon on a tile, like a button. Its <svg> keeps
-// Redoc's rules for when it shows, and draws the docs' icon instead, from a mask (docs-tokens.css).
-.redoc [data-deep-link-anchor] svg {
-  width: var(--crowdin-btn-sm-icon-size);
-  height: var(--crowdin-btn-sm-icon-size);
-  background-color: var(--crowdin-text-muted);
-  mask: var(--docs-icon-link) center / contain no-repeat;
-
-  > use {
-    display: none;
-  }
+// Deep links before headings, parameters and properties: Redoc's link icon on its tile, which covers the line down a
+// nested schema. The tile keeps Redoc's layer color (Raven's level 1) in every state: where Redoc turns it gray on hover
+// and blue for the current section, the icon turns from Graphite Muted to Graphite instead.
+.redoc [data-deep-link-anchor] {
+  --heading-anchor-color: var(--crowdin-text-muted);
+  --deep-link-anchor-color-current: var(--crowdin-title-color);
+  --deep-link-anchor-bg-color-hover: var(--layer-color);
+  --deep-link-anchor-bg-color-pressed: var(--layer-color);
+  --deep-link-anchor-bg-color-current: var(--layer-color);
 }
 
-.redoc [data-deep-link-anchor] a:is(:hover, [aria-current]) svg {
-  background-color: var(--crowdin-title-color);
-}
-
-// Forced colors drop backgrounds, and with them the masked icon.
-@media (forced-colors: active) {
-  .redoc [data-deep-link-anchor] svg {
-    forced-color-adjust: none;
-    background-color: LinkText;
-  }
+.redoc [data-deep-link-anchor] a:hover svg {
+  fill: var(--crowdin-title-color);
 }
 
 // HTTP methods: Raven badges with tinted semantic pairs, in the specs' introduction (`.http-method.get`) and in
@@ -513,47 +500,20 @@ $http-methods: (
   justify-content: center;
 }
 
-// Nested sidebar items hang off a hairline guide under their parent's chevron, as nested pages do in the docs sidebar,
-// and their hover and selected fills start to the right of it. Redoc draws that guide only while the list is hovered,
-// on top of the rows, so it cut through the fills. The labels give up as much padding as their fill moves right, so
-// their text stays where Redoc puts it. Each level of nesting moves the guide one indent further.
-$api-menu-nested-list: ".menu-item-type-group > a + *";
-
-@for $depth from 1 through 3 {
-  $lists: "";
-
-  @for $i from 1 through $depth {
-    $lists: "#{$lists} #{$api-menu-nested-list}";
-  }
-
-  .redoc#{$lists} {
-    --api-menu-guide-x: calc(
-      var(--menu-item-label-margin-left) + var(--menu-item-padding-horizontal) +
-        var(--menu-item-label-chevron-size) / 2 - var(--crowdin-border-width-default) +
-        var(--menu-item-nested-offset) * #{$depth - 1}
-    );
-  }
+// The operations listed under a tag: Redoc lines the method tag and the path up by their baselines, which leaves the
+// path above the middle of the taller tag.
+.redoc [data-testid="items-navigation-list"] [data-component-name="Button/Button"] > span {
+  align-items: center;
 }
 
-.redoc #{$api-menu-nested-list} {
-  &::before {
-    content: "";
-    display: block;
-    position: absolute;
-    top: 0;
-    bottom: var(--crowdin-spacing-1);
-    left: var(--api-menu-guide-x);
-    z-index: auto;
-    border: 0;
-    border-left: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
-  }
+// "Show N more" under that list: a link at the list's size, underlined like the reference's other links.
+.redoc button[data-testid="show-more-operations"] {
+  font-size: inherit;
+  line-height: inherit;
+  text-decoration: var(--link-decoration);
 
-  [data-testid="menu-item-label"] {
-    margin-left: calc(var(--api-menu-guide-x) + var(--crowdin-border-width-default) + var(--crowdin-spacing-1));
-    padding-left: calc(
-      var(--menu-item-label-chevron-offset) + var(--menu-item-nested-offset) + var(--menu-item-label-chevron-size) / 2 +
-        var(--menu-item-label-gap) - var(--crowdin-spacing-1)
-    );
+  &:hover {
+    text-decoration: var(--link-decoration-hover);
   }
 }
 

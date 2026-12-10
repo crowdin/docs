@@ -8,9 +8,10 @@
  *
  * The theme is split by area:
  *   global.css                  tokens, Starlight variable mapping, base typography
- *   theme/chrome.css            header, sidebar, table of contents, search, footer
+ *   theme/chrome.css            header, sidebar, search, footer
+ *   theme/table-of-contents.css table of contents, outside the layers (see its import)
  *   theme/content.css           article typography: headings, links, lists, tables, images, code
- *   theme/components.css        asides, badges, buttons, cards, tabs, steps, code frames
+ *   theme/components.css        asides, badges, buttons, cards, tabs, steps
  */
 @layer base, starlight, theme, components, utilities;
 
@@ -24,9 +25,12 @@
 /* Docs tokens the API reference shares: the thick border, the focus ring and the status text colors. */
 @import './docs-tokens.css';
 
-@import './theme/chrome.css';
-@import './theme/content.css';
-@import './theme/components.css';
+/* The theme's own rules beat Starlight's layers and give way to Tailwind utilities in MDX. */
+@import './theme/chrome.css' layer(components);
+@import './theme/content.css' layer(components);
+@import './theme/components.css' layer(components);
+/* Unlayered, like the table of contents styles of starlight-heading-badges that it overrides. */
+@import './theme/table-of-contents.css';
 
 @theme {
 	--font-sans: 'Inter Variable', var(--crowdin-font-family-base);
@@ -130,7 +134,6 @@
 	--sl-color-hairline-light: var(--crowdin-gray-008);
 	--sl-color-hairline: var(--crowdin-border-color);
 	--sl-color-hairline-shade: var(--crowdin-border-color);
-	--sl-color-backdrop-overlay: var(--color-alpha-gray-800-05);
 
 	/* Status hues used by Starlight components. -low is the tint, -high the readable text on it. */
 	--sl-color-blue-low: var(--crowdin-info-bg);
@@ -154,7 +157,14 @@
 	--sl-shadow-lg: var(--crowdin-shadow-dropdown);
 }
 
-:root[data-theme='dark'] {
+/* The search dialog's backdrop. Starlight sets its colors on `::backdrop` as well as `:root`, so this rule does too. */
+:root,
+::backdrop {
+	--sl-color-backdrop-overlay: var(--color-alpha-gray-800-05);
+}
+
+:root[data-theme='dark'],
+[data-theme='dark'] ::backdrop {
 	--sl-color-backdrop-overlay: color-mix(in srgb, var(--color-gray-1000) 70%, transparent);
 }
 
@@ -172,52 +182,55 @@
 
 /* ---- Base ------------------------------------------------------------------------------------ */
 
-html {
-	-webkit-font-smoothing: antialiased;
-	-moz-osx-font-smoothing: grayscale;
-	text-rendering: optimizeLegibility;
-}
+/* In the theme's layer, so the theme's more specific rules and Tailwind utilities in MDX win over these. */
+@layer components {
+	html {
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		text-rendering: optimizeLegibility;
+	}
 
-body {
-	font-feature-settings: 'cv11', 'ss01';
-}
+	body {
+		font-feature-settings: 'cv11', 'ss01';
+	}
 
-::selection {
-	background-color: var(--crowdin-accent);
-	color: var(--crowdin-title-color);
-}
+	::selection {
+		background-color: var(--crowdin-accent);
+		color: var(--crowdin-title-color);
+	}
 
-:focus-visible {
-	outline: var(--docs-focus-ring);
-	outline-offset: 2px;
-}
+	:focus-visible {
+		outline: var(--docs-focus-ring);
+		outline-offset: 2px;
+	}
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-	font-family: var(--docs-font-title);
-	font-weight: var(--crowdin-font-weight-semibold);
-	color: var(--crowdin-title-color);
-	text-wrap: balance;
-}
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-family: var(--docs-font-title);
+		font-weight: var(--crowdin-font-weight-semibold);
+		color: var(--crowdin-title-color);
+		text-wrap: balance;
+	}
 
-h1#_top {
-	font-size: var(--crowdin-typography-heading-3-font-size);
-	line-height: var(--crowdin-typography-heading-3-line-height);
-	letter-spacing: var(--crowdin-typography-heading-3-letter-spacing);
-}
+	h1#_top {
+		font-size: var(--crowdin-typography-heading-3-font-size);
+		line-height: var(--crowdin-typography-heading-3-line-height);
+		letter-spacing: var(--crowdin-typography-heading-3-letter-spacing);
+	}
 
-@media (prefers-reduced-motion: reduce) {
-	*,
-	*::before,
-	*::after {
-		transition-duration: 0.01ms !important;
-		animation-duration: 0.01ms !important;
-		animation-iteration-count: 1 !important;
-		scroll-behavior: auto !important;
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			transition-duration: 0.01ms !important;
+			animation-duration: 0.01ms !important;
+			animation-iteration-count: 1 !important;
+			scroll-behavior: auto !important;
+		}
 	}
 }
 
