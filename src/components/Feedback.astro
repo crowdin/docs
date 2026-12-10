@@ -2,33 +2,36 @@
 import { Icon } from 'astro-icon/components';
 ---
 
-<div class="flex flex-col border border-zinc-300 dark:border-zinc-700 p-3 rounded-xl w-80">
-    <div id="vote-buttons" class="flex gap-4 mx-auto">
-        <span>{Astro.locals.t('feedback.question')}</span>
-        <div class="flex gap-3">
-            <Icon id="like" name="mdi:thumb-up" size="20" class="!mt-1 cursor-pointer hover:text-accent-700" />
-            <Icon id="dislike" name="mdi:thumb-down" size="20" class="!mt-1 cursor-pointer hover:text-accent-700" />
+<section class="feedback" aria-labelledby="feedback-question">
+    <div id="vote-buttons" class="feedback__vote">
+        <span id="feedback-question" class="feedback__question">{Astro.locals.t('feedback.question')}</span>
+        <div class="feedback__buttons">
+            <button id="like" type="button" class="rvn-btn rvn-btn--sm rvn-btn--icon" aria-pressed="false" aria-label={Astro.locals.t('feedback.like')}>
+                <Icon name="mdi:thumb-up-outline" aria-hidden="true" />
+            </button>
+            <button id="dislike" type="button" class="rvn-btn rvn-btn--sm rvn-btn--icon" aria-pressed="false" aria-label={Astro.locals.t('feedback.dislike')}>
+                <Icon name="mdi:thumb-down-outline" aria-hidden="true" />
+            </button>
         </div>
     </div>
 
-    <div id="feedback-form" class="mt-2 hidden">
-        <div>
-            <textarea
-                id="feedback-comment"
-                class="w-full p-2 border border-gray-300 rounded-md resize-none text-base"
-                rows="3"
-                maxlength="250"
-                placeholder={Astro.locals.t('feedback.placeholder')}></textarea>
-            <span id="feedback-error" class="hidden text-sm text-red-500">{Astro.locals.t('feedback.required')}</span>
-        </div>
-        <button
-            id="submit-button"
-            class="bg-accent-600 hover:bg-accent-700 text-white py-1 px-4 !mt-1 rounded-md cursor-pointer transition">
+    <div id="feedback-form" class="feedback__form hidden">
+        <textarea
+            id="feedback-comment"
+            class="rvn-input"
+            rows="3"
+            maxlength="250"
+            aria-labelledby="feedback-question"
+            aria-describedby="feedback-error"
+            placeholder={Astro.locals.t('feedback.placeholder')}></textarea>
+        <span id="feedback-error" class="rvn-field-error hidden" role="alert">{Astro.locals.t('feedback.required')}</span>
+        <button id="submit-button" type="button" class="rvn-btn rvn-btn--primary rvn-btn--sm feedback__submit">
             {Astro.locals.t('feedback.submit')}
         </button>
     </div>
-    <span id="feedback-success" class="hidden text-accent-800 mx-auto">{Astro.locals.t('feedback.success')}</span>
-</div>
+
+    <p id="feedback-success" class="feedback__success hidden" role="status">{Astro.locals.t('feedback.success')}</p>
+</section>
 
 <script>
     type FeedbackType = 'like' | 'dislike';
@@ -74,23 +77,22 @@ import { Icon } from 'astro-icon/components';
 
     getCommentTextarea()?.addEventListener('input', function() {
         getErrorMessage().classList.add('hidden');
+        getCommentTextarea().removeAttribute('aria-invalid');
     });
 
     function toggleForm(type: FeedbackType): void {
         const feedbackForm = getFeedbackForm();
-        const activeClass = 'text-accent-700';
         const isSameType = type === feedbackForm.dataset.feedbackType;
 
-        getLikeButton().classList.toggle(activeClass, type === 'like' && !isSameType);
-        getDislikeButton().classList.toggle(activeClass, type === 'dislike' && !isSameType);
+        getLikeButton().setAttribute('aria-pressed', String(type === 'like' && !isSameType));
+        getDislikeButton().setAttribute('aria-pressed', String(type === 'dislike' && !isSameType));
 
         if (isSameType) {
             feedbackForm.classList.add('hidden');
             feedbackForm.dataset.feedbackType = '';
 
-            getLikeButton().classList.remove(activeClass);
-            getDislikeButton().classList.remove(activeClass);
             getCommentTextarea().value = '';
+            getCommentTextarea().removeAttribute('aria-invalid');
             getErrorMessage().classList.add('hidden');
             return;
         }
@@ -98,7 +100,8 @@ import { Icon } from 'astro-icon/components';
         feedbackForm.classList.remove('hidden');
         feedbackForm.dataset.feedbackType = type;
         getCommentTextarea().focus();
-        document.getElementById('submit-button')?.scrollIntoView({ behavior: 'smooth' });
+        const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        document.getElementById('submit-button')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
     }
 
     function closeForm(feedbackType: FeedbackType): void {
@@ -114,6 +117,7 @@ import { Icon } from 'astro-icon/components';
         // A comment is only mandatory for dislikes.
         if (feedbackType === 'dislike' && !comment) {
             getErrorMessage().classList.remove('hidden');
+            getCommentTextarea().setAttribute('aria-invalid', 'true');
             getCommentTextarea().focus();
             return;
         }
@@ -147,3 +151,97 @@ import { Icon } from 'astro-icon/components';
         closeForm(feedbackType);
     }
 </script>
+
+<style>
+    .feedback {
+        width: min(100%, 30rem);
+        padding: var(--crowdin-spacing-3) var(--crowdin-spacing-4);
+        border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+        border-radius: var(--crowdin-border-radius-md);
+        background-color: var(--crowdin-body-bg);
+    }
+
+    .feedback__vote {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--crowdin-spacing-3);
+    }
+
+    .feedback__question {
+        color: var(--crowdin-title-color);
+        font-size: var(--crowdin-typography-body-md-font-size);
+        font-weight: var(--crowdin-font-weight-medium);
+        line-height: var(--crowdin-typography-body-md-line-height);
+    }
+
+    .feedback__buttons {
+        display: flex;
+        gap: var(--crowdin-spacing-2);
+    }
+
+    .feedback__form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--crowdin-spacing-2);
+        margin-top: var(--crowdin-spacing-3);
+    }
+
+    /* The form's own `display` is unlayered, so it would beat Tailwind's `hidden`. */
+    .feedback__form.hidden {
+        display: none;
+    }
+
+    .rvn-input {
+        display: block;
+        width: 100%;
+        padding: var(--crowdin-spacing-2) var(--crowdin-spacing-3);
+        border: var(--crowdin-border-width-default) solid var(--crowdin-btn-border);
+        border-radius: var(--crowdin-input-border-radius);
+        background-color: var(--crowdin-body-bg);
+        color: var(--crowdin-title-color);
+        font-family: var(--docs-font-body);
+        font-size: var(--crowdin-typography-body-md-font-size);
+        line-height: var(--crowdin-typography-body-md-line-height);
+        resize: vertical;
+        transition: border-color var(--docs-duration) var(--docs-ease-out);
+    }
+
+    .rvn-input::placeholder {
+        color: var(--crowdin-text-muted);
+        opacity: 1;
+    }
+
+    .rvn-input:hover {
+        border-color: var(--crowdin-btn-hover-border);
+    }
+
+    .rvn-input:focus-visible {
+        outline: none;
+        border-color: var(--crowdin-primary);
+        box-shadow: 0 0 0 var(--crowdin-border-width-default) var(--crowdin-primary);
+    }
+
+    .rvn-input[aria-invalid='true'] {
+        border-color: var(--crowdin-danger-color);
+    }
+
+    .rvn-field-error {
+        color: var(--docs-danger-accent);
+        font-size: var(--crowdin-typography-body-sm-font-size);
+        line-height: var(--crowdin-typography-body-sm-line-height);
+    }
+
+    .feedback__submit {
+        align-self: flex-end;
+    }
+
+    .feedback__success {
+        margin: 0;
+        color: var(--crowdin-title-color);
+        font-size: var(--crowdin-typography-body-md-font-size);
+        font-weight: var(--crowdin-font-weight-medium);
+        text-align: center;
+    }
+</style>

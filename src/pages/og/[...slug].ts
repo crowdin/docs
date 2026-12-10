@@ -24,21 +24,23 @@ export const { getStaticPaths, GET } = await OGImageRoute({
             bgImage: {
                 path: './src/assets/og/background.jpg',
             },
+            // Same families as the site: Manrope for titles, Inter for body text (Raven).
             font: {
                 title: {
                     color: [255, 255, 255],
                     size: 70,
-                    families: ['Plus Jakarta Sans'],
+                    weight: 'SemiBold',
+                    families: ['Manrope'],
                 },
                 description: {
                     color: [227, 227, 227],
                     size: 35,
-                    families: ['Noto Sans'],
+                    families: ['Inter'],
                 },
             },
             fonts: [
-                './node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2',
-                './node_modules/@fontsource-variable/noto-sans/files/noto-sans-latin-standard-normal.woff2',
+                './node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2',
+                './node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
             ]
         }
     },

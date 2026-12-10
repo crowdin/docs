@@ -45,11 +45,8 @@ const config = defineConfig({
       title: 'Crowdin Docs',
       defaultLocale: 'root',
       locales: starlightLocales,
-      logo: {
-        replacesTitle: true,
-        light: './src/assets/logo/dark.svg',
-        dark: './src/assets/logo/light.svg',
-      },
+      // The heading text links to its section (rehype-autolink-headings below), so Starlight's link after it is off.
+      markdown: { headingLinks: false },
       head: [
         // Custom consent mode https://www.cookieyes.com/documentation/implementing-google-consent-mode-using-cookieyes/
         {
@@ -110,17 +107,22 @@ const config = defineConfig({
         Footer: './src/components/Footer.astro',
         Hero: './src/components/Hero.astro',
         Search: './src/components/Search.astro',
-        SocialIcons: './src/components/SocialIcons.astro',
+        SocialIcons: './src/components/HeaderSocialIcons.astro',
         EditLink: './src/components/EditLink.astro',
         FallbackContentNotice: './src/components/FallbackContentNotice.astro',
         SiteTitle: './src/components/SiteTitle.astro',
         Sidebar: './src/components/Sidebar.astro',
+        // The theme and language selects, and on small screens the social links, are in the page footer only
+        // (Footer.astro renders Starlight's own selects), so the header and the mobile menu render none of them.
+        ThemeSelect: './src/components/Empty.astro',
+        LanguageSelect: './src/components/Empty.astro',
+        MobileMenuFooter: './src/components/Empty.astro',
       },
       customCss: [
+        '@fontsource-variable/inter',
+        '@fontsource-variable/manrope',
         './src/style/global.css',
         './src/style/using-logo.scss',
-        './src/style/northern-lights.scss',
-        '@fontsource-variable/plus-jakarta-sans',
       ],
       pagination: false,
       editLink: {

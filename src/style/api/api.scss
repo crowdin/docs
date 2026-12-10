@@ -1,70 +1,400 @@
-@use 'variables' as *;
+@use '../raven/tokens';
+// The docs tokens the Starlight theme uses too: the thick border, the focus ring and the status text colors.
+@use '../docs-tokens';
 
-// Redoc 3 is themed with CSS variables: https://redocly.com/docs/platform/branding/css-variables
-// Redoc resolves derived variables such as `--color-primary-bg: var(--color-brand-1)` on :root,
-// so the dark values go on :root as well, keyed on `data-theme`.
+// The API reference pages are static HTML rendered by Redoc 3, outside the Starlight theme. They load the Raven
+// tokens above and map Redoc's CSS variables onto them: https://redocly.com/docs/platform/branding/css-variables
+//
+// Redoc declares its light variables on `:where(:root)` and its dark ones on `:where(:root:has(.redoc.dark))`, both
+// with zero specificity, so the `:root` rules below win in either theme. The semantic Raven tokens switch with
+// `data-theme` on <html> (set by redoc-theme.js), so a variable mapped to one of them needs no dark counterpart.
+// Only the variables mapped to the raw gray scale (`--color-gray-*`) are repeated for the dark theme.
+
+// Raw scales, and the values that differ between themes
 
 :root {
-  --font-family-base: 'Noto Sans', sans-serif;
-  --heading-font-family: 'Plus Jakarta Sans', sans-serif;
-  --heading-font-weight: 500;
+  // Redoc's neutral scale, 1 lightest to 11 darkest, matched to Raven's grays by lightness.
+  --color-warm-grey-1: var(--color-gray-50);
+  --color-warm-grey-2: var(--color-gray-150);
+  --color-warm-grey-3: var(--color-gray-200);
+  --color-warm-grey-4: var(--color-gray-300);
+  --color-warm-grey-5: var(--color-gray-400);
+  --color-warm-grey-6: var(--color-gray-500);
+  --color-warm-grey-7: var(--color-gray-600);
+  --color-warm-grey-8: var(--color-gray-700);
+  --color-warm-grey-9: var(--color-gray-750);
+  --color-warm-grey-10: var(--color-gray-800);
+  --color-warm-grey-11: var(--color-gray-850);
 
-  // Material Green: 1 is the lightest background, 6 the base, 8 the hover and active text.
-  --color-brand-1: #e8f5e9;
-  --color-brand-2: #c8e6c9;
-  --color-brand-3: #a5d6a7;
-  --color-brand-4: #81c784;
-  --color-brand-5: #66bb6a;
-  --color-brand-6: #{$crowdin-primary-green-600};
-  --color-brand-7: #{$crowdin-primary-green-700};
-  --color-brand-8: #2e7d32;
-  --color-brand-9: #1b5e20;
-  --color-brand-10: #174f1b;
-
-  --link-color-primary: var(--color-brand-6);
-  --link-color-primary-hover: var(--color-brand-5);
-  --link-color-visited: var(--color-brand-6);
-  --search-highlight-text-color: var(--color-brand-7);
-}
-
-:root[data-theme="light"] {
-  --sidebar-bg-color: #f5f7f8;
+  // The ramp behind Redoc's `--color-primary-*` roles (1 is the tint for selected backgrounds, 8 the text), 1 lightest
+  // to 10 darkest. Raven's primary is monochrome, so the ramp is gray. Redoc 3 has no ramp of its own unless a
+  // palette is configured.
+  --color-brand-1: var(--color-gray-100);
+  --color-brand-2: var(--color-gray-150);
+  --color-brand-3: var(--color-gray-200);
+  --color-brand-4: var(--color-gray-300);
+  --color-brand-5: var(--color-gray-500);
+  --color-brand-6: var(--color-gray-700);
+  --color-brand-7: var(--color-gray-750);
+  --color-brand-8: var(--color-gray-800);
+  --color-brand-9: var(--color-gray-900);
+  --color-brand-10: var(--color-gray-1000);
 }
 
 :root[data-theme="dark"] {
-  --color-brand-1: #233f26;
-  --color-brand-2: #2a5230;
-  --color-brand-3: #316539;
-  --color-brand-4: #{$crowdin-primary-green-700};
-  --color-brand-5: #{$crowdin-primary-green-600};
-  --color-brand-6: #{$crowdin-primary-green-on-dark};
-  --color-brand-7: #66bb6a;
-  --color-brand-8: #81c784;
-  --color-brand-9: #a5d6a7;
-  --color-brand-10: #c8e6c9;
-  --color-brand-subtle-1: #233f2666;
-  --color-brand-subtle-2: #2a523066;
-  --color-brand-subtle-3: #31653966;
-  --color-brand-subtle-4: #388e3c66;
+  --color-warm-grey-1: var(--color-gray-900);
+  --color-warm-grey-2: var(--color-gray-850);
+  --color-warm-grey-3: var(--color-gray-800);
+  --color-warm-grey-4: var(--color-gray-700);
+  --color-warm-grey-5: var(--color-gray-600);
+  --color-warm-grey-6: var(--color-gray-500);
+  --color-warm-grey-7: var(--color-gray-400);
+  --color-warm-grey-8: var(--color-gray-300);
+  --color-warm-grey-9: var(--color-gray-200);
+  --color-warm-grey-10: var(--color-gray-150);
+  --color-warm-grey-11: var(--color-gray-50);
 
-  --link-color-primary: var(--color-brand-7);
-  --link-color-primary-hover: var(--color-brand-8);
-  --link-color-visited: var(--color-brand-7);
+  --color-brand-1: var(--color-gray-800);
+  --color-brand-2: var(--color-gray-750);
+  --color-brand-3: var(--color-gray-700);
+  --color-brand-4: var(--color-gray-600);
+  --color-brand-5: var(--color-gray-400);
+  --color-brand-6: var(--color-gray-200);
+  --color-brand-7: var(--color-gray-150);
+  --color-brand-8: var(--color-gray-100);
+  --color-brand-9: var(--color-gray-50);
+  --color-brand-10: var(--color-gray-0);
+
+  // Redoc swaps these two in its dark theme (`--text-color-inverse`, `--icon-color-inverse` and a few more read them).
+  // Raven declares both on `:root`, which outranks Redoc's dark block and would undo the swap.
+  --color-white: var(--color-gray-1000);
+  --color-black: var(--color-gray-0);
+}
+
+// Redoc → Raven
+
+// Redoc's status families and the Raven family each one maps to. Text on a family's tint is its `--docs-*-accent`
+// (docs-tokens.css), as in the docs' callouts.
+$statuses: (
+  success: success,
+  error: danger,
+  warning: warning,
+  info: info,
+);
+
+:root {
+  // Typography
+  --font-family-base: var(--crowdin-font-family-base);
+  --font-family-monospaced: var(--crowdin-font-family-monospace);
+  --heading-font-family: var(--crowdin-font-family-title);
+  --heading-font-weight: var(--crowdin-font-weight-semibold);
+  --heading-text-color: var(--crowdin-title-color);
+
+  // Surfaces
+  --bg-color: var(--crowdin-body-bg);
+  --bg-color-hover: var(--crowdin-item-hover-bg);
+  --bg-color-active: var(--crowdin-btn-active-bg);
+  --bg-color-tonal: var(--crowdin-gray-005);
+  --bg-color-tonal-hover: var(--crowdin-gray-008);
+  --bg-color-tonal-active: var(--crowdin-gray-012);
+  --bg-color-raised: var(--crowdin-level-3-bg);
+  --bg-color-modal-overlay: var(--color-alpha-gray-800-05);
+  --bg-raised-shadow: var(--crowdin-shadow-primary);
+  --bg-raised-gradient: none;
+  --color-hover-base: var(--crowdin-item-hover-bg);
+  --layer-color: var(--crowdin-level-1-bg);
+  --layer-color-hover: var(--crowdin-item-hover-bg);
+  --layer-color-active: var(--crowdin-btn-active-bg);
+  --layer-color-raised: var(--crowdin-level-3-bg);
+  --layer-color-accent: var(--crowdin-primary);
+  --layer-accent-hover: var(--crowdin-btn-primary-color-hover);
+
+  // Text and icons
+  --text-color-primary: var(--crowdin-title-color);
+  --text-color-secondary: var(--crowdin-body-color);
+  --text-color-description: var(--crowdin-text-muted);
+  --text-color-helper: var(--crowdin-text-muted);
+  --text-color-disabled: var(--crowdin-text-disabled);
+  --text-color-on-color: var(--crowdin-primary-foreground);
+  --text-color-inverse: var(--crowdin-primary-foreground);
+  --icon-color-primary: var(--crowdin-title-color);
+  --icon-color-secondary: var(--crowdin-text-muted);
+  --icon-color-additional: var(--crowdin-text-muted);
+  --icon-color-helper: var(--crowdin-text-muted);
+  --icon-color-interactive: var(--crowdin-primary);
+  --icon-color-inverse: var(--crowdin-primary-foreground);
+  --icon-color-disabled: var(--crowdin-text-disabled);
+
+  // Borders and radii
+  --border-color-primary: var(--crowdin-border-color);
+  --border-color-secondary: var(--crowdin-border-color);
+  --border-color-inverse: var(--crowdin-primary);
+  --border-radius: var(--crowdin-border-radius-sm);
+  --border-radius-md: var(--crowdin-border-radius-default);
+  --border-radius-lg: var(--crowdin-border-radius-default);
+  --border-radius-xl: var(--crowdin-border-radius-md);
+  --border-radius-xxl: var(--crowdin-border-radius-lg);
+  --border-radius-xxxl: var(--crowdin-border-radius-lg);
+  --border-radius-full: var(--crowdin-border-radius-pill);
+
+  // Primary. The other `--color-primary-*` roles come from the brand ramp above; these three match Raven's primary
+  // button. The subtle tints are what Redoc's dark theme uses for checkbox borders and highlighted code lines.
+  --color-primary-base: var(--crowdin-primary);
+  --color-primary-hover: var(--crowdin-btn-primary-color-hover);
+  --color-primary-text-on-color: var(--crowdin-primary-foreground);
+  --color-brand-subtle-1: var(--crowdin-gray-005);
+  --color-brand-subtle-2: var(--crowdin-gray-008);
+  --color-brand-subtle-3: var(--crowdin-gray-012);
+  --color-brand-subtle-4: var(--crowdin-gray-015);
+
+  // Status colors: response panels, status code dots, admonitions. Redoc asks for a hover fill and two border
+  // strengths per status, which Raven has no tokens for: they mix the status color into its tint (10%) or over
+  // transparent (30% at rest, 50% on hover).
+  @each $redoc, $family in $statuses {
+    $text: var(--docs-#{$family}-accent);
+
+    --color-#{$redoc}-bg: var(--crowdin-#{$family}-bg);
+    --color-#{$redoc}-bg-hover: color-mix(in srgb, var(--crowdin-#{$family}-color) 10%, var(--crowdin-#{$family}-bg));
+    --color-#{$redoc}-border: color-mix(in srgb, var(--crowdin-#{$family}-color) 30%, transparent);
+    --color-#{$redoc}-border-hover: color-mix(in srgb, var(--crowdin-#{$family}-color) 50%, transparent);
+    --color-#{$redoc}-hover: var(--crowdin-#{$family}-color);
+    --color-#{$redoc}-base: var(--crowdin-#{$family}-color);
+    --color-#{$redoc}-active: #{$text};
+    --color-#{$redoc}-text-hover: #{$text};
+    --color-#{$redoc}-text: #{$text};
+    --color-#{$redoc}-text-active: #{$text};
+  }
+
+  --tag-status-dot-color-default: var(--crowdin-text-muted);
+
+  // Links: Raven's primary, always underlined so they don't rely on color alone
+  --link-color-primary: var(--crowdin-primary);
+  --link-color-primary-hover: var(--crowdin-primary);
+  --link-color-primary-pressed: var(--crowdin-primary);
+  --link-color-visited: var(--crowdin-primary);
+  --link-color-inverse: var(--crowdin-primary-foreground);
+  --link-decoration: underline var(--crowdin-border-width-default) currentColor;
+  --link-decoration-hover: underline calc(2 * var(--crowdin-border-width-default)) currentColor;
+  --link-decoration-visited: var(--link-decoration);
+
+  // Sidebar and menu
+  --sidebar-bg-color: var(--crowdin-level-1-bg);
+  --sidebar-border-color: var(--crowdin-border-color);
+  --sidebar-text-color: var(--crowdin-body-color);
+  --tree-content-color-default: var(--crowdin-body-color);
+  --tree-content-color-hover: var(--crowdin-title-color);
+  --tree-bg-color-hover: var(--crowdin-item-hover-bg);
+  // Deprecated operations. They stay links, so their labels keep AA contrast with room to spare: `--crowdin-text-muted`
+  // is only 4.6:1 on the selected item in the light theme, the next step up 5.7:1 or more in both.
+  --menu-content-color-disabled: var(--crowdin-gray-074);
+  // Hover and the selected operation take the app's ghost button pair (5% and 10% of the ink), as the docs sidebar does.
+  --menu-item-color-hover: var(--crowdin-title-color);
+  --menu-item-bg-color-hover: var(--crowdin-btn-hover-bg);
+  --menu-item-color-active: var(--crowdin-title-color);
+  --menu-item-bg-color-active: var(--crowdin-btn-active-bg);
+  --menu-item-color-active-hover: var(--crowdin-title-color);
+  --menu-item-bg-color-active-hover: var(--crowdin-btn-active-bg);
+  --menu-item-border-color-hover: var(--crowdin-border-color);
+  --menu-item-label-border-radius: var(--crowdin-border-radius-default);
+
+  // Inputs, dropdowns, tooltips and search. Focus outlines follow the primary color, like the rest of the docs.
+  --button-border-color-focused: var(--crowdin-primary);
+  --tag-border-color-focused: var(--crowdin-primary);
+  --input-bg-color: var(--crowdin-body-bg);
+  --input-border-color-focused: var(--crowdin-primary);
+  --input-content-placeholder-color: var(--crowdin-text-muted);
+  --dropdown-menu-box-shadow: var(--crowdin-shadow-dropdown);
+  --search-highlight-text-color: var(--crowdin-title-color);
+  --search-highlight-bg-color: var(--crowdin-accent);
+  --search-item-border-color-focused: var(--crowdin-primary);
+  --search-recent-item-border-color-focused: var(--crowdin-primary);
+  --search-suggested-item-border-color-focused: var(--crowdin-primary);
+
+  // Buttons
+  --button-bg-color-primary: var(--crowdin-btn-primary-bg);
+  --button-bg-color-primary-hover: var(--crowdin-btn-primary-color-hover);
+  --button-content-color-link: var(--crowdin-primary);
+  --button-content-color-link-hover: var(--crowdin-primary);
+  --button-content-color-link-pressed: var(--crowdin-primary);
+  --button-content-color-danger: var(--crowdin-danger-link);
+  --button-content-color-danger-hover: var(--crowdin-danger-link);
+  --button-content-color-danger-pressed: var(--crowdin-danger-link);
+  --button-border-color-danger: var(--crowdin-danger);
+  --button-border-color-danger-hover: var(--crowdin-danger-link);
+  --button-border-color-danger-pressed: var(--crowdin-danger-link);
+  --button-bg-color-primary-danger: var(--crowdin-danger);
+  --button-bg-color-primary-danger-hover: var(--crowdin-danger-link);
+  --button-bg-color-primary-danger-pressed: var(--crowdin-danger-link);
+  --button-bg-color-secondary-danger: var(--crowdin-danger-bg);
+  --button-bg-color-secondary-danger-hover: var(--crowdin-danger-bg);
+  --button-bg-color-secondary-danger-pressed: var(--crowdin-danger-bg);
+
+  // Code: the frame matches the code blocks in the rest of the docs. JSON samples are two-tone: keys in the title
+  // color, values in Raven's info color.
+  --code-block-bg-color: var(--crowdin-level-1-bg);
+  --code-block-text-color: var(--crowdin-title-color);
+  --inline-code-text-color: var(--crowdin-title-color);
+  --inline-code-bg-color: var(--crowdin-gray-008);
+  --inline-code-border-color: var(--crowdin-border-color);
+  --code-block-tokens-default-color: var(--crowdin-body-color);
+  --code-block-tokens-comment-color: var(--crowdin-text-muted);
+  --code-block-tokens-operator-color: var(--crowdin-text-muted);
+  --code-block-tokens-property-string-color: var(--crowdin-title-color);
+  --code-block-tokens-function-color: var(--crowdin-title-color);
+  --code-block-tokens-class-name-color: var(--crowdin-title-color);
+  --code-block-tokens-string-color: var(--crowdin-info-color);
+  --code-block-tokens-number-color: var(--crowdin-info-color);
+  --code-block-tokens-boolean-color: var(--crowdin-info-color);
+  --code-block-tokens-constant-color: var(--crowdin-info-color);
+  --code-block-tokens-keyword-color: var(--crowdin-info-color);
+  --code-block-tokens-regex-color: var(--crowdin-info-color);
+  --code-block-tokens-regex-char-escape-color: var(--crowdin-info-link);
+  --code-block-tokens-link-color: var(--crowdin-primary);
+  --code-block-tokens-deleted-color: var(--crowdin-danger-link);
+  --code-block-tokens-invalid-color: var(--crowdin-danger-link);
+  --code-block-tokens-markup-bg-color: var(--crowdin-success-bg);
+  --code-block-tokens-markup-foreground-color: var(--crowdin-success-link);
+  --code-block-tokens-markup-changed-color: var(--crowdin-warning-bg);
+  --code-block-tokens-markup-deleted-color: var(--crowdin-danger-bg);
+  --code-block-tokens-markup-quote-color: var(--crowdin-text-muted);
+  --code-block-tokens-markup-ignored-color: var(--crowdin-gray-005);
+  --code-block-tokens-meta-diff-range-color: var(--crowdin-info-color);
+
+  // Schemas
+  --schemas-property-name-text-color: var(--crowdin-title-color);
+  --schema-nested-level-1-color: var(--crowdin-primary);
+  --schema-required-color: var(--crowdin-danger-link);
+  --schema-recursive-text-color: var(--crowdin-body-color);
+  --schema-recursive-bg-color: var(--crowdin-gray-008);
+  --schema-recursive-border-color: var(--crowdin-border-color);
+  --badge-text-color: var(--crowdin-info-link);
+  --badge-bg-color: var(--crowdin-info-bg);
+  --badge-webhook-text-color: var(--crowdin-info-link);
+  --badge-webhook-bg-color: var(--crowdin-info-bg);
+  --badge-deprecated-text-color: var(--docs-warning-accent);
+  --badge-deprecated-bg-color: var(--crowdin-warning-bg);
+
+  // HTTP method badges share one width per size, which fits the widest (DELETE), so the names next to them line up:
+  // Raven's default badge in the introduction's method list, its small badge in the sidebar (see the method colors
+  // below). The sidebar's and the search results' method tags take Raven's small badge, so they don't outweigh the
+  // operation names beside them; Redoc sizes them from these variables (and `.tag-http` below).
+  --api-method-badge-width: calc(var(--crowdin-spacing-16) + var(--crowdin-spacing-1));
+  --http-tag-font-family: var(--crowdin-badge-font-family);
+  --http-tag-font-size: var(--crowdin-badge-sm-font-size);
+  --http-tag-font-weight: var(--crowdin-badge-font-weight);
+  --http-tag-line-height: var(--crowdin-badge-sm-line-height);
+  --http-tag-width: calc(var(--crowdin-spacing-12) + var(--crowdin-spacing-3));
+  --http-tag-height: auto;
 }
 
 body {
   margin: 0;
-  font-family: 'Noto Sans', sans-serif;
+  font-family: var(--crowdin-font-family-base);
+  color: var(--crowdin-body-color);
+  background-color: var(--crowdin-body-bg);
 }
 
-// Redoc's dark background, so the page doesn't flash white before the reference renders.
-:root[data-theme="dark"] body {
-  color: rgba(255,255,255,.87);
-  background-color: #22242b;
+// The logo (`info.x-logo` in the specs) sits where the docs header has it, so it stays put between the docs and this
+// reference. Redoc's own logo rules load after these, hence the longer selectors.
+.redoc .menu-content [data-testid="logo"] {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--crowdin-header-height);
+  padding: 0 var(--crowdin-spacing-6);
 }
 
-[data-testid="logo"] img {
-  width: 180px;
+.redoc .menu-content [data-testid="logo"] img {
+  width: auto;
+  height: var(--crowdin-spacing-6);
+  padding: 0;
+}
+
+.menu-content > :has(> [data-testid="search-trigger"]) {
+  margin: 0 var(--crowdin-spacing-4) var(--crowdin-spacing-4) var(--crowdin-spacing-6);
+}
+
+// The project type tells the two references of one API apart, file-based and string-based projects, whose pages are
+// otherwise alike, and switches between them. It is one outlined control with the current type on Active Wash, the
+// way the docs header marks the current portal. redoc-init.js moves it under the logo; it stays at the top of <body>
+// when the reference fails to load or JavaScript is off.
+.js body > #project-type {
+  display: none;
+}
+
+#project-type {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  // The two links sit a thick border's width in from the control's edge and apart.
+  gap: var(--docs-border-width-thick);
+  box-sizing: border-box;
+  height: var(--crowdin-btn-sm-height);
+  padding: var(--docs-border-width-thick);
+  border: var(--crowdin-border-width-default) solid var(--crowdin-btn-border);
+  border-radius: var(--crowdin-border-radius-default);
+
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--crowdin-border-radius-sm);
+    color: var(--crowdin-text-muted);
+    font-size: var(--crowdin-font-size-14);
+    font-weight: var(--crowdin-font-weight-medium);
+    line-height: var(--crowdin-line-height-20);
+    text-decoration: none;
+    // The docs' own motion aliases are not on these pages; Raven's button transition is.
+    transition: var(--crowdin-transition-btn);
+
+    &:hover {
+      color: var(--crowdin-title-color);
+      background-color: var(--menu-item-bg-color-hover);
+    }
+
+    &[aria-current="page"] {
+      color: var(--crowdin-title-color);
+      background-color: var(--menu-item-bg-color-active);
+      font-weight: var(--crowdin-font-weight-semibold);
+    }
+
+    // Inset, as on the search results, so the ring stays inside the control.
+    &:focus-visible {
+      outline: var(--docs-focus-ring);
+      outline-offset: calc(-1 * var(--docs-focus-ring-width));
+    }
+  }
+}
+
+.menu-content > #project-type {
+  margin: 0 var(--crowdin-spacing-4) var(--crowdin-spacing-3) var(--crowdin-spacing-6);
+}
+
+// Without the reference, it keeps its sidebar width (Redoc's `--sidebar-width`) above the fallback text.
+body > #project-type {
+  width: calc(var(--sidebar-width) - var(--crowdin-spacing-6) - var(--crowdin-spacing-4));
+  margin: var(--crowdin-spacing-2);
+}
+
+// The collapsed sidebar has no logo or search box either. The title still names the project type (below).
+.menu-content:has(button[aria-label="Show sidebar"]) > #project-type {
+  display: none;
+}
+
+// The project type after the reference's title, as redoc-init.js names it: a default Raven badge, Code Wash with
+// Graphite text. Redoc's title is a wrapping flex row with a gap, so the badge sits beside the title, or under it where
+// the column is too narrow.
+.redoc h1[data-component-name="Typography/H1"]::after {
+  content: var(--api-project-type);
+  padding: var(--crowdin-badge-lg-padding-y) var(--crowdin-badge-lg-padding-x);
+  border-radius: var(--crowdin-badge-border-radius);
+  background-color: var(--crowdin-gray-008);
+  color: var(--crowdin-title-color);
+  font-family: var(--crowdin-font-family-base);
+  font-size: var(--crowdin-badge-lg-font-size);
+  font-weight: var(--crowdin-badge-font-weight);
+  line-height: var(--crowdin-badge-line-height);
+  letter-spacing: var(--crowdin-badge-letter-spacing);
+  white-space: nowrap;
 }
 
 // The logo comes from `info.x-logo` in the specs.
@@ -84,54 +414,130 @@ body {
   display: none;
 }
 
-// Classes used by the HTML in the specs' introduction.
-.well {
-  background-color: var(--bg-color-tonal);
-  border-radius: .75rem;
-  padding: 1rem;
-  margin-bottom: 1rem;
+// Deep links before headings, parameters and properties: Redoc's link icon on its tile, which covers the line down a
+// nested schema. The tile keeps Redoc's layer color (Raven's level 1) in every state: where Redoc turns it gray on hover
+// and blue for the current section, the icon turns from Graphite Muted to Graphite instead.
+.redoc [data-deep-link-anchor] {
+  --heading-anchor-color: var(--crowdin-text-muted);
+  --deep-link-anchor-color-current: var(--crowdin-title-color);
+  --deep-link-anchor-bg-color-hover: var(--layer-color);
+  --deep-link-anchor-bg-color-pressed: var(--layer-color);
+  --deep-link-anchor-bg-color-current: var(--layer-color);
 }
 
-.api-section-block-highlighted {
-  color: #5cb85c;
+.redoc [data-deep-link-anchor] a:hover svg {
+  fill: var(--crowdin-title-color);
+}
+
+// HTTP methods: Raven badges with tinted semantic pairs, in the specs' introduction (`.http-method.get`) and in
+// Redoc's method tags (`.tag-get`: sidebar, panel headers, endpoint buttons). Redoc colors its tags through
+// `--tag-color` and `--tag-bg-color`, which it redeclares per method for each theme and which the sidebar and panel
+// headers then replace with a transparent background, so the colors are set on the properties instead.
+// Each method takes a Raven status family: its tint, and its `--docs-*-accent` text color.
+$http-methods: (
+  get: success,
+  post: info,
+  put: warning,
+  patch: warning,
+  delete: danger,
+);
+
+%http-method-badge {
+  padding: var(--crowdin-badge-padding-y) var(--crowdin-badge-padding-x);
+  border: var(--crowdin-border-width-default) solid transparent;
+  border-radius: var(--crowdin-badge-border-radius);
+  font-family: var(--crowdin-badge-font-family);
+  font-size: var(--crowdin-badge-font-size);
+  font-weight: var(--crowdin-badge-font-weight);
+  line-height: var(--crowdin-badge-line-height);
+  letter-spacing: var(--crowdin-badge-letter-spacing);
+  text-transform: uppercase;
 }
 
 .http-method {
+  @extend %http-method-badge;
   display: inline-block;
-  min-width: 60px;
-  color: white;
-  text-transform: uppercase;
+  min-width: var(--api-method-badge-width);
+  box-sizing: border-box;
+  margin-right: var(--crowdin-spacing-1_5);
   text-align: center;
-  font-weight: bold;
   vertical-align: middle;
-  margin-right: 6px;
-  border-radius: 16px;
-  padding: 2px 4px;
-  font-size: 12px;
 }
 
+.redoc :is(.tag-get, .tag-post, .tag-put, .tag-patch, .tag-delete) {
+  @extend %http-method-badge;
+}
+
+// The small method tags of the sidebar and the search results (`--http-tag-*` above). The rule above outranks Redoc's
+// own sizing, and Redoc pads the label inside by 1px more, which the small badge leaves out.
+.redoc .tag-http {
+  padding: var(--crowdin-badge-sm-padding-y) var(--crowdin-badge-sm-padding-x);
+  font-size: var(--http-tag-font-size);
+  line-height: var(--http-tag-line-height);
+}
+
+.redoc .tag-http > span {
+  padding: 0;
+}
+
+@each $method, $family in $http-methods {
+  .http-method.#{$method},
+  .redoc .tag-#{$method} {
+    color: var(--docs-#{$family}-accent);
+    background-color: var(--crowdin-#{$family}-bg);
+  }
+}
+
+// Deprecated operations get an outlined neutral tag instead of the method color.
+.redoc .tag-http.tag-http-deprecated {
+  border-color: var(--crowdin-border-color);
+  color: var(--crowdin-gray-074);
+  background-color: transparent;
+}
+
+// Redoc aligns the label to the end of the sidebar tag, which shows once the tag has a background.
+.redoc .tag-http {
+  justify-content: center;
+}
+
+// The operations listed under a tag: Redoc lines the method tag and the path up by their baselines, which leaves the
+// path above the middle of the taller tag.
+.redoc [data-testid="items-navigation-list"] [data-component-name="Button/Button"] > span {
+  align-items: center;
+}
+
+// "Show N more" under that list: a link at the list's size, underlined like the reference's other links.
+.redoc button[data-testid="show-more-operations"] {
+  font-size: inherit;
+  line-height: inherit;
+  text-decoration: var(--link-decoration);
+
+  &:hover {
+    text-decoration: var(--link-decoration-hover);
+  }
+}
+
+// The badges that start the lines of the method list in the introduction. Even margins keep them centered on the text.
 .method-list {
-  margin-bottom: 8px;
+  margin-block: var(--crowdin-spacing-1);
 }
 
-.get {
-  background-color: rgb(107, 189, 91);
+// Other classes used by the HTML in the specs' introduction.
+.well {
+  margin-bottom: var(--crowdin-spacing-4);
+  padding: var(--crowdin-spacing-4);
+  border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+  border-radius: var(--crowdin-border-radius-md);
+  background-color: var(--crowdin-level-1-bg);
 }
 
-.post {
-  background-color: rgb(36, 143, 178);
-}
-
-.put {
-  background-color: rgb(155, 112, 139);
-}
-
-.patch {
-  background-color: rgb(224, 157, 67);
-}
-
-.delete {
-  background-color: rgb(226, 122, 122);
+// The part of an example URL that names the resource (`projects/1`), set off as inline code: color is kept for status.
+.api-section-block-highlighted {
+  padding: 0 var(--crowdin-spacing-1);
+  border-radius: var(--crowdin-border-radius-sm);
+  background-color: var(--crowdin-gray-008);
+  color: var(--crowdin-title-color);
+  font-weight: var(--crowdin-font-weight-semibold);
 }
 
 .js .redoc-fallback {
@@ -141,13 +547,20 @@ body {
 .redoc-fallback {
   max-width: 800px;
   margin: 0 auto;
-  padding: 40px 20px;
+  padding: var(--crowdin-spacing-10) var(--crowdin-spacing-5);
+
+  h1 {
+    color: var(--crowdin-title-color);
+    font-family: var(--crowdin-font-family-title);
+    font-weight: var(--crowdin-font-weight-semibold);
+  }
 }
 
 .redoc-load-error {
-  padding: 12px 16px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
+  padding: var(--crowdin-spacing-3) var(--crowdin-spacing-4);
+  border-radius: var(--crowdin-border-radius-default);
+  color: var(--crowdin-danger-link);
+  background-color: var(--crowdin-danger-bg);
 }
 
 // redoc-init.js moves the link into the sidebar footer. It stays in <body> when the reference fails to load
@@ -159,32 +572,33 @@ body {
 #back-to-portal {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: var(--border-radius-md);
-  color: var(--sidebar-text-color);
+  gap: var(--crowdin-spacing-1_5);
+  padding: var(--crowdin-spacing-1_5) var(--crowdin-spacing-2);
+  border-radius: var(--menu-item-label-border-radius);
+  color: var(--crowdin-body-color);
   font-size: var(--menu-item-font-size);
-  font-weight: var(--font-weight-medium);
-  line-height: 20px;
+  font-weight: var(--crowdin-font-weight-medium);
+  line-height: var(--crowdin-line-height-20);
   text-decoration: none;
 
+  // The same hover as the operations above it.
   &:hover {
-    color: var(--color-primary-text);
+    color: var(--crowdin-title-color);
     background-color: var(--menu-item-bg-color-hover);
   }
 
   svg {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: var(--crowdin-btn-icon-size-sm);
+    height: var(--crowdin-btn-icon-size-sm);
   }
 }
 
 // A full-width row above Redoc's own footer buttons.
 .menu-content > :has(> #back-to-portal) {
   flex-wrap: wrap;
-  row-gap: 4px;
-  border-top: 1px solid var(--sidebar-border-color);
+  row-gap: var(--crowdin-spacing-1);
+  border-top: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
 }
 
 .menu-content #back-to-portal {
@@ -201,7 +615,7 @@ body {
   #back-to-portal {
     flex: none;
     justify-content: center;
-    padding: 6px;
+    padding: var(--crowdin-spacing-1_5);
 
     span {
       position: absolute;

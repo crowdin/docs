@@ -1,20 +1,28 @@
 ---
 /**
- * Override SiteTitle to render the header navigation next to the logo, reproducing the
- * previous @lorenzo_lewis/starlight-utils navLinks layout:
+ * Override SiteTitle to render the logo and, next to it, the header navigation.
+ *
+ * The logo is Crowdin's product logo, the file the API reference uses, with "Docs" set beside it as
+ * live text rather than drawn into the image: the brand book allows no change to the logo itself.
+ * The link's accessible name is the site title, which Head.astro sets per portal.
+ *
+ * The navigation reproduces the previous @lorenzo_lewis/starlight-utils navLinks layout:
  *   - Topic switcher links (Crowdin Help / Enterprise / Developer) with the current
  *     section highlighted, sourced from starlight-sidebar-topics route data.
  *   - External links (Store, Blog, Community, Crowdin.com).
  *
- * The header also holds search and the theme/language selects, so the nav collapses by width:
- *   - from 84rem: topic pills and external links all inline;
- *   - 64rem–84rem: topic pills inline, external links behind a "More" dropdown;
- *   - below 64rem: everything behind "More" (topics first, current one highlighted).
- * (See also the `.header` rules in src/style/global.css.)
+ * The header also holds the search box (and, on the homepage, the social links), so the nav collapses by width:
+ *   - from 92rem: topic pills and external links all inline;
+ *   - 73rem–92rem: topic pills inline, external links behind a "More" dropdown;
+ *   - below 73rem: everything behind "More" (topics first, current one highlighted).
+ * The breakpoints are set for the longest current translation (Turkish): at 73rem the search
+ * icon still fits next to the pills, and at 92rem the search keeps its label in every language.
+ * Check the header at both widths when adding a language or renaming a topic.
+ * (See also the header rules in src/style/theme/chrome.css.)
  */
-import Default from '@astrojs/starlight/components/SiteTitle.astro';
 import { Icon } from '@astrojs/starlight/components';
 
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
 const topics = Astro.locals.starlightSidebarTopics?.topics ?? [];
 
 const externalLinks = [
@@ -26,8 +34,13 @@ const externalLinks = [
 ---
 
 <div class="flex items-center gap-2">
-    <Default />
-    <ul class="hidden sm:flex items-center gap-2 list-none m-0 p-0">
+    <a href={siteTitleHref} class="site-title">
+        <img class="site-logo dark:sl-hidden print:block" src="/assets/crowdin-logo.svg" alt="" width="116" height="24" />
+        <img class="site-logo light:sl-hidden print:hidden" src="/assets/crowdin-logo-light.svg" alt="" width="116" height="24" />
+        <span class="site-title-label" aria-hidden="true" translate="no">Docs</span>
+        <span class="sr-only" translate="no">{siteTitle}</span>
+    </a>
+    <ul class="portal-nav hidden sm:flex items-center gap-1 list-none m-0">
         {topics.map((topic) => (
             <li class="topic-inline">
                 <a
@@ -104,80 +117,141 @@ const externalLinks = [
 </script>
 
 <style>
-    /* Pill shared by the links and the "More" button so they line up and size identically. */
+    /*
+     * The logo is 24px, as on the Crowdin website. "Docs" sits on its wordmark's baseline (5.4 of the file's 24 units
+     * above the bottom), a size and a weight below it, so it reads as a label rather than as part of the logo.
+     */
+    .site-title {
+        --logo-height: var(--crowdin-spacing-6);
+        display: block;
+        white-space: nowrap;
+        /* The image alone sets the height, so the logo centers on the buttons; the text overflows its empty line. */
+        line-height: 0;
+        font-family: var(--docs-font-title);
+        font-size: var(--crowdin-font-size-20);
+        font-weight: var(--crowdin-font-weight-semibold);
+        letter-spacing: var(--crowdin-letter-spacing-tight-02);
+        color: var(--crowdin-title-color);
+        text-decoration: none;
+    }
+
+    .site-logo {
+        height: var(--logo-height);
+        width: auto;
+        vertical-align: calc(var(--logo-height) * -5.4 / 24);
+    }
+
+    .site-title-label {
+        margin-inline-start: var(--crowdin-spacing-1_5);
+    }
+
+    /* Raven ghost button shared by the links and the "More" button so they line up and size identically. */
     .nav-link {
         display: inline-flex;
         align-items: center;
-        gap: 0.25rem;
-        padding: 0.5rem 0.75rem;
+        gap: var(--crowdin-spacing-1);
+        height: var(--crowdin-btn-sm-height);
+        padding: 0 var(--crowdin-spacing-3);
         border: 0;
-        border-radius: 0.5rem;
-        font-size: var(--sl-text-sm);
-        line-height: 1.25rem;
+        border-radius: var(--crowdin-border-radius-default);
+        font-size: var(--crowdin-typography-body-md-font-size);
+        font-weight: var(--crowdin-font-weight-medium);
+        line-height: var(--crowdin-typography-body-md-line-height);
         white-space: nowrap;
         text-decoration: none;
-        color: var(--sl-color-gray-1);
+        color: var(--crowdin-body-color);
         background: none;
         appearance: none;
         cursor: pointer;
+        transition:
+            background-color var(--docs-duration) var(--docs-ease-out),
+            color var(--docs-duration) var(--docs-ease-out);
     }
 
+    /*
+     * Hover and active fills are the app's ghost button pair (5% and 10% of the ink), the same in the sidebar,
+     * so a hovered link never looks like the current one. Neither is tinted: the app marks location with gray.
+     */
     .nav-link:hover,
-    .nav-link:focus,
-    .more-toggle[aria-expanded='true'] {
-        color: var(--sl-color-white);
-        background-color: var(--crowdin-gray-005);
+    .nav-link:focus-visible {
+        color: var(--crowdin-title-color);
+        background-color: var(--crowdin-btn-hover-bg);
     }
 
+    /* The current portal, and the "More" button while its menu is open. */
     .nav-link[aria-current='page'],
     .nav-link[aria-current='page']:hover,
-    .nav-link[aria-current='page']:focus {
-        font-weight: 600;
-        color: var(--sl-color-black);
-        background-color: var(--sl-color-white);
+    .nav-link[aria-current='page']:focus-visible,
+    .more-toggle[aria-expanded='true'] {
+        color: var(--crowdin-title-color);
+        background-color: var(--crowdin-btn-active-bg);
+    }
+
+    .nav-link[aria-current='page'] {
+        font-weight: var(--crowdin-font-weight-semibold);
+    }
+
+    .more-caret {
+        color: var(--crowdin-text-muted);
+        transition: transform var(--docs-duration) var(--docs-ease-out);
     }
 
     .more-toggle[aria-expanded='true'] .more-caret {
         transform: rotate(180deg);
     }
 
-    /* Dropdown panel, shown while the "More" button is expanded. */
+    /* Dropdown panel (Raven dropdown), shown while the "More" button is expanded. */
     .more-links {
         display: none;
         position: absolute;
         inset-inline-start: 0;
-        top: calc(100% + 0.375rem);
-        z-index: var(--sl-z-index-navbar);
-        min-width: 10rem;
-        padding: 0.375rem;
-        border: 1px solid var(--sl-color-gray-5);
-        border-radius: 0.5rem;
-        background-color: var(--sl-color-bg-nav);
-        box-shadow: var(--sl-shadow-md);
+        top: calc(100% + var(--crowdin-spacing-1_5));
+        z-index: var(--crowdin-z-index-dropdown);
+        min-width: var(--crowdin-dropdown-min-width);
+        padding: var(--crowdin-dropdown-padding-y) var(--crowdin-spacing-2);
+        border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+        border-radius: var(--crowdin-dropdown-border-radius);
+        background-color: var(--crowdin-level-3-bg);
+        box-shadow: var(--crowdin-shadow-dropdown);
+        opacity: 0;
+        translate: 0 calc(-1 * var(--crowdin-spacing-1));
+        transition:
+            opacity var(--docs-duration) var(--docs-ease-out),
+            translate var(--docs-duration) var(--docs-ease-out),
+            display var(--docs-duration) allow-discrete;
     }
 
     .more-toggle[aria-expanded='true'] + .more-links {
         display: flex;
         flex-direction: column;
-        gap: 0.125rem;
+        gap: var(--crowdin-spacing-1);
+        opacity: 1;
+        translate: 0 0;
+
+        @starting-style {
+            opacity: 0;
+            translate: 0 calc(-1 * var(--crowdin-spacing-1));
+        }
     }
 
     .more-links .nav-link {
         width: 100%;
+        height: auto;
+        padding: var(--crowdin-spacing-1_5) var(--crowdin-spacing-3);
     }
 
     .menu-separator {
-        height: 1px;
-        margin: 0.25rem 0;
-        background-color: var(--sl-color-gray-5);
+        height: var(--crowdin-border-width-default);
+        margin: var(--crowdin-spacing-1) 0;
+        background-color: var(--crowdin-border-color);
     }
 
-    /* Below 64rem the topic pills don't fit next to search and the selects; they live in the menu. */
+    /* Below 73rem the topic links don't fit next to search and the selects; they live in the menu. */
     .topic-inline {
         display: none;
     }
 
-    @media (min-width: 64rem) {
+    @media (min-width: 73rem) {
         .topic-inline {
             display: block;
         }
@@ -188,7 +262,7 @@ const externalLinks = [
     }
 
     /* Wide viewports: enough room for the full header, so render the external links inline. */
-    @media (min-width: 84rem) {
+    @media (min-width: 92rem) {
         .more-toggle {
             display: none;
         }
@@ -197,17 +271,28 @@ const externalLinks = [
         .more-toggle[aria-expanded='true'] + .more-links {
             display: flex;
             flex-direction: row;
-            gap: 0.5rem;
+            gap: var(--crowdin-spacing-1);
             position: static;
             min-width: 0;
             padding: 0;
             border: 0;
             background: none;
             box-shadow: none;
+            opacity: 1;
+            translate: none;
         }
 
         .more-links .nav-link {
             width: auto;
+            height: var(--crowdin-btn-sm-height);
+            padding: 0 var(--crowdin-spacing-3);
         }
+    }
+
+    /* Separates the portal switcher from the logo. */
+    .portal-nav {
+        padding-inline-start: var(--crowdin-spacing-4);
+        margin-inline-start: var(--crowdin-spacing-2);
+        border-inline-start: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
     }
 </style>

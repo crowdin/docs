@@ -1,151 +1,292 @@
 ---
+/**
+ * Override the Hero to render the docs homepage: title, search, popular topics and the three
+ * documentation portals. Other pages with a `hero` keep Starlight's default.
+ */
 import Default from '@astrojs/starlight/components/Hero.astro';
 import Search from '@astrojs/starlight/components/Search.astro';
-import { LinkButton } from '@astrojs/starlight/components';
-import { Image } from 'astro:assets';
+import { Icon } from '@astrojs/starlight/components';
+import { Icon as LocalIcon } from 'astro-icon/components';
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import { isStarlightHomepage } from '~/utils/starlightRoute';
 
 const isHomepage = isStarlightHomepage(Astro.locals.starlightRoute);
 const locale = Astro.locals.starlightRoute.lang;
+const t = Astro.locals.t;
 
 const { data } = Astro.locals.starlightRoute.entry;
-const { title, tagline, image, actions } = data.hero || {};
+const { title, tagline, actions } = data.hero || {};
 
-const imageAttrs = {
-    loading: 'eager' as const,
-    decoding: 'async' as const,
-    alt: image?.alt || '',
-};
-
-let darkImage: ImageMetadata | undefined;
-let lightImage: ImageMetadata | undefined;
-
-if (image) {
-    if ('file' in image) {
-        darkImage = image.file;
-    } else if ('dark' in image) {
-        darkImage = image.dark;
-        lightImage = image.light;
-    }
-}
+/*
+ * Each portal shows its product's mark from `src/icons`, as the Crowdin website draws them. The Developer Portal has no
+ * product of its own, so its mark is the Crowdin Enterprise frame around a code glyph.
+ */
+const portals = [
+    {
+        label: t('hero.crowdinHelp'),
+        description: t('hero.crowdinHelpDescription'),
+        href: getRelativeLocaleUrl(locale, 'introduction'),
+        icon: 'crowdin',
+    },
+    {
+        label: t('hero.enterpriseHelp'),
+        description: t('hero.enterpriseHelpDescription'),
+        href: getRelativeLocaleUrl(locale, 'enterprise/introduction'),
+        icon: 'crowdin-enterprise',
+    },
+    {
+        label: t('hero.developerPortal'),
+        description: t('hero.developerPortalDescription'),
+        href: getRelativeLocaleUrl(locale, 'developer/crowdin-apps-about'),
+        icon: 'developer-portal',
+    },
+] as const;
 ---
-
-<style>
-    .homepage-hero {
-        padding: 2rem 0;
-
-        h1 {
-            font-size: clamp(var(--sl-text-3xl),calc(0.25rem + 5vw),var(--sl-text-6xl));
-            line-height: var(--sl-line-height-headings);
-        }
-
-        .tagline {
-            font-size: clamp(var(--sl-text-base),calc(0.0625rem + 2vw),var(--sl-text-xl))
-        }
-
-        .search-wrapper button {
-            height: 3.5rem;
-            font-size: var(--sl-text-base);
-            max-width: 32rem;
-
-            @media (max-width:49.9999rem) {
-                border: 1px solid var(--sl-color-gray-5);
-                border-radius: 0.5rem;
-                padding-inline-start: 0.75rem;
-                padding-inline-end: 0.5rem;
-                background-color: var(--sl-color-black);
-                color: var(--sl-color-gray-2);
-                width: 100%;
-
-                > kbd, > span {
-                    display: flex !important;
-                }
-
-                > kbd {
-                    margin-inline-start: auto;
-                }
-            }
-
-        }
-
-        .shortucts-wrapper {
-            display: flex;
-            flex-direction: row;
-            gap: 1rem;
-            margin-top: 1rem;
-
-            .search-chip {
-                font-size: var(--sl-text-code-sm);
-                font-family: var(--sl-font-mono),serif;
-                padding: .25rem;
-                background: var(--crowdin-gray-005);
-                border-radius: 0.25rem;
-                white-space: nowrap;
-
-                &:hover {
-                    background: var(--crowdin-gray-01);
-                }
-            }
-        }
-
-        + .sl-markdown-content a:not(:where(.not-content *)) {
-            text-decoration: none;
-        }
-    }
-</style>
 
 {
     isHomepage ? (
-    <div class="northern-lights northern-lights--right">
-        <div class="aurora-borealis aurora-borealis--big aurora-borealis--green"></div>
-        <div class="aurora-borealis aurora-borealis--big aurora-borealis--blue"></div>
-    </div>
-    <section class="homepage-hero">
-        <div class="grid grid-cols-12 gap-1">
-            <div class="col-span-12 md:col-span-6 xl:col-span-5 md:order-last flex justify-center">
-                {
-                    darkImage && (
-                        <Image
-                            src={darkImage}
-                            {...imageAttrs}
-                            class:list={{ 'w-6/12 md:w-full max-w-full h-auto light:sl-hidden': Boolean(lightImage) }}
-                        />
-                    )
-                }
-                {lightImage && <Image src={lightImage} {...imageAttrs} class="w-6/12 md:w-full lg:w-8/12 xl:w-full max-w-full h-auto dark:sl-hidden self-center" />}
-            </div>
-            <div class="col-span-12 md:col-span-6 xl:col-span-7 flex flex-col self-center">
-                <h1 class="mb-0 text-center md:text-left" data-page-title set:html={title} />
-                {tagline && <p class="tagline mb-4 text-center md:text-left" set:html={tagline} />}
+        <section class="home-hero">
+            <div class="home-hero__intro">
+                <h1 class="home-hero__title" data-page-title set:html={title} />
+                {tagline && <p class="home-hero__tagline" set:html={tagline} />}
 
-                <div class="mb-4 flex flex-wrap justify-center gap-2 sm:hidden">
-                    <div class="flex justify-center gap-2 w-full sm:w-auto">
-                        <LinkButton href={getRelativeLocaleUrl(locale, 'introduction')}>{Astro.locals.t('hero.crowdinHelp')}</LinkButton>
-                        <LinkButton href={getRelativeLocaleUrl(locale, 'enterprise/introduction')}>{Astro.locals.t('hero.enterpriseHelp')}</LinkButton>
-                    </div>
-                    <div class="flex justify-center w-full">
-                        <LinkButton href={getRelativeLocaleUrl(locale, 'developer/crowdin-apps-about')}>{Astro.locals.t('hero.developerPortal')}</LinkButton>
-                    </div>
+                <div class="home-hero__search">
+                    <Search {...Astro.props} />
                 </div>
 
-                <div class="search-wrapper flex justify-center md:justify-start"><Search {...Astro.props} /></div>
-                {
-                    actions && actions.length > 0 && (
-                        <div class="shortucts-wrapper justify-center md:justify-start flex-wrap">
-                            {actions.map(({ attrs, icon, link: href, text, variant }: any) => (
-                                <LinkButton {href} {variant} icon={icon?.name} class={attrs.class} {...attrs}>
-                                    {text}
-                                    {icon?.html && <Fragment set:html={icon.html} />}
-                                </LinkButton>
+                {actions && actions.length > 0 && (
+                    <div class="home-hero__popular">
+                        <span class="home-hero__popular-label">{t('hero.popular')}</span>
+                        <ul class="home-hero__chips" role="list">
+                            {actions.map(({ link: href, text }: { link: string; text: string }) => (
+                                <li>
+                                    <a class="home-hero__chip" href={href}>{text}</a>
+                                </li>
                             ))}
-                        </div>
-                    )
-                }
+                        </ul>
+                    </div>
+                )}
             </div>
-        </div>
-    </section>
+
+            <nav class="home-hero__portals" aria-label={t('hero.portals')}>
+                <ul role="list">
+                    {portals.map(({ label, description, href, icon }) => (
+                        <li>
+                            <a class="portal" href={href}>
+                                <span class="portal__icon"><LocalIcon name={icon} aria-hidden="true" /></span>
+                                <span class="portal__text">
+                                    <span class="portal__name">{label}</span>
+                                    <span class="portal__description">{description}</span>
+                                </span>
+                                <Icon name="right-arrow" class="portal__arrow" />
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </nav>
+        </section>
     ) : (
         <Default><slot /></Default>
     )
 }
+
+<style>
+    .home-hero {
+        display: grid;
+        gap: var(--crowdin-spacing-10);
+        padding-block: var(--crowdin-spacing-8) var(--crowdin-spacing-12);
+    }
+
+    @media (min-width: 64rem) {
+        .home-hero {
+            grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+            align-items: center;
+            gap: var(--crowdin-spacing-16);
+            padding-block: var(--crowdin-spacing-16);
+        }
+    }
+
+    /* ---- Intro ---- */
+
+    .home-hero__title {
+        margin: 0;
+        font-size: var(--crowdin-typography-heading-2-font-size);
+        line-height: var(--crowdin-typography-heading-2-line-height);
+        letter-spacing: var(--crowdin-typography-heading-2-letter-spacing);
+    }
+
+    @media (min-width: 50rem) {
+        .home-hero__title {
+            font-size: var(--crowdin-typography-heading-1-font-size);
+            line-height: var(--crowdin-typography-heading-1-line-height);
+            letter-spacing: var(--crowdin-typography-heading-1-letter-spacing);
+        }
+    }
+
+    .home-hero__tagline {
+        max-width: 32rem;
+        margin: var(--crowdin-spacing-3) 0 0;
+        color: var(--crowdin-text-muted);
+        font-size: var(--crowdin-font-size-18);
+        line-height: var(--crowdin-line-height-28);
+        /* A line or two at most, so even lines read better than a long one over a short one. */
+        text-wrap: balance;
+    }
+
+    /*
+     * The search trigger is a Raven input at every width here (its border, fill and colors are in chrome.css), the
+     * large size, with its label and shortcut.
+     */
+    .home-hero__search {
+        display: flex;
+        margin-top: var(--crowdin-spacing-8);
+    }
+
+    .home-hero__search :global(button[data-open-modal]) {
+        display: flex;
+        width: 100%;
+        max-width: 36rem;
+        height: var(--crowdin-btn-lg-height);
+        padding-inline: var(--crowdin-spacing-4) var(--crowdin-spacing-3);
+        box-shadow: var(--crowdin-shadow-btn-outlined);
+        font-size: var(--crowdin-font-size-base);
+        gap: var(--crowdin-spacing-3);
+    }
+
+    .home-hero__search :global(button[data-open-modal] > :is(span, kbd)) {
+        display: flex;
+    }
+
+    .home-hero__search :global(button[data-open-modal] > kbd) {
+        margin-inline-start: auto;
+    }
+
+    .home-hero__popular {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--crowdin-spacing-2) var(--crowdin-spacing-3);
+        margin-top: var(--crowdin-spacing-4);
+    }
+
+    .home-hero__popular-label {
+        color: var(--crowdin-text-muted);
+        font-size: var(--crowdin-typography-body-md-font-size);
+    }
+
+    /* The shortcuts are badges, like the blog's tags: Raven's badge size and corners in the accent lavender. */
+    .home-hero__chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--crowdin-spacing-2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .home-hero__chips li {
+        margin: 0;
+    }
+
+    .home-hero__chip {
+        display: block;
+        padding: var(--crowdin-badge-padding-y) var(--crowdin-badge-padding-x);
+        border-radius: var(--crowdin-badge-border-radius);
+        background-color: var(--crowdin-accent);
+        color: var(--crowdin-title-color);
+        font-family: var(--docs-font-title);
+        font-size: var(--crowdin-badge-font-size);
+        font-weight: var(--crowdin-font-weight-medium);
+        line-height: var(--crowdin-badge-line-height);
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    /* Raven's hover tint, laid over the lavender. */
+    .home-hero__chip:hover {
+        background-image: linear-gradient(var(--crowdin-btn-hover-bg), var(--crowdin-btn-hover-bg));
+    }
+
+    /* ---- Portals ---- */
+
+    .home-hero__portals ul {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+        border-radius: var(--crowdin-border-radius-lg);
+        background-color: var(--crowdin-level-1-bg);
+        list-style: none;
+        overflow: hidden;
+    }
+
+    .home-hero__portals li {
+        margin: 0;
+    }
+
+    .home-hero__portals li + li {
+        border-top: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+    }
+
+    .portal {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--crowdin-spacing-4);
+        padding: var(--crowdin-spacing-5);
+        color: inherit;
+        text-decoration: none;
+        transition: background-color var(--docs-duration) var(--docs-ease-out);
+    }
+
+    .portal:hover {
+        background-color: var(--crowdin-body-bg);
+    }
+
+    .portal:focus-visible {
+        outline-offset: calc(-1 * var(--crowdin-spacing-1));
+        border-radius: var(--crowdin-border-radius-lg);
+    }
+
+    /* The marks are 1em square, so the font size sets them at 32px, the size the website's product menu uses. */
+    .portal__icon {
+        display: flex;
+        color: var(--crowdin-title-color);
+        font-size: var(--crowdin-font-size-32);
+    }
+
+    .portal__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--crowdin-spacing-1);
+    }
+
+    .portal__name {
+        color: var(--crowdin-title-color);
+        font-family: var(--docs-font-title);
+        font-size: var(--crowdin-typography-heading-6-font-size);
+        font-weight: var(--crowdin-font-weight-semibold);
+        line-height: var(--crowdin-typography-heading-6-line-height);
+    }
+
+    .portal__description {
+        color: var(--crowdin-text-muted);
+        font-size: var(--crowdin-typography-body-md-font-size);
+        line-height: var(--crowdin-typography-body-md-line-height);
+        text-wrap: pretty;
+    }
+
+    .portal :global(.portal__arrow) {
+        color: var(--crowdin-text-muted);
+        font-size: var(--crowdin-btn-md-icon-size);
+        transition:
+            color var(--docs-duration) var(--docs-ease-out),
+            transform var(--docs-duration) var(--docs-ease-out);
+    }
+
+    .portal:hover :global(.portal__arrow) {
+        color: var(--crowdin-title-color);
+        transform: translateX(var(--crowdin-spacing-1));
+    }
+</style>

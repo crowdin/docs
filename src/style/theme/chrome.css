@@ -1,0 +1,484 @@
+/*
+ * Page chrome: header, search, theme and language selects, sidebar, page footer. The table of contents is in
+ * table-of-contents.css.
+ * Values come from Raven tokens only (see ../global.css).
+ */
+
+/* ---- Header ---------------------------------------------------------------------------------- */
+
+header.header {
+	background-color: var(--crowdin-body-bg);
+	border-bottom: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+	/* The hairline comes out of the bottom padding, so the 32px and 40px controls center on whole pixels. */
+	padding-bottom: calc(var(--sl-nav-pad-y) - var(--crowdin-border-width-default));
+}
+
+/*
+ * The header ends with the search box. Only the homepage, whose search is in its hero, keeps the social links there;
+ * elsewhere they are in the page footer (Footer.astro).
+ */
+.header .title-wrapper + .sl-flex {
+	justify-content: flex-end;
+}
+
+:root:not(:has(.home-hero)) .header .right-group {
+	display: none;
+}
+
+/* Below 50rem the menu button follows the search: a step more than Starlight's gap between them. */
+@media (max-width: 49.9375rem) {
+	.header .title-wrapper + .sl-flex {
+		margin-right: var(--crowdin-spacing-2);
+	}
+}
+
+/*
+ * Header layout for the nav rendered by SiteTitle.astro. Starlight's grid gives the title column a fixed
+ * minimum derived from the sidebar/content widths, so the nav overflowed into the search box. Size the
+ * title column to its content and let the search column shrink.
+ */
+@media (min-width: 640px) {
+	.header .title-wrapper {
+		overflow: visible;
+		min-width: auto;
+	}
+}
+
+@media (min-width: 50rem) {
+	.header {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	:root:has(.home-hero) .header {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+	}
+
+	/* The search column is a query container: the search button fits its content to the room left (see below). */
+	.header .title-wrapper + .sl-flex {
+		container: header-search / inline-size;
+	}
+}
+
+/*
+ * Search trigger, styled as a Raven input: the homepage hero's at every width (Hero.astro sizes it), the header's from
+ * 50rem. Below that the header's is Starlight's icon button.
+ */
+site-search button[data-open-modal] {
+	border: var(--crowdin-border-width-default) solid var(--crowdin-btn-border);
+	border-radius: var(--crowdin-input-border-radius);
+	background-color: var(--crowdin-body-bg);
+	color: var(--crowdin-text-muted);
+	transition:
+		border-color var(--docs-duration) var(--docs-ease-out),
+		color var(--docs-duration) var(--docs-ease-out);
+}
+
+site-search button[data-open-modal]:hover {
+	border-color: var(--crowdin-btn-hover-border);
+	color: var(--crowdin-title-color);
+}
+
+@media (max-width: 49.9375rem) {
+	.header site-search button[data-open-modal] {
+		border: 0;
+		background-color: transparent;
+		color: var(--crowdin-body-color);
+	}
+}
+
+@media (min-width: 50rem) {
+	site-search button[data-open-modal] {
+		height: var(--crowdin-btn-md-height);
+		padding-inline: var(--crowdin-spacing-3) var(--crowdin-spacing-2);
+		font-size: var(--crowdin-font-size-14);
+	}
+}
+
+site-search button[data-open-modal] > kbd {
+	padding: var(--crowdin-spacing-1) var(--crowdin-spacing-1_5);
+	border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+	border-radius: var(--crowdin-border-radius-sm);
+	background-color: var(--crowdin-gray-005);
+	color: var(--crowdin-text-muted);
+	font-family: var(--docs-font-body);
+	font-size: var(--crowdin-font-size-12);
+	line-height: 1;
+}
+
+/*
+ * The room left for search depends on the viewport, on how much of the portal nav is inline (SiteTitle.astro) and
+ * on the length of the translated labels, so the button follows its column, not the viewport: an icon button,
+ * styled like the mobile one, while the label doesn't fit, then the label, then the label and the shortcut hint.
+ * The thresholds fit the longest current translation (French "Rechercher", with "Ctrl K").
+ */
+@media (min-width: 50rem) {
+	.header site-search button[data-open-modal] > span {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+@container header-search (width < 11rem) {
+	.header site-search button[data-open-modal] > kbd {
+		display: none;
+	}
+}
+
+@container header-search (width < 8rem) {
+	.header site-search button[data-open-modal] {
+		width: var(--crowdin-btn-md-height);
+		justify-content: center;
+		padding-inline: 0;
+		border: 0;
+		background-color: transparent;
+		color: var(--crowdin-body-color);
+		font-size: var(--crowdin-font-size-20);
+	}
+
+	.header site-search button[data-open-modal]:hover {
+		background-color: var(--crowdin-btn-hover-bg);
+	}
+
+	.header site-search button[data-open-modal] > :is(span, kbd) {
+		display: none;
+	}
+}
+
+/*
+ * Starlight sets the social links off from the theme and language selects with a divider. The docs show the selects in
+ * the page footer (Footer.astro), so the links the homepage shows in the header need none.
+ */
+.header .social-icons::after {
+	content: none;
+}
+
+/* ---- Theme and language selects -------------------------------------------------------------- */
+
+/*
+ * Starlight's selects, in the page footer, as ghost controls at the app's small size. The select
+ * itself is the control, so its fill and focus ring give the icon and the caret the same room on both sides; Starlight
+ * lets the select stick out past its label, beyond the icons. It fits its value, or its longest option where browsers
+ * can't size it to the value, so no translation is ever cut off.
+ */
+:is(starlight-theme-select, starlight-lang-select) label {
+	--sl-label-icon-size: var(--crowdin-btn-icon-size-sm);
+	--sl-caret-size: var(--crowdin-btn-icon-size-sm);
+	color: var(--crowdin-text-muted);
+	transition: color var(--docs-duration) var(--docs-ease-out);
+}
+
+:is(starlight-theme-select, starlight-lang-select) label:hover {
+	color: var(--crowdin-title-color);
+}
+
+:is(starlight-theme-select, starlight-lang-select) .label-icon {
+	inset-inline-start: var(--crowdin-spacing-2);
+}
+
+:is(starlight-theme-select, starlight-lang-select) .caret {
+	inset-inline-end: var(--crowdin-spacing-2);
+}
+
+:is(starlight-theme-select, starlight-lang-select) select {
+	width: auto;
+	field-sizing: content;
+	height: var(--crowdin-btn-sm-height);
+	margin: 0;
+	padding-block: 0;
+	padding-inline: calc(var(--crowdin-spacing-2) + var(--sl-label-icon-size) + var(--crowdin-spacing-1_5))
+		calc(var(--crowdin-spacing-2) + var(--sl-caret-size) + var(--crowdin-spacing-1));
+	border-radius: var(--crowdin-border-radius-default);
+	font-family: var(--docs-font-body);
+	font-size: var(--crowdin-font-size-14);
+	font-weight: var(--crowdin-font-weight-regular);
+	transition: background-color var(--docs-duration) var(--docs-ease-out);
+}
+
+:is(starlight-theme-select, starlight-lang-select) select:hover {
+	background-color: var(--crowdin-btn-hover-bg);
+}
+
+/* ---- Search dialog --------------------------------------------------------------------------- */
+
+site-search dialog {
+	background-color: var(--crowdin-level-3-bg);
+	border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+	box-shadow: var(--crowdin-shadow-dropdown);
+}
+
+@media (min-width: 50rem) {
+	site-search dialog {
+		border-radius: var(--crowdin-border-radius-lg);
+	}
+}
+
+site-search dialog::backdrop {
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+#starlight__search {
+	--pagefind-ui-primary: var(--crowdin-title-color);
+	--pagefind-ui-text: var(--crowdin-body-color);
+	--pagefind-ui-font: var(--docs-font-body);
+	--pagefind-ui-background: var(--crowdin-level-3-bg);
+	--pagefind-ui-border: var(--crowdin-btn-border);
+	--pagefind-ui-border-width: var(--crowdin-border-width-default);
+	--pagefind-ui-border-radius: var(--crowdin-input-border-radius);
+	--pagefind-ui-tag: var(--crowdin-gray-008);
+}
+
+#starlight__search .pagefind-ui__search-input {
+	font-weight: var(--crowdin-font-weight-regular);
+	color: var(--crowdin-title-color);
+}
+
+#starlight__search .pagefind-ui__search-input::placeholder {
+	color: var(--crowdin-text-muted);
+	opacity: 1;
+}
+
+#starlight__search .pagefind-ui__form:focus-within::before {
+	background-color: var(--crowdin-title-color);
+}
+
+#starlight__search .pagefind-ui__result-link {
+	color: var(--crowdin-title-color);
+	font-weight: var(--crowdin-font-weight-semibold);
+}
+
+#starlight__search .pagefind-ui__result-excerpt {
+	color: var(--crowdin-body-color);
+}
+
+/*
+ * Result rows sit on the dialog surface like the app's dropdown items. Starlight paints each row on
+ * --sl-color-black with a square 1px outline on hover, which reads as dark cards inside the dark
+ * dialog and disappears in the light one.
+ */
+#starlight__search .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)),
+#starlight__search .pagefind-ui__result-nested {
+	border-radius: var(--crowdin-border-radius-default);
+	background-color: transparent;
+	transition: background-color var(--docs-duration) var(--docs-ease-out);
+}
+
+#starlight__search .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)):hover,
+#starlight__search .pagefind-ui__result-nested:hover {
+	outline: none;
+	background-color: var(--crowdin-item-hover-bg);
+}
+
+/* Keyboard focus marks the whole row once: the app's active fill and an inset focus ring. */
+#starlight__search .pagefind-ui__result-title:not(:where(.pagefind-ui__result-nested *)):focus-within,
+#starlight__search .pagefind-ui__result-nested:focus-within {
+	outline: var(--docs-focus-ring);
+	outline-offset: calc(-1 * var(--docs-focus-ring-width));
+	background-color: var(--crowdin-btn-active-bg);
+}
+
+#starlight__search .pagefind-ui__result-link:focus-visible {
+	outline: none;
+}
+
+#starlight__search mark {
+	background-color: var(--crowdin-accent);
+	color: var(--crowdin-title-color);
+	border-radius: var(--crowdin-border-radius-sm);
+}
+
+#starlight__search .pagefind-ui__result-nested .pagefind-ui__result-link::before {
+	color: var(--crowdin-text-muted);
+}
+
+#starlight__search .pagefind-ui__button {
+	border-radius: var(--crowdin-btn-md-border-radius);
+	border-color: var(--crowdin-btn-border);
+	background-color: transparent;
+	color: var(--crowdin-btn-color);
+	font-weight: var(--crowdin-btn-font-weight);
+}
+
+#starlight__search .pagefind-ui__button:hover {
+	border-color: var(--crowdin-btn-hover-border);
+	background-color: var(--crowdin-btn-hover-bg);
+}
+
+/* Product labels next to results from the other portals. */
+.pagefind-ui__result-inner > .pagefind-ui__result-title > .pagefind-ui__result-link[href^='/enterprise/']::after,
+.pagefind-ui__result-inner > .pagefind-ui__result-title > .pagefind-ui__result-link[href^='/developer/']::after {
+	/* `!important` beats Starlight's absolutely positioned link overlay. */
+	inset: auto !important;
+	pointer-events: none;
+	margin-inline-start: var(--crowdin-spacing-2);
+	padding: var(--crowdin-badge-sm-padding-y) var(--crowdin-badge-sm-padding-x);
+	border-radius: var(--crowdin-badge-border-radius);
+	font-size: var(--crowdin-badge-sm-font-size);
+	font-weight: var(--crowdin-badge-font-weight);
+	line-height: var(--crowdin-badge-sm-line-height);
+	letter-spacing: var(--crowdin-badge-letter-spacing);
+	vertical-align: middle;
+	background-color: var(--crowdin-gray-008);
+	color: var(--crowdin-title-color);
+}
+
+.pagefind-ui__result-inner > .pagefind-ui__result-title > .pagefind-ui__result-link[href^='/enterprise/']::after {
+	content: 'enterprise' !important;
+}
+
+.pagefind-ui__result-inner > .pagefind-ui__result-title > .pagefind-ui__result-link[href^='/developer/']::after {
+	content: 'dev portal' !important;
+}
+
+/* On the focused row the labels move onto the raised surface, as sidebar badges do on the current page: their gray
+   would otherwise merge with the row's. */
+.pagefind-ui__result-inner
+	> .pagefind-ui__result-title:focus-within
+	> .pagefind-ui__result-link:is([href^='/enterprise/'], [href^='/developer/'])::after {
+	background-color: var(--crowdin-level-3-bg);
+}
+
+/* ---- Sidebar --------------------------------------------------------------------------------- */
+
+/* The sidebar is on the page's white with no edge of its own: its column and its items' spacing set it apart. */
+.sidebar-pane {
+	border-inline-end: 0;
+}
+
+.sidebar-content {
+	padding-block: var(--crowdin-spacing-4) var(--crowdin-spacing-8);
+	font-size: var(--crowdin-typography-body-md-font-size);
+	line-height: var(--crowdin-typography-body-md-line-height);
+}
+
+.sidebar-content ul {
+	--sl-sidebar-item-padding-inline: var(--crowdin-spacing-3);
+}
+
+.sidebar-content .top-level > li + li {
+	margin-top: 0;
+}
+
+/* Nested levels hang off a hairline guide instead of indenting blank space. */
+.sidebar-content ul ul li {
+	margin-inline-start: var(--crowdin-spacing-3);
+	padding-inline-start: var(--crowdin-spacing-1);
+	border-inline-start-color: var(--crowdin-border-color);
+}
+
+.sidebar-content summary {
+	padding: var(--crowdin-spacing-1_5) var(--crowdin-spacing-3);
+	border-radius: var(--crowdin-border-radius-default);
+	line-height: var(--crowdin-typography-body-md-line-height);
+	transition: background-color var(--docs-duration) var(--docs-ease-out);
+}
+
+.sidebar-content summary:hover {
+	background-color: var(--crowdin-btn-hover-bg);
+}
+
+.sidebar-content summary .group-label .large {
+	font-size: var(--crowdin-typography-body-md-font-size);
+	font-weight: var(--crowdin-font-weight-semibold);
+	color: var(--crowdin-title-color);
+}
+
+.sidebar-content summary .group-label > span:not(.large) {
+	font-weight: var(--crowdin-font-weight-medium);
+	color: var(--crowdin-title-color);
+}
+
+.sidebar-content summary .caret {
+	color: var(--crowdin-text-muted);
+	transition: transform var(--docs-duration) var(--docs-ease-out);
+}
+
+.sidebar-content details {
+	margin-bottom: 0;
+}
+
+.sidebar-content summary + ul {
+	margin-block: 0 var(--crowdin-spacing-2);
+}
+
+.sidebar-content li a {
+	padding: var(--crowdin-spacing-1_5) var(--crowdin-spacing-3);
+	border-radius: var(--crowdin-border-radius-default);
+	font-size: var(--crowdin-typography-body-md-font-size);
+	line-height: var(--crowdin-typography-body-md-line-height);
+	color: var(--crowdin-body-color);
+	transition:
+		background-color var(--docs-duration) var(--docs-ease-out),
+		color var(--docs-duration) var(--docs-ease-out);
+}
+
+/* Hover and the current page take the app's ghost button pair (5% and 10% of the ink), as the portal links in the
+   header do: location is marked with gray and weight, never with a tint. */
+.sidebar-content li a:hover,
+.sidebar-content li a:focus-visible {
+	background-color: var(--crowdin-btn-hover-bg);
+	color: var(--crowdin-title-color);
+}
+
+.sidebar-content [aria-current='page'],
+.sidebar-content [aria-current='page']:hover,
+.sidebar-content [aria-current='page']:focus-visible {
+	background-color: var(--crowdin-btn-active-bg);
+	color: var(--crowdin-title-color);
+	font-weight: var(--crowdin-font-weight-medium);
+}
+
+/* ---- Table of contents ----------------------------------------------------------------------- */
+
+/* The list itself is styled in table-of-contents.css. */
+.right-sidebar {
+	border-inline-start: 0;
+}
+
+/* ---- Page title and footer ------------------------------------------------------------------- */
+
+/* The title and the article read as one page: no rule between them, and the article starts one step under the title. */
+.content-panel + .content-panel {
+	padding-top: 0;
+	border-top: 0;
+}
+
+.content-panel:first-of-type .sl-container {
+	padding-top: var(--crowdin-spacing-2);
+}
+
+/* "Edit page", "Copy content" and "Last updated" row. */
+.meta {
+	gap: var(--crowdin-spacing-3) var(--crowdin-spacing-6);
+	font-size: var(--crowdin-typography-body-md-font-size);
+	color: var(--crowdin-text-muted);
+}
+
+.meta a {
+	color: var(--crowdin-text-muted);
+	text-decoration: none;
+	transition: color var(--docs-duration) var(--docs-ease-out);
+}
+
+.meta a:hover {
+	color: var(--crowdin-title-color);
+}
+
+/* Mobile menu toggle: a Raven ghost icon button instead of Starlight's floating circle. */
+.sl-menu-button {
+	border-radius: var(--crowdin-border-radius-default);
+	background-color: transparent;
+	color: var(--crowdin-title-color);
+	box-shadow: none;
+	transition: background-color var(--docs-duration) var(--docs-ease-out);
+}
+
+.sl-menu-button:hover {
+	background-color: var(--crowdin-btn-hover-bg);
+}
+
+.sl-menu-button:has(~ :popover-open) {
+	background-color: var(--crowdin-btn-active-bg);
+}

@@ -3,7 +3,8 @@ import { init } from '/node_modules/redoc/bundles/redoc.standalone.js';
 const container = document.getElementById('redoc-container');
 
 watchForLoadError(container);
-mountBackLink(container);
+mountInSidebar(container);
+labelTitle(container);
 
 init(container.dataset.specUrl, {
   disableTelemetry: true,
@@ -25,13 +26,34 @@ function watchForLoadError(container) {
   observer.observe(container, { childList: true });
 }
 
-// React re-renders the sidebar footer, so the link is put back whenever it drops out.
-function mountBackLink(container) {
-  const link = document.getElementById('back-to-portal');
-  new MutationObserver(() => {
-    const footer = container
+// Puts the page's own sidebar links into Redoc's sidebar: the project type between the logo and the search box, the
+// link back to the portal at the top of the footer. React re-renders the sidebar, so once Redoc has rendered it, the
+// sidebar alone is watched and the links are put back whenever they drop out.
+function mountInSidebar(container) {
+  const projectType = document.getElementById('project-type');
+  const backLink = document.getElementById('back-to-portal');
+  const mount = (sidebar) => {
+    const search = sidebar.querySelector(':scope > :has(> [data-testid="search-trigger"])');
+    if (search && projectType.nextElementSibling !== search) search.before(projectType);
+
+    const footer = sidebar
       .querySelector('[data-component-name="Sidebar/SidebarActions"]')
       ?.closest('.menu-content > *');
-    if (footer && link.parentElement !== footer) footer.prepend(link);
-  }).observe(container, { childList: true, subtree: true });
+    if (footer && backLink.parentElement !== footer) footer.prepend(backLink);
+  };
+  const rendered = new MutationObserver(() => {
+    const sidebar = container.querySelector('.menu-content');
+    if (!sidebar) return;
+    rendered.disconnect();
+    mount(sidebar);
+    new MutationObserver(() => mount(sidebar)).observe(sidebar, { childList: true, subtree: true });
+  });
+  rendered.observe(container, { childList: true, subtree: true });
+}
+
+// Names the project type in the reference's title as well (api.scss draws it), so the two references of one API differ
+// at a glance even where the sidebar, and the switch in it, is collapsed or out of view.
+function labelTitle(container) {
+  const current = document.querySelector('#project-type [aria-current="page"]');
+  if (current) container.style.setProperty('--api-project-type', JSON.stringify(current.textContent.trim()));
 }

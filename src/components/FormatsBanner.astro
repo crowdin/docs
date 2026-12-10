@@ -2,79 +2,85 @@
 import { LinkButton } from '@astrojs/starlight/components';
 ---
 
+<aside class="formats-banner not-content">
+    <div class="formats-banner__text">
+        <p class="formats-banner__count">100+</p>
+        <p class="formats-banner__label">{Astro.locals.t('formats.supported')}</p>
+        <LinkButton
+            href="https://store.crowdin.com/categories/file-formats"
+            variant="primary"
+            icon="external"
+            target="_blank"
+        >
+            {Astro.locals.t('formats.viewOnStore')}
+        </LinkButton>
+    </div>
+    <img
+        src="/images/featured-formats.svg"
+        class="formats-banner__art no-shadow"
+        alt={Astro.locals.t('formats.alt')}
+    />
+</aside>
+
 <style>
-    @reference 'tailwindcss';
-
-    .custom-banner {
-        @apply p-16 my-5 relative overflow-hidden box-border rounded-lg;
-
-        --gradient-start: rgba(255, 255, 255, 0.5);
-
-        background: radial-gradient(circle at 100% 100%, #ffffff 0, #ffffff 7px, transparent 7px) 0% 0%/12px 12px no-repeat,
-        radial-gradient(circle at 0 100%, #ffffff 0, #ffffff 7px, transparent 7px) 100% 0%/12px 12px no-repeat,
-        radial-gradient(circle at 100% 0, #ffffff 0, #ffffff 7px, transparent 7px) 0% 100%/12px 12px no-repeat,
-        radial-gradient(circle at 0 0, #ffffff 0, #ffffff 7px, transparent 7px) 100% 100%/12px 12px no-repeat,
-        linear-gradient(#ffffff, #ffffff) 50% 50%/calc(100% - 10px) calc(100% - 24px) no-repeat,
-        linear-gradient(#ffffff, #ffffff) 50% 50%/calc(100% - 24px) calc(100% - 10px) no-repeat,
-        linear-gradient(65deg, #7d79f25c 0%, #4bdaf045 100%);
+    .formats-banner {
+        display: grid;
+        align-items: center;
+        gap: var(--crowdin-spacing-8);
+        margin-block: var(--crowdin-spacing-6);
+        padding: var(--crowdin-spacing-8);
+        border: var(--crowdin-border-width-default) solid var(--crowdin-border-color);
+        border-radius: var(--crowdin-border-radius-lg);
+        background-color: var(--crowdin-level-1-bg);
+        overflow: hidden;
     }
 
-    .gradient-text {
-        @apply inline-block mb-0;
+    @media (min-width: 40rem) {
+        .formats-banner {
+            grid-template-columns: auto minmax(0, 1fr);
+            padding: var(--crowdin-spacing-10);
+        }
+    }
 
-        background: linear-gradient(to top left, #00ffee 0%, #8d0af1 90%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
+    .formats-banner__text {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .formats-banner__count {
+        margin: 0;
+        color: var(--crowdin-title-color);
+        font-family: var(--docs-font-title);
+        font-size: var(--crowdin-typography-heading-1-font-size);
+        font-weight: var(--crowdin-font-weight-semibold);
+        line-height: var(--crowdin-typography-heading-1-line-height);
+        letter-spacing: var(--crowdin-typography-heading-1-letter-spacing);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .formats-banner__label {
+        margin: var(--crowdin-spacing-1) 0 var(--crowdin-spacing-6);
+        color: var(--crowdin-body-color);
+        font-size: var(--crowdin-font-size-18);
+        font-weight: var(--crowdin-font-weight-medium);
+    }
+
+    .formats-banner :global(.sl-link-button) {
+        margin: 0;
+    }
+
+    .formats-banner__art {
+        display: none;
+        justify-self: end;
+        max-width: 100%;
+        height: auto;
+        pointer-events: none;
+    }
+
+    @media (min-width: 40rem) {
+        .formats-banner__art {
+            display: block;
+        }
     }
 </style>
-
-<div class="custom-banner">
-    <div class="hidden sm:block">
-        <img
-            src="/images/featured-formats.svg"
-            class="absolute right-8 top-1/2 -translate-y-1/2 sm:w-2/5 lg:w-auto pointer-events-none no-shadow"
-            alt={Astro.locals.t('formats.alt')}
-        >
-    </div>
-
-    <p class="text-6xl font-bold gradient-text">
-        <span id="formatsCounter" data-target-value="100">50</span>
-    </p>
-
-    <p class="font-bold text-[#3e5bab] text-lg mb-8">{Astro.locals.t('formats.supported')}</p>
-
-    <LinkButton
-        href="https://store.crowdin.com/categories/file-formats"
-        class="!rounded-lg !py-3 !bg-blue-500"
-        icon="external"
-        target="_blank"
-    >
-        {Astro.locals.t('formats.viewOnStore')}
-    </LinkButton>
-</div>
-
-<script>
-    const counter = document.getElementById('formatsCounter');
-
-    if (counter) {
-        const value = +(counter.dataset?.targetValue ?? 0);
-        const speed = 2000;
-
-        const animate = () => {
-            const data = +counter.innerText;
-            const time = value / speed;
-
-            if (data < value) {
-                counter.innerText = String(Math.ceil(data + time));
-                setTimeout(animate, 10);
-            } else {
-                counter.innerText = String(value);
-                setTimeout(() => {
-                  counter.innerText = value + "+";
-                }, 30);
-            }
-        };
-
-        animate();
-    }
-</script>
