@@ -135,7 +135,7 @@ async function main() {
   const mainIndex = [
     '# Crowdin API',
     '',
-    '> Per-endpoint API specs for Crowdin API v2 and Crowdin Enterprise API v2. Each spec has its own index with operations for that API. Open a spec index to find an operation by operationId or METHOD:path, then open the linked .txt file for that route.',
+    '> Per-endpoint API specs (v2) for the Crowdin API and the Crowdin Enterprise API. Each spec has its own index with operations for that API. Open a spec index to find an operation by operationId or METHOD:path, then open the linked .txt file for that route.',
     '',
     '## API specs',
     '',
