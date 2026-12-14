@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
-  title: 'Crowdin Enterprise API v2'
-  description: "\n# Introduction\nWelcome to Crowdin Enterprise API v2 documentation.\n\nOur API is a full-featured RESTful API that helps you to integrate localization into your development process. The endpoints that we use allow you to easily make calls to retrieve information and to execute actions needed.\n\nMost of the functionality of Crowdin Enterprise is available through the API. It allows you to create projects for translations, add and update files, download translations, and much more. In this way, you can script the complex actions that your situation requires.\n\n## Authorization\nTo work with Crowdin Enterprise API v2 use one of the following access tokens:\n * [_Personal Access Token_](https://support.crowdin.com/enterprise/personal-access-tokens/#creating-a-personal-access-token)\n * [_OAuth Access Token_](https://developer.crowdin.com/authorizing-oauth-apps/#make-requests-to-the-api-with-the-access-token-returned)\n\nMake sure to use the following __header__ in your requests:\n\n`Authorization: Bearer <ACCESS_TOKEN>`\n\nResponses in case authorization fail:\n\n__401 Unauthorized__\n```\n{\n  \"error\": {\n    \"message\": \"Unauthorized\",\n    \"code\": 401\n  }\n}\n```\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed space for your token\",\n    \"code\": 403\n  }\n}\n```\n\n## Scopes\nSome endpoints may require specific scopes to be granted to your access token. Each endpoint's documentation indicates the required scope (e.g., `project` or `project.settings`). Learn more: [_Understanding Scopes_](https://support.crowdin.com/developer/understanding-scopes/)\n\nIf you attempt to access an endpoint without the required scope, you will receive the following response:\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed endpoint for token scopes\",\n    \"code\": 403\n  }\n}\n```\n\n## Making Requests\nAll requests should be made using the HTTPS protocol so that traffic is encrypted. The interface responds to different methods depending on the action required.\n\nWhen a request is successful, a response will typically be sent back in the form of a JSON object. If you specify `Accept` header response will be `application/json`. It's not required to specify `Accept` header so you can leave it empty.\n\nThe API expects all writing requests (_POST_, _PUT_, _PATCH_) in JSON format with the `Content-Type: application/json` header. This ensures that your request is interpreted correctly.\n\n__Note:__ `Content-Type` header can be different (e.g. `image/jpeg`, `text/csv`) if you upload the file using _POST_ methods with a specified content type.\n\nRESTful APIs enable you to call individual API endpoints to perform the following requests:\n\n<span class='http-method method-list get'>GET</span> - for simple retrieval of information about source files, translations, or projects. The information you request will be returned to you as a JSON object. The attributes defined by the JSON object can be used to form additional requests.\\\n<span class='http-method method-list post'>POST</span> - to create or add a new element. This request includes all of the attributes necessary to create a new object.\\\n<span class='http-method method-list put'>PUT</span> - to update or replace the specific element. This request sets the state of the target using the provided values, regardless of their current values.\\\n<span class='http-method method-list patch'>PATCH</span> - to edit some specific fields of an entity. With these requests, you only need to provide the data you want to change.\\\n<span class='http-method method-list delete'>DELETE</span> - to remove element from your account. Request works if specified object is found. If it is not found, the operation will return a response indicating that the object was not found.\n\nFor example, to edit the name and description of a project, where the requested resource is the project with `id` = 1, the request is the following:\n\n__Example Endpoint__\n<div class='well well-sm'>\n  <span class='http-method patch'>PATCH</span> https://{organization_domain}.api.crowdin.com/api/v2/<span class='api-section-block-highlighted'>projects/1</span>\n</div>\n\nwhere <span class='api-section-block-highlighted'>projects/1</span> is the requested resource.\n\n__Content-Type header:__ `application/json`\n\n__Request body__\n```\n[\n  {\"op\":\"replace\", \"path\":\"/name\", \"value\":\"Project new name\"},\n  {\"op\":\"replace\", \"path\":\"/description\", \"value\":\"New description for the project\"}\n]\n```\n\n## File Upload\nWith Crowdin Enterprise API v2 all files such as files for localization, screenshots, Glossaries, and Translation Memories should be first uploaded to the [_Storage_](#tag/Storage). After you upload file to the Storage it will have a unique storage id using which you can then add the file to the project.\n\nFor example, to upload a localization file to your project, you need to run the following sequence of API methods:\n * [_Add Storage_](#operation/api.storages.post) – upload localization file body to storage at Crowdin server\n * [_Add File_](#operation/api.projects.files.post) – define where to add the localization file with specific `storageId`\n\n## Asynchronous Operations\nMethods such as report generation, project build, and file download need some time to be completed and are finalized in several steps. It is what we call asynchronous operations. This  approach allows the application to work without interruptions while the method is running at the background.\n\nTo run asynchronous operations, 3 subsequent API methods are used:\nMethod to start operation – returns the status __Found__ if the resource you're requesting is already generated. Typically, __202 Accepted__ status is returned along with the operation identifier. The operation status is then checked with the help of this identifier.\nMethod to check the status of operation – returns  the completion percentage.\nMethod to get the temporary link for resource download – mostly used for export operations. When the operation is completed, you can run this method to get a temporary link for resource download.\n\n__Note:__ Download link is active for a few minutes.\n\nFor example, to download a Translation Memory (TM), you need to run following sequence of API methods:\n * [_Export TM_](#operation/api.tms.exports.post)\n * [_Check TM Export Status_](#operation/api.tms.exports.get)\n * [_Download TM_](#operation/api.tms.exports.getMany)\n\n## Sorting\nThe Crowdin API allows you to sort the endpoint results using the `orderBy` field (if available for the current endpoint).\nTo sort by multiple fields, add them separated by commas. To specify the sorting order, use `asc` or `desc` followed by a space after the sort field. If no sorting order is specified, ascending order (`asc`) is used by default.\n\nExample: `orderBy=createdAt desc,name,priority asc,title desc`\n\n## Rate Limits\nThe number of simultaneous API requests per account is 20 requests. Response code __429 Too Many Requests__ is returned when the limit is exceeded.\n\n## Crowdin API Clients\nThe Crowdin API clients are the lightweight interfaces developed for the Crowdin API v2. They provide common services for making API requests.\n\nYou may find detailed information on each client in its respective GitHub repository:\n\n[_Crowdin JavaScript client_](https://github.com/crowdin/crowdin-api-client-js)\\\n[_Crowdin PHP client_](https://github.com/crowdin/crowdin-api-client-php)\\\n[_Crowdin Java client_](https://github.com/crowdin/crowdin-api-client-java)\\\n[_Crowdin Python client_](https://github.com/crowdin/crowdin-api-client-python)\\\n[_Crowdin Ruby client_](https://github.com/crowdin/crowdin-api-client-ruby)\\\n[_Crowdin .NET client_](https://github.com/crowdin/crowdin-api-client-dotnet)\\\n[_Crowdin Go client_](https://github.com/crowdin/crowdin-api-client-go)\n"
+  title: 'Crowdin Enterprise API'
+  description: "\n# Introduction\nWelcome to the Crowdin Enterprise API documentation.\n\nOur API is a full-featured RESTful API that helps you to integrate localization into your development process. The endpoints that we use allow you to easily make calls to retrieve information and to execute actions needed.\n\nMost of the functionality of Crowdin Enterprise is available through the API. It allows you to create projects for translations, add and update files, download translations, and much more. In this way, you can script the complex actions that your situation requires.\n\n## Authorization\nTo work with the Crowdin Enterprise API, use one of the following access tokens:\n * [_Personal Access Token_](https://support.crowdin.com/enterprise/personal-access-tokens/#creating-a-personal-access-token)\n * [_OAuth Access Token_](https://developer.crowdin.com/authorizing-oauth-apps/#make-requests-to-the-api-with-the-access-token-returned)\n\nMake sure to use the following __header__ in your requests:\n\n`Authorization: Bearer <ACCESS_TOKEN>`\n\nResponses in case authorization fail:\n\n__401 Unauthorized__\n```\n{\n  \"error\": {\n    \"message\": \"Unauthorized\",\n    \"code\": 401\n  }\n}\n```\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed space for your token\",\n    \"code\": 403\n  }\n}\n```\n\n## Scopes\nSome endpoints may require specific scopes to be granted to your access token. Each endpoint's documentation indicates the required scope (e.g., `project` or `project.settings`). Learn more: [_Understanding Scopes_](https://support.crowdin.com/developer/understanding-scopes/)\n\nIf you attempt to access an endpoint without the required scope, you will receive the following response:\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed endpoint for token scopes\",\n    \"code\": 403\n  }\n}\n```\n\n## Making Requests\nAll requests should be made using the HTTPS protocol so that traffic is encrypted. The interface responds to different methods depending on the action required.\n\nWhen a request is successful, a response will typically be sent back in the form of a JSON object. If you specify `Accept` header response will be `application/json`. It's not required to specify `Accept` header so you can leave it empty.\n\nThe API expects all writing requests (_POST_, _PUT_, _PATCH_) in JSON format with the `Content-Type: application/json` header. This ensures that your request is interpreted correctly.\n\n__Note:__ `Content-Type` header can be different (e.g. `image/jpeg`, `text/csv`) if you upload the file using _POST_ methods with a specified content type.\n\nRESTful APIs enable you to call individual API endpoints to perform the following requests:\n\n<span class='http-method method-list get'>GET</span> - for simple retrieval of information about source files, translations, or projects. The information you request will be returned to you as a JSON object. The attributes defined by the JSON object can be used to form additional requests.\\\n<span class='http-method method-list post'>POST</span> - to create or add a new element. This request includes all of the attributes necessary to create a new object.\\\n<span class='http-method method-list put'>PUT</span> - to update or replace the specific element. This request sets the state of the target using the provided values, regardless of their current values.\\\n<span class='http-method method-list patch'>PATCH</span> - to edit some specific fields of an entity. With these requests, you only need to provide the data you want to change.\\\n<span class='http-method method-list delete'>DELETE</span> - to remove element from your account. Request works if specified object is found. If it is not found, the operation will return a response indicating that the object was not found.\n\nFor example, to edit the name and description of a project, where the requested resource is the project with `id` = 1, the request is the following:\n\n__Example Endpoint__\n<div class='well well-sm'>\n  <span class='http-method patch'>PATCH</span> https://{organization_domain}.api.crowdin.com/api/v2/<span class='api-section-block-highlighted'>projects/1</span>\n</div>\n\nwhere <span class='api-section-block-highlighted'>projects/1</span> is the requested resource.\n\n__Content-Type header:__ `application/json`\n\n__Request body__\n```\n[\n  {\"op\":\"replace\", \"path\":\"/name\", \"value\":\"Project new name\"},\n  {\"op\":\"replace\", \"path\":\"/description\", \"value\":\"New description for the project\"}\n]\n```\n\n## File Upload\nWith the Crowdin Enterprise API, all files such as files for localization, screenshots, Glossaries, and Translation Memories should be first uploaded to the [_Storage_](#tag/Storage). After you upload file to the Storage it will have a unique storage id using which you can then add the file to the project.\n\nFor example, to upload a localization file to your project, you need to run the following sequence of API methods:\n * [_Add Storage_](#operation/api.storages.post) – upload localization file body to storage at Crowdin server\n * [_Add File_](#operation/api.projects.files.post) – define where to add the localization file with specific `storageId`\n\n## Asynchronous Operations\nMethods such as report generation, project build, and file download need some time to be completed and are finalized in several steps. It is what we call asynchronous operations. This  approach allows the application to work without interruptions while the method is running at the background.\n\nTo run asynchronous operations, 3 subsequent API methods are used:\nMethod to start operation – returns the status __Found__ if the resource you're requesting is already generated. Typically, __202 Accepted__ status is returned along with the operation identifier. The operation status is then checked with the help of this identifier.\nMethod to check the status of operation – returns  the completion percentage.\nMethod to get the temporary link for resource download – mostly used for export operations. When the operation is completed, you can run this method to get a temporary link for resource download.\n\n__Note:__ Download link is active for a few minutes.\n\nFor example, to download a Translation Memory (TM), you need to run following sequence of API methods:\n * [_Export TM_](#operation/api.tms.exports.post)\n * [_Check TM Export Status_](#operation/api.tms.exports.get)\n * [_Download TM_](#operation/api.tms.exports.getMany)\n\n## Sorting\nThe Crowdin API allows you to sort the endpoint results using the `orderBy` field (if available for the current endpoint).\nTo sort by multiple fields, add them separated by commas. To specify the sorting order, use `asc` or `desc` followed by a space after the sort field. If no sorting order is specified, ascending order (`asc`) is used by default.\n\nExample: `orderBy=createdAt desc,name,priority asc,title desc`\n\n## Rate Limits\nThe number of simultaneous API requests per account is 20 requests. Response code __429 Too Many Requests__ is returned when the limit is exceeded.\n\n## Crowdin API Clients\nThe Crowdin API clients are the lightweight interfaces developed for the Crowdin Enterprise API. They provide common services for making API requests.\n\nYou may find detailed information on each client in its respective GitHub repository:\n\n[_Crowdin JavaScript client_](https://github.com/crowdin/crowdin-api-client-js)\\\n[_Crowdin PHP client_](https://github.com/crowdin/crowdin-api-client-php)\\\n[_Crowdin Java client_](https://github.com/crowdin/crowdin-api-client-java)\\\n[_Crowdin Python client_](https://github.com/crowdin/crowdin-api-client-python)\\\n[_Crowdin Ruby client_](https://github.com/crowdin/crowdin-api-client-ruby)\\\n[_Crowdin .NET client_](https://github.com/crowdin/crowdin-api-client-dotnet)\\\n[_Crowdin Go client_](https://github.com/crowdin/crowdin-api-client-go)\n"
   termsOfService: 'https://support.crowdin.com/terms/'
   contact:
     email: support@crowdin.com
@@ -3248,20 +3248,26 @@ paths:
       tags:
         - Applications
       summary: 'Get Application Installation Update'
-      description: "**Required scopes:** `application.installation` (Read only).\n\nReturns the diff between the currently installed application and the latest cached manifest, tagged with `manifestHash` for optimistic-locking on apply."
+      description: "**Required scopes:** `application.installation` (Read only).\n\nReturns the diff between the installed application and the manifest served at the application's manifest URL. The manifest is fetched at request time. Pass the returned `manifestHash` to [Apply Application Installation Update](#operation/api.applications.installations.update.post) to apply exactly this manifest."
       operationId: api.applications.installations.update.get
       parameters:
         -
           $ref: '#/components/parameters/Identifier'
       responses:
         '200':
-          description: 'Application installation update'
+          description: 'Diff between the installed application and the manifest at its manifest URL'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApplicationInstallationUpdateResource'
+        '400':
+          description: 'The manifest URL could not be fetched or did not return a valid manifest'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResource'
         '404':
-          description: 'Application installation with specified identifier was not found, or no cached manifest is available yet'
+          description: 'Application installation with the specified identifier was not found, or the application has no manifest URL'
           content:
             application/json:
               schema:
@@ -3288,7 +3294,7 @@ paths:
       tags:
         - Applications
       summary: 'Apply Application Installation Update'
-      description: "**Required scopes:** `application.installation` (Read and Write).\n\nApply the latest cached manifest to an installed application. Requires `manifestHash` from a recent GET /update call as an optimistic-locking token. If the cached manifest has changed since, returns 409 with the fresh diff in the response body."
+      description: "**Required scopes:** `application.installation` (Read and Write).\n\nFetches the manifest from the application's manifest URL and applies it to the installed application. `manifestHash` must equal the hash of the fetched manifest, as returned by [Get Application Installation Update](#operation/api.applications.installations.update.get). If the manifest has changed since, nothing is applied and the response is `409` with the diff against the fetched manifest."
       operationId: api.applications.installations.update.post
       parameters:
         -
@@ -3301,25 +3307,25 @@ paths:
               $ref: '#/components/schemas/ApplicationInstallationApplyForm'
       responses:
         '200':
-          description: 'Application data'
+          description: 'Updated application installation'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApplicationInstallationResource'
         '400':
-          description: 'Invalid Request Parameters'
+          description: 'Invalid request parameters, or the manifest could not be fetched or applied'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResource'
         '404':
-          description: 'Application installation not found or no cached manifest available'
+          description: 'Application installation with the specified identifier was not found, or the application has no manifest URL'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundExceptionResource'
         '409':
-          description: 'manifestHash mismatch — cached manifest changed since diff was fetched. Response body carries the fresh diff so the client can re-render without a round trip.'
+          description: '`manifestHash` does not match the manifest at the manifest URL. The body carries the diff against that manifest'
           content:
             application/json:
               schema:
@@ -4852,6 +4858,185 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundExceptionResource'
+  '/projects/{projectId}/files/{fileId}/references':
+    get:
+      tags:
+        - 'Source Files'
+      summary: 'List Asset References'
+      description: "**Required scopes:** `project.source.file` (Read only).\n\nList all reference files for an asset"
+      operationId: api.projects.files.references.getMany
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          $ref: '#/components/parameters/FileId'
+        -
+          $ref: '#/components/parameters/PaginationLimit'
+        -
+          $ref: '#/components/parameters/PaginationOffset'
+      responses:
+        '200':
+          description: 'Asset references list'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetReferenceCollectionResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project or file with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+      x-doc-sections:
+        - file-based
+    post:
+      tags:
+        - 'Source Files'
+      summary: 'Add Asset Reference'
+      description: "**Required scopes:** `project.source.file` (Read and Write).\n\nUpload a reference file for an asset"
+      operationId: api.projects.files.references.post
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          $ref: '#/components/parameters/FileId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetReferenceCreateForm'
+      responses:
+        '201':
+          description: 'Asset reference was successfully created'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetReferenceResource'
+        '400':
+          description: 'Invalid Request Parameters'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project or file with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+      x-doc-sections:
+        - file-based
+  '/projects/{projectId}/files/{fileId}/references/{referenceId}':
+    get:
+      tags:
+        - 'Source Files'
+      summary: 'Get Asset Reference'
+      description: "**Required scopes:** `project.source.file` (Read only).\n\nGet information about a specific asset reference"
+      operationId: api.projects.files.references.get
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          $ref: '#/components/parameters/FileId'
+        -
+          name: referenceId
+          in: path
+          description: 'Reference Identifier'
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: 'Asset reference details'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetReferenceResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project, file, or reference with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+      x-doc-sections:
+        - file-based
+    delete:
+      tags:
+        - 'Source Files'
+      summary: 'Delete Asset Reference'
+      description: "**Required scopes:** `project.source.file` (Read and Write).\n\nDelete a reference file for an asset"
+      operationId: api.projects.files.references.delete
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          $ref: '#/components/parameters/FileId'
+        -
+          name: referenceId
+          in: path
+          description: 'Reference Identifier'
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: 'Asset reference was successfully deleted'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project, file, or reference with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+      x-doc-sections:
+        - file-based
   /organization/billing/cdn/usage:
     get:
       tags:
@@ -14166,74 +14351,58 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MethodNotAllowedExceptionResource'
-  '/projects/{projectId}/files/{fileId}/references':
+  '/projects/{projectId}/references':
     get:
       tags:
-        - 'Source Files'
-      summary: 'List Asset References'
-      description: "**Required scopes:** `project.source.file` (Read only).\n\nList all reference files for an asset"
-      operationId: api.projects.files.references.getMany
+        - References
+      summary: 'List References'
+      description: "**Required scopes:** `project.source.file` (Read only).\n\nReturns the references of the project: uploaded files and web links that give translators context for the strings of the files, directories, and branches they are attached to. Every reference of the project is returned by default, sorted by ID."
+      operationId: api.projects.references.getMany
       parameters:
         -
           $ref: '#/components/parameters/ProjectId'
         -
-          $ref: '#/components/parameters/FileId'
+          name: fileId
+          in: query
+          description: "Filter results to the references attached to this file directly, not through a directory or branch it is in. Get via [List Files](#operation/api.projects.files.getMany)\n\n__Note:__ Can't be used with `directoryId` or `branchId` in the same request"
+          schema:
+            type: integer
+          example: 44
+          x-doc-sections:
+            - file-based
+        -
+          name: directoryId
+          in: query
+          description: "Filter results to the references attached to this directory directly, not through a directory or branch it is in. Get via [List Directories](#operation/api.projects.directories.getMany)\n\n__Note:__ Can't be used with `fileId` or `branchId` in the same request"
+          schema:
+            type: integer
+          example: 4
+          x-doc-sections:
+            - file-based
+        -
+          name: branchId
+          in: query
+          description: "Filter results to the references attached to this branch directly. Get via [List Branches](#operation/api.projects.branches.getMany)\n\n__Note:__ Can't be used with `fileId` or `directoryId` in the same request"
+          schema:
+            type: integer
+          example: 6
+          x-doc-sections:
+            - file-based
+        -
+          $ref: '#/components/parameters/ReferenceCollectionOrderBy'
         -
           $ref: '#/components/parameters/PaginationLimit'
         -
           $ref: '#/components/parameters/PaginationOffset'
       responses:
         '200':
-          description: 'Asset references list'
+          description: References
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReferenceCollectionResource'
-        '401':
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthenticateError'
-        '403':
-          description: Forbidden
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ForbiddenExceptionResource'
-        '404':
-          description: 'Project or file with specified id was not found'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotFoundExceptionResource'
-      x-doc-sections:
-        - file-based
-    post:
-      tags:
-        - 'Source Files'
-      summary: 'Add Asset Reference'
-      description: "**Required scopes:** `project.source.file` (Read and Write).\n\nUpload a reference file for an asset"
-      operationId: api.projects.files.references.post
-      parameters:
-        -
-          $ref: '#/components/parameters/ProjectId'
-        -
-          $ref: '#/components/parameters/FileId'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReferenceCreateForm'
-      responses:
-        '201':
-          description: 'Asset reference was successfully created'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ReferenceResource'
         '400':
-          description: 'Invalid Request Parameters'
+          description: 'Invalid query, or the file, directory, or branch was not found in the project'
           content:
             application/json:
               schema:
@@ -14251,35 +14420,72 @@ paths:
               schema:
                 $ref: '#/components/schemas/ForbiddenExceptionResource'
         '404':
-          description: 'Project or file with specified id was not found'
+          description: 'Project with specified id was not found'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundExceptionResource'
-      x-doc-sections:
-        - file-based
-  '/projects/{projectId}/files/{fileId}/references/{referenceId}':
+    post:
+      tags:
+        - References
+      summary: 'Add Reference'
+      description: "**Required scopes:** `project.source.file` (Read and Write).\n\nAdds a file uploaded to the storage or a web link to the references of the project and attaches it to the files, directories, or branches given in the request body. A reference attached to nothing stays in the project, to be attached later via [Edit Reference](#operation/api.projects.references.patch).\n\n__Note:__ Nothing is added when one of the files, directories, or branches already holds 20 references"
+      operationId: api.projects.references.post
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferenceCreateForm'
+      responses:
+        '201':
+          description: 'Reference added'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceResource'
+        '400':
+          description: 'Invalid Request Body, or a file, directory, or branch already holds 20 references'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+  '/projects/{projectId}/references/{referenceId}':
     get:
       tags:
-        - 'Source Files'
-      summary: 'Get Asset Reference'
-      description: "**Required scopes:** `project.source.file` (Read only).\n\nGet information about a specific asset reference"
-      operationId: api.projects.files.references.get
+        - References
+      summary: 'Get Reference'
+      description: "**Required scopes:** `project.source.file` (Read only).\n\nReturns a reference of the project with the files, directories, and branches it is attached to."
+      operationId: api.projects.references.get
       parameters:
         -
           $ref: '#/components/parameters/ProjectId'
         -
-          $ref: '#/components/parameters/FileId'
-        -
-          name: referenceId
-          in: path
-          description: 'Reference Identifier'
-          required: true
-          schema:
-            type: integer
+          $ref: '#/components/parameters/ReferenceId'
       responses:
         '200':
-          description: 'Asset reference details'
+          description: Reference
           content:
             application/json:
               schema:
@@ -14297,34 +14503,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/ForbiddenExceptionResource'
         '404':
-          description: 'Project, file, or reference with specified id was not found'
+          description: 'Project or reference with specified id was not found'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundExceptionResource'
-      x-doc-sections:
-        - file-based
     delete:
       tags:
-        - 'Source Files'
-      summary: 'Delete Asset Reference'
-      description: "**Required scopes:** `project.source.file` (Read and Write).\n\nDelete a reference file for an asset"
-      operationId: api.projects.files.references.delete
+        - References
+      summary: 'Delete Reference'
+      description: "**Required scopes:** `project.source.file` (Read and Write).\n\nDeletes a reference from the project and from every file, directory, and branch it is attached to."
+      operationId: api.projects.references.delete
       parameters:
         -
           $ref: '#/components/parameters/ProjectId'
         -
-          $ref: '#/components/parameters/FileId'
-        -
-          name: referenceId
-          in: path
-          description: 'Reference Identifier'
-          required: true
-          schema:
-            type: integer
+          $ref: '#/components/parameters/ReferenceId'
       responses:
         '204':
-          description: 'Asset reference was successfully deleted'
+          description: 'Reference deleted'
         '401':
           description: Unauthorized
           content:
@@ -14338,13 +14535,102 @@ paths:
               schema:
                 $ref: '#/components/schemas/ForbiddenExceptionResource'
         '404':
-          description: 'Project, file, or reference with specified id was not found'
+          description: 'Project or reference with specified id was not found'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundExceptionResource'
-      x-doc-sections:
-        - file-based
+    patch:
+      tags:
+        - References
+      summary: 'Edit Reference'
+      description: "**Required scopes:** `project.source.file` (Read and Write).\n\nRenames a reference, changes its languages or the address of a link, or changes where it is attached. A `replace` of a list of IDs attaches the reference to the new files, directories, or branches and detaches it from the ones left out, in one step. Only the fields a `replace` names are checked and changed: the other lists of IDs and the languages stay as they are. A file reference keeps the extension of its uploaded file.\n\n__Note:__ Nothing is changed when one of the new files, directories, or branches already holds 20 references"
+      operationId: api.projects.references.patch
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          $ref: '#/components/parameters/ReferenceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferencePatch'
+      responses:
+        '200':
+          description: 'Reference edited'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferenceResource'
+        '400':
+          description: 'Invalid Request Body, or a file, directory, or branch already holds 20 references'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project or reference with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+  '/projects/{projectId}/references/{referenceId}/download':
+    get:
+      tags:
+        - References
+      summary: 'Download Reference'
+      description: "**Required scopes:** `project.source.file` (Read only).\n\nReturns a link to download the file of a reference as it was uploaded. The link expires in an hour.\n\n__Note:__ A link reference has no file to download"
+      operationId: api.projects.references.download.get
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+        -
+          $ref: '#/components/parameters/ReferenceId'
+      responses:
+        '200':
+          description: 'Download link'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadLinkResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project or reference with specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+        '422':
+          description: 'The reference is a link and has no file to download'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnprocessableEntityExceptionResource'
   /reports/archives:
     get:
       tags:
@@ -19100,9 +19386,9 @@ paths:
             application/json:
               schema:
                 oneOf:
-                  - { $ref: '#/components/schemas/PlainLanguageTranslationCollectionResource' }
-                  - { $ref: '#/components/schemas/PluralLanguageTranslationCollectionResource' }
-                  - { $ref: '#/components/schemas/IcuLanguageTranslationCollectionResource' }
+                  - { $ref: '#/components/schemas/EnterprisePlainLanguageTranslationCollectionResource' }
+                  - { $ref: '#/components/schemas/EnterprisePluralLanguageTranslationCollectionResource' }
+                  - { $ref: '#/components/schemas/EnterpriseIcuLanguageTranslationCollectionResource' }
                   - { $ref: '#/components/schemas/AssetLanguageTranslationCollectionResource' }
         '404':
           description: 'Project or language with specified id was not found'
@@ -19249,7 +19535,7 @@ paths:
       tags:
         - 'String/Asset Translations'
       summary: 'Add Translation'
-      description: '**Required scopes:** `project.translation` (Read and Write).'
+      description: "**Required scopes:** `project.translation` (Read and Write).\n\nSetting `fields` requires the Manager role or higher, or the Developer role."
       operationId: api.projects.translations.post
       parameters:
         -
@@ -19260,7 +19546,7 @@ paths:
             schema:
               oneOf:
                 -
-                  $ref: '#/components/schemas/TranslationCreateForm'
+                  $ref: '#/components/schemas/EnterpriseTranslationCreateForm'
                 -
                   $ref: '#/components/schemas/AssetTranslationCreateForm'
       responses:
@@ -19269,7 +19555,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TranslationResource'
+                $ref: '#/components/schemas/EnterpriseWrittenTranslationResource'
         '400':
           description: 'Invalid Request Parameters'
           content:
@@ -19388,7 +19674,7 @@ paths:
       tags:
         - 'String/Asset Translations'
       summary: 'Translation Batch Operations'
-      description: "**Required scopes:** `project.translation` (Read and Write).\n\nPerform batch operations on string and asset translations. Use the oneOf pattern:\n- **String type**: Use `stringId` with `text` and optional `pluralCategoryName`\n- **Asset type**: Use `fileId` with `storageId`"
+      description: "**Required scopes:** `project.translation` (Read and Write).\n\nPerform batch operations on string and asset translations. Use the oneOf pattern:\n- **String type**: Use `stringId` with `text` and optional `pluralCategoryName`\n- **Asset type**: Use `fileId` with `storageId`\n\nAn `add` operation that sets `fields` requires the Manager role or higher, or the Developer role. Custom fields are not supported for corrections of the source text: an operation that sets or removes the `fields` of a correction is rejected."
       operationId: api.projects.translations.patch
       parameters:
         -
@@ -19398,14 +19684,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TranslationMassPatch'
+              $ref: '#/components/schemas/EnterpriseTranslationMassPatch'
       responses:
         '200':
           description: 'Translations were successfully updated'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TranslationUpdatedCollectionResource'
+                $ref: '#/components/schemas/EnterpriseWrittenTranslationCollectionResource'
         '400':
           description: 'Invalid Request Parameters'
           content:
@@ -30571,7 +30857,7 @@ components:
         - manifestHash
       properties:
         manifestHash:
-          description: 'Hash of the manifest version the admin reviewed (from GET /update response). Must match the currently cached version, otherwise the apply request fails with 409.'
+          description: 'Hash of the manifest to apply. Get via [Get Application Installation Update](#operation/api.applications.installations.update.get). Must match the manifest currently at the manifest URL, otherwise the request fails with `409`'
           type: string
           example: 5536b952d54e0846b6fd69217f6eb7cfdcfba41774732926e1f0c1a158a6e405
       type: object
@@ -31159,9 +31445,8 @@ components:
           description: 'Hash of the latest manifest. Pass back in the apply request as `manifestHash`.'
           type: string
           example: 5536b952d54e0846b6fd69217f6eb7cfdcfba41774732926e1f0c1a158a6e405
-          nullable: true
         latestManifest:
-          description: 'Full latest manifest payload as fetched and cached by the cron. The client renders it install-modal-style and uses the diff collections (addedScopes/removedScopes/changedModules/...) as markers to label individual fields.'
+          description: 'Full latest manifest payload as fetched from the manifest URL. The client renders it install-modal-style and uses the diff collections (addedScopes/removedScopes/changedModules/...) as markers to label individual fields.'
           type: object
           nullable: true
         addedScopes:
@@ -32302,6 +32587,80 @@ components:
                 format: float
                 example: 4.1
             type: object
+      type: object
+    AssetReferenceCreateForm:
+      required:
+        - storageId
+        - name
+      properties:
+        storageId:
+          description: 'Storage Identifier. Get via [List Storages](#operation/api.storages.getMany)'
+          type: integer
+          example: 67890
+        name:
+          description: 'Reference file name'
+          type: string
+          example: design_reference.png
+      type: object
+    AssetReferenceCollectionResource:
+      description: 'List References'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/AssetReferenceResource'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+    AssetReferenceResource:
+      description: 'Asset Reference Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/Resource'
+        -
+          properties:
+            data:
+              $ref: '#/components/schemas/AssetReferenceResponseModel'
+    AssetReferenceResponseModel:
+      title: 'Asset Reference'
+      properties:
+        id:
+          type: integer
+          example: 123
+        name:
+          type: string
+          example: design_reference.png
+        url:
+          type: string
+          example: 'https://example.com/reference/design_reference.png'
+        user:
+          properties:
+            id:
+              type: integer
+              example: 1
+            username:
+              type: string
+              example: john_doe
+            fullName:
+              type: string
+              example: 'John Smith'
+            avatarUrl:
+              type: string
+              example: ''
+          type: object
+        createdAt:
+          type: string
+          format: date-time
+          example: '2019-09-20T11:05:24+00:00'
+        mimeType:
+          description: 'MIME type of the reference file'
+          type: string
+          example: image/png
       type: object
     BillingSettingsPatch:
       description: 'A JSON Patch document as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-3)'
@@ -34972,7 +35331,8 @@ components:
                   - userPopover
                   - stringEditModal
                   - stringDetails
-                  - translationUnderContent
+                  - translationDetails
+                  - translationListItem
                   - termDetails
                   - termEditModal
                   - conceptDetails
@@ -35013,7 +35373,8 @@ components:
                   - userPopover
                   - stringEditModal
                   - stringDetails
-                  - translationUnderContent
+                  - translationDetails
+                  - translationListItem
                   - termDetails
                   - termEditModal
                   - conceptDetails
@@ -35045,7 +35406,8 @@ components:
                   - userPopover
                   - stringEditModal
                   - stringDetails
-                  - translationUnderContent
+                  - translationDetails
+                  - translationListItem
                   - termDetails
                   - termEditModal
                   - conceptDetails
@@ -45282,22 +45644,141 @@ components:
           type: string
           example: "Spellcheck failed for the following word: 'локалзація'."
       type: object
-    ReferenceCreateForm:
+    ReferencePatch:
+      description: 'A JSON Patch document as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-3)'
+      type: array
+      items:
+        $ref: '#/components/schemas/ReferenceOperation'
+    ReferenceOperation:
+      description: 'A JSON Patch operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4)'
+      required:
+        - op
+        - path
+        - value
+      properties:
+        op:
+          description: 'Patch operation to perform. One of: `replace`, `test`'
+          type: string
+          enum:
+            - replace
+            - test
+          example: replace
+        path:
+          description: 'A JSON Pointer as defined by [RFC 6901](https://tools.ietf.org/html/rfc6901). `/url` applies to a link reference only. `/fileIds`, `/directoryIds`, and `/branchIds` take the whole list of IDs'
+          type: string
+          format: json-pointer
+          enum:
+            - /name
+            - /url
+            - /languageIds
+            - /fileIds
+            - /directoryIds
+            - /branchIds
+          example: /fileIds
+          x-doc-sections:
+            - file-based
+        value:
+          description: "New value: a string for `/name`, an `http` or `https` link of up to 1000 characters for `/url`, a list of language codes for `/languageIds` (empty for every language), a list of up to 1000 IDs for the others\n\n__Note:__ A list is emptied with `[]`; `null` is refused\n\n__Note:__ A language deleted since the reference was limited to it stays in the reference only while `/languageIds` is not replaced"
+          oneOf:
+            -
+              type: string
+            -
+              type: array
+              items:
+                type: string
+            -
+              type: array
+              items:
+                type: integer
+      type: object
+    ReferenceTargetsForm:
+      properties:
+        languageIds:
+          description: 'Codes of the project target languages the reference is for. Get via [Project Target Languages](#operation/api.projects.get). Empty or not set for every language'
+          type: array
+          items:
+            type: string
+          example:
+            - uk
+            - de
+        fileIds:
+          description: "IDs of the files to attach the reference to. Get via [List Files](#operation/api.projects.files.getMany). Not set for none. Up to 1000 IDs\n\n__Note:__ A file, directory, or branch holds up to 20 references"
+          type: array
+          items:
+            type: integer
+          maxItems: 1000
+          example:
+            - 44
+          x-doc-sections:
+            - file-based
+        directoryIds:
+          description: "IDs of the directories to attach the reference to; their files and nested directories show it as well. Get via [List Directories](#operation/api.projects.directories.getMany). Not set for none. Up to 1000 IDs\n\n__Note:__ A file, directory, or branch holds up to 20 references"
+          type: array
+          items:
+            type: integer
+          maxItems: 1000
+          example:
+            - 4
+          x-doc-sections:
+            - file-based
+        branchIds:
+          description: "IDs of the branches to attach the reference to; their files and directories show it as well. Get via [List Branches](#operation/api.projects.branches.getMany). Not set for none. Up to 1000 IDs\n\n__Note:__ A file, directory, or branch holds up to 20 references"
+          type: array
+          items:
+            type: integer
+          maxItems: 1000
+          example:
+            - 6
+          x-doc-sections:
+            - file-based
+      type: object
+    ReferenceFileCreateForm:
+      title: File
       required:
         - storageId
-        - name
-      properties:
-        storageId:
-          description: 'Storage Identifier. Get via [List Storages](#operation/api.storages.getMany)'
-          type: integer
-          example: 67890
-        name:
-          description: 'Reference file name'
-          type: string
-          example: design_reference.png
       type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ReferenceTargetsForm'
+        -
+          properties:
+            storageId:
+              description: 'ID of the uploaded file. Get via [Add Storage](#operation/api.storages.post)'
+              type: integer
+              example: 61
+            name:
+              description: 'Reference name, up to 255 characters. The extension of the uploaded file is added when the name has another one. Default is the name of the uploaded file'
+              type: string
+              maxLength: 255
+              example: 'Checkout tone of voice'
+    ReferenceLinkCreateForm:
+      title: Link
+      required:
+        - url
+        - name
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ReferenceTargetsForm'
+        -
+          properties:
+            url:
+              description: 'Address of the page, an `http` or `https` link of up to 1000 characters'
+              type: string
+              maxLength: 1000
+              example: 'https://example.com/brand-voice'
+            name:
+              description: 'Reference name, up to 255 characters'
+              type: string
+              maxLength: 255
+              example: 'Brand voice'
+    ReferenceCreateForm:
+      oneOf:
+        -
+          $ref: '#/components/schemas/ReferenceFileCreateForm'
+        -
+          $ref: '#/components/schemas/ReferenceLinkCreateForm'
     ReferenceCollectionResource:
-      description: 'List References'
       type: object
       allOf:
         -
@@ -45311,7 +45792,6 @@ components:
             pagination:
               $ref: '#/components/schemas/Pagination'
     ReferenceResource:
-      description: 'Asset Reference Resource'
       type: object
       allOf:
         -
@@ -45319,42 +45799,77 @@ components:
         -
           properties:
             data:
-              $ref: '#/components/schemas/ReferenceResponseModel'
-    ReferenceResponseModel:
-      title: 'Asset Reference'
+              $ref: '#/components/schemas/Reference'
+    Reference:
+      title: Reference
       properties:
         id:
+          description: 'ID of the reference'
           type: integer
-          example: 123
+          example: 12
+        userId:
+          description: 'ID of the user who added the reference. Get via [List Project Members](#operation/api.projects.members.getMany)'
+          type: integer
+          example: 5
+        type:
+          description: 'Kind of the reference. One of: `file` for an uploaded file, `link` for a web page'
+          type: string
+          enum:
+            - file
+            - link
+          example: link
         name:
+          description: 'Name of the reference; for a file it ends with the extension of the uploaded file'
           type: string
-          example: design_reference.png
+          example: 'Brand voice'
         url:
+          description: 'Address of the web page. `null` for a file; get its download link via [Download Reference](#operation/api.projects.references.download.get)'
           type: string
-          example: 'https://example.com/reference/design_reference.png'
-        user:
-          properties:
-            id:
-              type: integer
-              example: 1
-            username:
-              type: string
-              example: john_doe
-            fullName:
-              type: string
-              example: 'John Smith'
-            avatarUrl:
-              type: string
-              example: ''
-          type: object
+          example: 'https://example.com/brand-voice'
+          nullable: true
+        languageIds:
+          description: "Codes of the target languages the reference is shown for. Empty when it is shown for every language\n\n__Note:__ A language deleted since the reference was limited to it is left out of the list, while the reference stays limited to it. A reference limited only to deleted languages answers an empty list and is shown for none"
+          type: array
+          items:
+            type: string
+          example:
+            - uk
+        fileIds:
+          description: 'IDs of the files the reference is attached to directly. Get via [List Files](#operation/api.projects.files.getMany)'
+          type: array
+          items:
+            type: integer
+          example:
+            - 44
+          x-doc-sections:
+            - file-based
+        directoryIds:
+          description: 'IDs of the directories the reference is attached to directly. Get via [List Directories](#operation/api.projects.directories.getMany)'
+          type: array
+          items:
+            type: integer
+          example:
+            - 4
+          x-doc-sections:
+            - file-based
+        branchIds:
+          description: 'IDs of the branches the reference is attached to directly. Get via [List Branches](#operation/api.projects.branches.getMany)'
+          type: array
+          items:
+            type: integer
+          example: []
+          x-doc-sections:
+            - file-based
         createdAt:
+          description: 'Date the reference was added, in ISO 8601 format'
           type: string
           format: date-time
-          example: '2019-09-20T11:05:24+00:00'
-        mimeType:
-          description: 'MIME type of the reference file'
+          example: '2026-12-04T10:15:02+00:00'
+        updatedAt:
+          description: 'Date the name, languages, or link address of the reference last changed, in ISO 8601 format. Attaching or detaching the reference does not change it'
           type: string
-          example: image/png
+          format: date-time
+          example: '2026-12-04T11:40:27+00:00'
       type: object
     ReportGlobalSettingsTemplatePatch:
       description: 'A JSON Patch document as defined by <a href="https://tools.ietf.org/html/rfc6902#section-3" target="_blank">RFC 6902</a>'
@@ -52202,11 +52717,37 @@ components:
                 - /-
             value:
               type: object
-    TranslationMassPatch:
+    EnterpriseWrittenTranslationResource:
+      description: 'Translation Resource (can be either string or asset translation)'
+      type: object
+      oneOf:
+        -
+          $ref: '#/components/schemas/EnterpriseWrittenStringTranslationResource'
+        -
+          $ref: '#/components/schemas/AssetTranslationResource'
+    EnterpriseWrittenStringTranslationResource:
+      description: 'String Translation Resource'
+      properties:
+        data:
+          $ref: '#/components/schemas/EnterpriseWrittenStringTranslation'
+      type: object
+    EnterpriseWrittenTranslationCollectionResource:
+      description: 'Translation Collection Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/EnterpriseWrittenTranslationResource'
+    EnterpriseTranslationMassPatch:
       description: 'A JSON Patch document as defined by <a href="https://tools.ietf.org/html/rfc6902#section-3" target="_blank">RFC 6902</a>'
       type: array
       items:
-        $ref: '#/components/schemas/TranslationMassOperation'
+        $ref: '#/components/schemas/EnterpriseTranslationMassOperation'
       example:
         -
           op: add
@@ -52230,9 +52771,22 @@ components:
           value:
             text: 'new translation text'
         -
+          op: replace
+          path: /2814/fields
+          value:
+            qe-score: 87
+            verdict: Good
+        -
+          op: replace
+          path: /2816/fields/qe-score
+          value: 87
+        -
+          op: remove
+          path: /2816/fields/verdict
+        -
           op: remove
           path: /2815
-    TranslationMassOperation:
+    EnterpriseTranslationMassOperation:
       description: 'A JSON Patch (222) operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4)'
       required:
         - op
@@ -52249,56 +52803,63 @@ components:
       discriminator:
         propertyName: op
         mapping:
-          remove: '#/components/schemas/TranslationMassOperationRemove'
-          add: '#/components/schemas/TranslationMassOperationAdd'
-          replace: '#/components/schemas/TranslationMassOperationReplace'
-    TranslationMassOperationRemove:
+          remove: '#/components/schemas/EnterpriseTranslationMassOperationRemove'
+          add: '#/components/schemas/EnterpriseTranslationMassOperationAdd'
+          replace: '#/components/schemas/EnterpriseTranslationMassOperationReplace'
+    EnterpriseTranslationMassOperationRemove:
       description: 'A JSON Patch `Remove` operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4.3)'
       type: object
       allOf:
         -
-          $ref: '#/components/schemas/TranslationMassOperation'
+          $ref: '#/components/schemas/EnterpriseTranslationMassOperation'
         -
           properties:
             path:
-              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              description: "A JSON Pointer as defined by <a href=\"https://tools.ietf.org/html/rfc6901\" target=\"_blank\">RFC 6901</a>.\n\n- `/{translationId}` deletes the translation\n- `/{translationId}/fields/{fieldSlug}` removes the value of one custom field and leaves the other fields and the translation as they are; a field that has no value stays as it is\n\nThe custom field path requires the Manager role or higher, or the Developer role, and applies to an approved translation too."
               type: string
               format: json-pointer
               enum:
                 - '/{translationId}'
-    TranslationMassOperationReplace:
+                - '/{translationId}/fields/{fieldSlug}'
+    EnterpriseTranslationMassOperationReplace:
       description: 'A JSON Patch `Replace` operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4.3)'
       required:
         - value
       type: object
       allOf:
         -
-          $ref: '#/components/schemas/TranslationMassOperation'
+          $ref: '#/components/schemas/EnterpriseTranslationMassOperation'
         -
           properties:
             path:
-              description: 'A JSON Pointer as defined by <a href="https://tools.ietf.org/html/rfc6901" target="_blank">RFC 6901</a>'
+              description: "A JSON Pointer as defined by <a href=\"https://tools.ietf.org/html/rfc6901\" target=\"_blank\">RFC 6901</a>.\n\n- `/{translationId}` replaces the translation text\n- `/{translationId}/fields` replaces all custom field values of the translation; a field left out is cleared\n- `/{translationId}/fields/{fieldSlug}` replaces the value of one custom field\n\nThe custom fields paths require the Manager role or higher, or the Developer role, and do not change the translation text, so they apply to an approved translation too."
               type: string
               format: json-pointer
               enum:
                 - '/{translationId}'
+                - '/{translationId}/fields'
+                - '/{translationId}/fields/{fieldSlug}'
             value:
-              required:
-                - text
-              properties:
-                text:
-                  description: 'Updated translation text'
-                  type: string
-                  example: 'new translation text'
-              type: object
-    TranslationMassOperationAdd:
+              oneOf:
+                -
+                  title: 'Translation text'
+                  required: [text]
+                  properties: { text: { description: 'Updated translation text', type: string, example: 'new translation text' } }
+                  type: object
+                -
+                  $ref: '#/components/schemas/EnterpriseAdditionalFields'
+                -
+                  title: 'Custom field value'
+                  description: 'For `/{translationId}/fields/{fieldSlug}`: a value of the type the field holds'
+                  example: 87
+    EnterpriseTranslationMassOperationAdd:
       description: 'A JSON Patch `Add` operation as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-4.3)'
       required:
         - value
       type: object
       allOf:
         -
-          $ref: '#/components/schemas/TranslationMassOperation'
+          $ref: '#/components/schemas/EnterpriseTranslationMassOperation'
         -
           properties:
             path:
@@ -52311,7 +52872,7 @@ components:
               type: object
               oneOf:
                 -
-                  $ref: '#/components/schemas/TranslationCreateForm'
+                  $ref: '#/components/schemas/EnterpriseTranslationCreateForm'
                 -
                   $ref: '#/components/schemas/AssetTranslationCreateForm'
     AssetTranslationCreateForm:
@@ -52376,6 +52937,20 @@ components:
               example: 35
           type: object
           additionalProperties: false
+    EnterpriseTranslationCreateForm:
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/TranslationCreateForm'
+        -
+          $ref: '#/components/schemas/TranslationCreateForm'
+        -
+          properties:
+            fields:
+              oneOf:
+                -
+                  $ref: '#/components/schemas/EnterpriseAdditionalFields'
+              nullable: true
     TranslationAlignmentForm:
       required:
         - sourceLanguageId
@@ -52528,6 +53103,87 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/StringCorrection'
+    EnterprisePlainLanguageTranslationCollectionResource:
+      title: 'Plain language translations'
+      description: 'Plain Language Translation Collection Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/EnterprisePlainLanguageTranslationResource'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+    EnterprisePluralLanguageTranslationCollectionResource:
+      title: 'Plural language translations'
+      description: 'Plural Language Translation Collection Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/EnterprisePluralLanguageTranslationResource'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+    EnterpriseIcuLanguageTranslationCollectionResource:
+      title: 'ICU language translations'
+      description: 'ICU Language Translation Collection Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/EnterpriseIcuLanguageTranslationResource'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+    EnterprisePlainLanguageTranslationResource:
+      description: 'Plain Language Translation Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/Resource'
+        -
+          properties:
+            data:
+              $ref: '#/components/schemas/EnterprisePlainLanguageTranslation'
+    EnterprisePluralLanguageTranslationResource:
+      description: 'Plural Language Translation Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/Resource'
+        -
+          properties:
+            data:
+              $ref: '#/components/schemas/EnterprisePluralLanguageTranslation'
+    EnterpriseIcuLanguageTranslationResource:
+      description: 'ICU Language Translation Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/Resource'
+        -
+          properties:
+            data:
+              $ref: '#/components/schemas/EnterpriseIcuLanguageTranslation'
     EnterpriseTranslationApprovalCollectionResource:
       description: 'List Enterprise Translation Approvals'
       type: object
@@ -52608,57 +53264,6 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/EnterpriseSearchTranslation'
-    PlainLanguageTranslationCollectionResource:
-      title: 'Plain language translations'
-      description: 'Plain Language Translation Collection Resource'
-      type: object
-      allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
-        -
-          $ref: '#/components/schemas/CollectionResource'
-        -
-          properties:
-            data:
-              type: array
-              items:
-                $ref: '#/components/schemas/PlainLanguageTranslationResource'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
-    PluralLanguageTranslationCollectionResource:
-      title: 'Plural language translations'
-      description: 'Plural Language Translation Collection Resource'
-      type: object
-      allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
-        -
-          $ref: '#/components/schemas/CollectionResource'
-        -
-          properties:
-            data:
-              type: array
-              items:
-                $ref: '#/components/schemas/PluralLanguageTranslationResource'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
-    IcuLanguageTranslationCollectionResource:
-      title: 'ICU language translations'
-      description: 'ICU Language Translation Collection Resource'
-      type: object
-      allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
-        -
-          $ref: '#/components/schemas/CollectionResource'
-        -
-          properties:
-            data:
-              type: array
-              items:
-                $ref: '#/components/schemas/IcuLanguageTranslationResource'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
     AssetLanguageTranslationCollectionResource:
       title: 'Asset language translations'
       description: 'Asset Language Translation Collection Resource'
@@ -52674,36 +53279,6 @@ components:
                 $ref: '#/components/schemas/AssetLanguageTranslationResource'
             pagination:
               $ref: '#/components/schemas/Pagination'
-    PlainLanguageTranslationResource:
-      description: 'Plain Language Translation Resource'
-      type: object
-      allOf:
-        -
-          $ref: '#/components/schemas/Resource'
-        -
-          properties:
-            data:
-              $ref: '#/components/schemas/PlainLanguageTranslation'
-    PluralLanguageTranslationResource:
-      description: 'Plural Language Translation Resource'
-      type: object
-      allOf:
-        -
-          $ref: '#/components/schemas/Resource'
-        -
-          properties:
-            data:
-              $ref: '#/components/schemas/PluralLanguageTranslation'
-    IcuLanguageTranslationResource:
-      description: 'ICU Language Translation Resource'
-      type: object
-      allOf:
-        -
-          $ref: '#/components/schemas/Resource'
-        -
-          properties:
-            data:
-              $ref: '#/components/schemas/IcuLanguageTranslation'
     AssetLanguageTranslationResource:
       description: 'Asset Language Translation Resource'
       type: object
@@ -52825,20 +53400,6 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/AssetTranslation'
-    TranslationUpdatedCollectionResource:
-      description: 'Translation Approval Collection Resource'
-      type: object
-      allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
-        -
-          $ref: '#/components/schemas/CollectionResource'
-        -
-          properties:
-            data:
-              type: array
-              items:
-                $ref: '#/components/schemas/TranslationResource'
     TranslationVoteCollectionResource:
       description: 'List Translation Votes'
       type: object
@@ -53022,6 +53583,41 @@ components:
               description: 'Workflow Step Identifier'
               type: integer
               example: 0
+    EnterpriseIcuLanguageTranslation:
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/IcuLanguageTranslation'
+        -
+          $ref: '#/components/schemas/IcuLanguageTranslation'
+        -
+          properties:
+            fields:
+              $ref: '#/components/schemas/EnterpriseAdditionalFields'
+    EnterprisePlainLanguageTranslation:
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/PlainLanguageTranslation'
+        -
+          $ref: '#/components/schemas/PlainLanguageTranslation'
+        -
+          properties:
+            fields:
+              $ref: '#/components/schemas/EnterpriseAdditionalFields'
+    EnterprisePluralLanguageTranslation:
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/PluralLanguageTranslation'
+        -
+          $ref: '#/components/schemas/PluralLanguageTranslation'
+        -
+          properties:
+            plurals:
+              type: array
+              items:
+                $ref: '#/components/schemas/EnterprisePluralSuggestionOfLanguageTranslation'
     EnterpriseSearchTranslation:
       title: 'Search Translation'
       type: object
@@ -53072,6 +53668,20 @@ components:
               description: 'Workflow Step Identifier'
               type: integer
               example: 77
+            fields:
+              $ref: '#/components/schemas/EnterpriseAdditionalFields'
+    EnterpriseWrittenStringTranslation:
+      title: 'Enterprise String Translation (write response)'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/StringTranslation'
+        -
+          $ref: '#/components/schemas/StringTranslation'
+        -
+          properties:
+            fields:
+              $ref: '#/components/schemas/EnterpriseAdditionalFields'
     IcuLanguageTranslation:
       type: object
       allOf:
@@ -53194,6 +53804,17 @@ components:
                 - passed
                 - incomplete
               example: passed
+    EnterprisePluralSuggestionOfLanguageTranslation:
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/PluralSuggestionOfLanguageTranslation'
+        -
+          $ref: '#/components/schemas/PluralSuggestionOfLanguageTranslation'
+        -
+          properties:
+            fields:
+              $ref: '#/components/schemas/EnterpriseAdditionalFields'
     PluralSuggestionOfLanguageTranslation:
       type: object
       allOf:
@@ -60972,6 +61593,18 @@ components:
           - ai
           - outdated
         example: 'variables,tags'
+    ReferenceCollectionOrderBy:
+      name: orderBy
+      in: query
+      description: 'Read more about [sorting rules](#section/Introduction/Sorting). Default is `id`'
+      schema:
+        type: string
+        default: id
+        enum:
+          - id
+          - name
+          - createdAt
+      example: 'createdAt desc,name'
     StringReplacementId:
       name: replacementId
       in: path
@@ -61100,6 +61733,14 @@ components:
       required: true
       schema:
         type: integer
+    ReferenceId:
+      name: referenceId
+      in: path
+      description: 'ID of the reference. Get via [List References](#operation/api.projects.references.getMany)'
+      required: true
+      schema:
+        type: integer
+      example: 12
     QueryUserId:
       name: userId
       in: query
@@ -61779,6 +62420,9 @@ tags:
   -
     name: Screenshots
     description: "\nScreenshots provide translators with additional context for the source strings. Screenshot tags allow specifying which source strings are displayed on each screenshot.\n\nUse API to manage screenshots and their tags.\n"
+  -
+    name: References
+    description: "\nReferences are files and web links that give translators context for the strings of the files, directories, and branches they are attached to.\n\nUse API to manage references, attach them to files, directories, and branches, and get their files.\n"
   -
     name: Labels
     description: "\nLabels help you organize and group strings in your project.\n\nUse API to manage labels and to assign them to strings and screenshots.\n"
