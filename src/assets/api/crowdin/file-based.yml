@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: 'Crowdin API'
-  description: "\n# Introduction\nWelcome to the Crowdin API documentation.\n\nOur API is a full-featured RESTful API that helps you to integrate localization into your development process. The endpoints that we use allow you to easily make calls to retrieve information and to execute actions needed.\n\nMost of the functionality of Crowdin is available through the API. It allows you to create projects for translations, add and update files, download translations, and much more. In this way, you can script the complex actions that your situation requires.\n\n## Authorization\nTo work with the Crowdin API, use one of the following access tokens:\n * [_Personal Access Token_](https://support.crowdin.com/account-settings/#personal-access-tokens)\n * [_OAuth Access Token_](https://developer.crowdin.com/authorizing-oauth-apps/#make-requests-to-the-api-with-the-access-token-returned)\n\nMake sure to use the following __header__ in your requests:\n\n`Authorization: Bearer <ACCESS_TOKEN>`\n\nResponses in case authorization fail:\n\n__401 Unauthorized__\n```\n{\n  \"error\": {\n    \"message\": \"Unauthorized\",\n    \"code\": 401\n  }\n}\n```\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed space for your token\",\n    \"code\": 403\n  }\n}\n```\n\n## Scopes\nSome endpoints may require specific scopes to be granted to your access token. Each endpoint's documentation indicates the required scope (e.g., `project` or `project.settings`). Learn more: [_Understanding Scopes_](https://support.crowdin.com/developer/understanding-scopes/)\n\nIf you attempt to access an endpoint without the required scope, you will receive the following response:\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed endpoint for token scopes\",\n    \"code\": 403\n  }\n}\n```\n\n## Making Requests\nAll requests should be made using the HTTPS protocol so that traffic is encrypted. The interface responds to different methods depending on the action required.\n\nWhen a request is successful, a response will typically be sent back in the form of a JSON object. If you specify `Accept` header response will be `application/json`. It's not required to specify `Accept` header so you can leave it empty.\n\nThe API expects all writing requests (_POST_, _PUT_, _PATCH_) in JSON format with the `Content-Type: application/json` header. This ensures that your request is interpreted correctly.\n\n__Note:__ `Content-Type` header can be different (e.g. `image/jpeg`, `text/csv`) if you upload the file using _POST_ methods with a specified content type.\n\nRESTful APIs enable you to call individual API endpoints to perform the following requests:\n\n<span class='http-method method-list get'>GET</span> - for simple retrieval of information about source files, translations, or projects. The information you request will be returned to you as a JSON object. The attributes defined by the JSON object can be used to form additional requests.\\\n<span class='http-method method-list post'>POST</span> - to create or add a new element. This request includes all of the attributes necessary to create a new object.\\\n<span class='http-method method-list put'>PUT</span> - to update or replace the specific element. This request sets the state of the target using the provided values, regardless of their current values.\\\n<span class='http-method method-list patch'>PATCH</span> - to edit some specific fields of an entity. With these requests, you only need to provide the data you want to change.\\\n<span class='http-method method-list delete'>DELETE</span> - to remove element from your account. Request works if specified object is found. If it is not found, the operation will return a response indicating that the object was not found.\n\nFor example, to edit the name and description of a project, where the requested resource is the project with `id` = 1, the request is the following:\n\n__Example Endpoint__\n<div class='well well-sm'>\n<span class='http-method patch'>PATCH</span> https://api.crowdin.com/api/v2/<span class='api-section-block-highlighted'>projects/1</span>\n</div>\n\nwhere <span class='api-section-block-highlighted'>projects/1</span> is the requested resource.\n\n__Content-Type header:__ `application/json`\n\n__Request body__\n```\n[\n  {\"op\":\"replace\", \"path\":\"/name\", \"value\":\"Project new name\"},\n  {\"op\":\"replace\", \"path\":\"/description\", \"value\":\"New description for the project\"}\n]\n```\n\n## File Upload\nWith the Crowdin API, all files such as files for localization, screenshots, Glossaries, and Translation Memories should be first uploaded to the [Storage](#tag/Storage). After you upload file to the Storage it will have a unique storage id using which you can then add the file to the project.\n\nFor example, to upload a localization file to your project, you need to run the following sequence of API methods:\n * [_Add Storage_](#operation/api.storages.post) – upload localization file body to storage at Crowdin server\n * [_Add File_](#operation/api.projects.files.post) – define where to add the localization file with specific `storageId`\n\n## Asynchronous Operations\nMethods such as report generation, project build, and file download need some time to be completed and are finalized in several steps. It is what we call asynchronous operations. This  approach allows the application to work without interruptions while the method is running at the background.\n\nTo run asynchronous operations, 3 subsequent API methods are used:\n * Method to start operation – returns the status __Found__ if the resource you're requesting is already generated. Typically, __202 Accepted__ status is returned along with the operation identifier. The operation status is then checked with the help of this identifier.\n * Method to check the status of operation – returns  the completion percentage.\n * Method to get the temporary link for resource download – mostly used for export operations. When the operation is completed, you can run this method to get a temporary link for resource download.\n\n__Note:__ Download link is active for a few minutes.\n\nFor example, to download a Translation Memory (TM), you need to run following sequence of API methods:\n * [_Export TM_](#operation/api.tms.exports.post)\n * [_Check TM Export Status_](#operation/api.tms.exports.get)\n * [_Download TM_](#operation/api.tms.exports.getMany)\n\n## Sorting\nThe Crowdin API allows you to sort the endpoint results using the `orderBy` field (if available for the current endpoint).\nTo sort by multiple fields, add them separated by commas. To specify the sorting order, use `asc` or `desc` followed by a space after the sort field. If no sorting order is specified, ascending order (`asc`) is used by default.\n\nExample: `orderBy=createdAt desc,name,priority asc,title desc`\n\n## Rate Limits\nThe number of simultaneous API requests per account is 20 requests. This includes requests from all tokens created under a single account (e.g., 20 requests from one token, 10 requests from two separate tokens, or 1 request from 20 separate tokens).\n\nResponse code __429 Too Many Requests__ is returned when the limit is exceeded.\n\n## Crowdin API Clients\nThe Crowdin API clients are the lightweight interfaces developed for the Crowdin API. They provide common services for making API requests.\n\nYou may find detailed information on each client in its respective GitHub repository:\n\n[_Crowdin JavaScript client_](https://github.com/crowdin/crowdin-api-client-js)\\\n[_Crowdin PHP client_](https://github.com/crowdin/crowdin-api-client-php)\\\n[_Crowdin Java client_](https://github.com/crowdin/crowdin-api-client-java)\\\n[_Crowdin Python client_](https://github.com/crowdin/crowdin-api-client-python)\\\n[_Crowdin Ruby client_](https://github.com/crowdin/crowdin-api-client-ruby)\\\n[_Crowdin .NET client_](https://github.com/crowdin/crowdin-api-client-dotnet)\\\n[_Crowdin Go client_](https://github.com/crowdin/crowdin-api-client-go)\n\n"
+  description: "\n# Introduction\nWelcome to the Crowdin API documentation.\n\nOur API is a full-featured RESTful API that helps you to integrate localization into your development process. The endpoints that we use allow you to easily make calls to retrieve information and to execute actions needed.\n\nMost of the functionality of Crowdin is available through the API. It allows you to create projects for translations, add and update files, download translations, and much more. In this way, you can script the complex actions that your situation requires.\n\n## Authorization\nTo work with the Crowdin API, use one of the following access tokens:\n * [_Personal Access Token_](https://support.crowdin.com/account-settings/#personal-access-tokens)\n * [_OAuth Access Token_](https://developer.crowdin.com/authorizing-oauth-apps/#make-requests-to-the-api-with-the-access-token-returned)\n\nMake sure to use the following __header__ in your requests:\n\n`Authorization: Bearer <ACCESS_TOKEN>`\n\nResponses in case authorization fail:\n\n__401 Unauthorized__\n```\n{\n  \"error\": {\n    \"message\": \"Unauthorized\",\n    \"code\": 401\n  }\n}\n```\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed space for your token\",\n    \"code\": 403\n  }\n}\n```\n\n## Scopes\nSome endpoints may require specific scopes to be granted to your access token. Each endpoint's documentation indicates the required scope (e.g., `project` or `project.settings`). Learn more: [_Understanding Scopes_](https://support.crowdin.com/developer/understanding-scopes/)\n\nIf you attempt to access an endpoint without the required scope, you will receive the following response:\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed endpoint for token scopes\",\n    \"code\": 403\n  }\n}\n```\n\n## Making Requests\nAll requests should be made using the HTTPS protocol so that traffic is encrypted. The interface responds to different methods depending on the action required.\n\nWhen a request is successful, a response will typically be sent back in the form of a JSON object. If you specify `Accept` header response will be `application/json`. It's not required to specify `Accept` header so you can leave it empty.\n\nThe API expects all writing requests (_POST_, _PUT_, _PATCH_) in JSON format with the `Content-Type: application/json` header. This ensures that your request is interpreted correctly.\n\n__Note:__ `Content-Type` header can be different (e.g. `image/jpeg`, `text/csv`) if you upload the file using _POST_ methods with a specified content type.\n\nRESTful APIs enable you to call individual API endpoints to perform the following requests:\n\n<span class='http-method method-list get'>GET</span> - for simple retrieval of information about source files, translations, or projects. The information you request will be returned to you as a JSON object. The attributes defined by the JSON object can be used to form additional requests.\\\n<span class='http-method method-list post'>POST</span> - to create or add a new element. This request includes all of the attributes necessary to create a new object.\\\n<span class='http-method method-list put'>PUT</span> - to update or replace the specific element. This request sets the state of the target using the provided values, regardless of their current values.\\\n<span class='http-method method-list patch'>PATCH</span> - to edit some specific fields of an entity. With these requests, you only need to provide the data you want to change.\\\n<span class='http-method method-list delete'>DELETE</span> - to remove element from your account. Request works if specified object is found. If it is not found, the operation will return a response indicating that the object was not found.\n\nFor example, to edit the name and description of a project, where the requested resource is the project with `id` = 1, the request is the following:\n\n__Example Endpoint__\n<div class='well well-sm'>\n<span class='http-method patch'>PATCH</span> https://api.crowdin.com/api/v2/<span class='api-section-block-highlighted'>projects/1</span>\n</div>\n\nwhere <span class='api-section-block-highlighted'>projects/1</span> is the requested resource.\n\n__Content-Type header:__ `application/json`\n\n__Request body__\n```\n[\n  {\"op\":\"replace\", \"path\":\"/name\", \"value\":\"Project new name\"},\n  {\"op\":\"replace\", \"path\":\"/description\", \"value\":\"New description for the project\"}\n]\n```\n\n## File Upload\nWith the Crowdin API, all files such as files for localization, screenshots, Glossaries, and Translation Memories should be first uploaded to the [Storage](#tag/Storage). After you upload file to the Storage it will have a unique storage id using which you can then add the file to the project.\n\nFor example, to upload a localization file to your project, you need to run the following sequence of API methods:\n * [_Add Storage_](#operation/api.storages.post) – upload localization file body to storage at Crowdin server\n * [_Add File_](#operation/api.projects.files.post) – define where to add the localization file with specific `storageId`\n\n## Asynchronous Operations\nMethods such as report generation, project build, and file download need some time to be completed and are finalized in several steps. It is what we call asynchronous operations. This  approach allows the application to work without interruptions while the method is running at the background.\n\nTo run asynchronous operations, 3 subsequent API methods are used:\n * Method to start operation – returns the status __Found__ if the resource you're requesting is already generated. Typically, __202 Accepted__ status is returned along with the operation identifier. The operation status is then checked with the help of this identifier.\n * Method to check the status of operation – returns  the completion percentage.\n * Method to get the temporary link for resource download – mostly used for export operations. When the operation is completed, you can run this method to get a temporary link for resource download.\n\n__Note:__ Download link is active for a few minutes.\n\nFor example, to download a Translation Memory (TM), you need to run following sequence of API methods:\n * [_Export TM_](#operation/api.tms.exports.post)\n * [_Check TM Export Status_](#operation/api.tms.exports.get)\n * [_Download TM_](#operation/api.tms.exports.download.download)\n\n## Sorting\nThe Crowdin API allows you to sort the endpoint results using the `orderBy` field (if available for the current endpoint).\nTo sort by multiple fields, add them separated by commas. To specify the sorting order, use `asc` or `desc` followed by a space after the sort field. If no sorting order is specified, ascending order (`asc`) is used by default.\n\nExample: `orderBy=createdAt desc,name,priority asc,title desc`\n\n## Rate Limits\nThe number of simultaneous API requests per account is 20 requests. This includes requests from all tokens created under a single account (e.g., 20 requests from one token, 10 requests from two separate tokens, or 1 request from 20 separate tokens).\n\nResponse code __429 Too Many Requests__ is returned when the limit is exceeded.\n\n## Crowdin API Clients\nThe Crowdin API clients are the lightweight interfaces developed for the Crowdin API. They provide common services for making API requests.\n\nYou may find detailed information on each client in its respective GitHub repository:\n\n[_Crowdin JavaScript client_](https://github.com/crowdin/crowdin-api-client-js)\\\n[_Crowdin PHP client_](https://github.com/crowdin/crowdin-api-client-php)\\\n[_Crowdin Java client_](https://github.com/crowdin/crowdin-api-client-java)\\\n[_Crowdin Python client_](https://github.com/crowdin/crowdin-api-client-python)\\\n[_Crowdin Ruby client_](https://github.com/crowdin/crowdin-api-client-ruby)\\\n[_Crowdin .NET client_](https://github.com/crowdin/crowdin-api-client-dotnet)\\\n[_Crowdin Go client_](https://github.com/crowdin/crowdin-api-client-go)\n\n"
   termsOfService: 'https://support.crowdin.com/terms/'
   contact:
     email: support@crowdin.com
@@ -2902,7 +2902,7 @@ paths:
         -
           name: userId
           in: query
-          description: 'Filter by the user attributed to the AI request (not the `userId` path parameter). Get via [List Users](#operation/api.users.getMany)'
+          description: 'Filter by the user attributed to the AI request (not the `userId` path parameter). Get via [List Project Members](#operation/api.projects.members.getMany)'
           required: false
           schema:
             type: integer
@@ -3398,12 +3398,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthenticateError'
-        '404':
-          description: 'Organization not found'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotFoundExceptionResource'
     post:
       tags:
         - Applications
@@ -3434,12 +3428,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthenticateError'
-        '404':
-          description: 'Organization not found'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/NotFoundExceptionResource'
         '409':
           description: 'A consent decision for this application already exists'
           content:
@@ -3471,7 +3459,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthenticateError'
         '404':
-          description: 'Organization or consent decision with specified identifier was not found'
+          description: 'Consent decision with specified identifier was not found'
           content:
             application/json:
               schema:
@@ -3516,7 +3504,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AuthenticateError'
         '404':
-          description: 'Organization or consent decision with specified identifier was not found'
+          description: 'Consent decision with specified identifier was not found'
           content:
             application/json:
               schema:
@@ -17342,7 +17330,7 @@ paths:
               items:
                 type: object
                 oneOf:
-                  - { required: [op, path, value], properties: { op: { type: string, enum: [add] }, path: { type: string, enum: [/-] }, value: { type: object } }, type: object }
+                  - { required: [op, path, value], properties: { op: { type: string, enum: [add] }, path: { type: string, enum: [/-] }, value: { description: 'The approval to add, as in [Add Approval](#operation/api.projects.approvals.post)', allOf: [{ $ref: '#/components/schemas/TranslationApprovalCreateForm' }] } }, type: object }
                   - { required: [op, path], properties: { op: { type: string, enum: [remove] }, path: { type: string } }, type: object }
       responses:
         '200':
@@ -23519,8 +23507,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -23753,8 +23739,6 @@ components:
         -
           $ref: '#/components/schemas/Resource'
         -
-          $ref: '#/components/schemas/Resource'
-        -
           properties:
             data:
               $ref: '#/components/schemas/AdvisorCheck'
@@ -23762,8 +23746,6 @@ components:
       description: 'Advisor Insights Collection'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -23778,8 +23760,6 @@ components:
       description: 'Advisor Insight Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/Resource'
         -
           $ref: '#/components/schemas/Resource'
         -
@@ -23974,6 +23954,7 @@ components:
         params:
           description: "Parameters provided alongside the recommendation (e.g., `projectId`). Typically used to construct the recommendation's target URL."
           type: object
+          additionalProperties: true
       type: object
     AdvisorAiRunDescriptor:
       title: 'Advisor AI Run Descriptor'
@@ -24814,7 +24795,7 @@ components:
                   - function
                 properties:
                   type: { description: 'The type of the tool. Currently, only `function` is supported.', type: string, enum: [function], example: function }
-                  function: { required: [name], properties: { description: { description: 'A description of what the function does, used by the AI to choose when and how to call the function.', type: string }, name: { description: 'The name of the function to be called. Must be a-z, A-Z, 0-9, or contain underscores and dashes, with a maximum length of 64.', type: string }, parameters: { description: 'The parameters the functions accepts, described as a JSON Schema object. See [JSON Schema reference](https://json-schema.org/understanding-json-schema) for documentation about the format.', type: object } }, type: object }
+                  function: { required: [name], properties: { description: { description: 'A description of what the function does, used by the AI to choose when and how to call the function.', type: string }, name: { description: 'The name of the function to be called. Must be a-z, A-Z, 0-9, or contain underscores and dashes, with a maximum length of 64.', type: string }, parameters: { description: 'The parameters the functions accepts, described as a JSON Schema object. See [JSON Schema reference](https://json-schema.org/understanding-json-schema) for documentation about the format.', type: object, additionalProperties: true } }, type: object }
                 type: object
             type: object
         tool_choice:
@@ -25111,7 +25092,7 @@ components:
             example: '%custom:companyDescription%'
           deprecated: true
         snippets:
-          description: 'Array of snippets. Get via [List AI Snippets](#operation/api.ai.snippets.getMany)'
+          description: 'Array of snippets. Get via [List AI Snippets](#operation/api.ai.prompts.snippets.getMany)'
           type: array
           items:
             type: string
@@ -25411,9 +25392,6 @@ components:
             type: integer
             example: 1
           nullable: true
-        config:
-          description: 'AI prompt configuration'
-          type: object
         promptPreview:
           type: string
           nullable: true
@@ -25720,6 +25698,7 @@ components:
         serviceAccountKey:
           description: 'Service account key. Required if `workloadIdentityFederationAudience` is not provided.'
           type: object
+          additionalProperties: true
         workloadIdentityFederationAudience:
           description: 'Workload Identity Federation audience. Required if `serviceAccountKey` is not provided.'
           type: string
@@ -26086,9 +26065,6 @@ components:
               $ref: '#/components/schemas/ai.provider.credentials.microsoft_foundry'
             -
               $ref: '#/components/schemas/ai.provider.credentials.custom_ai'
-        config:
-          description: 'Settings of the AI provider, such as `actionRules`'
-          type: object
         isEnabled:
           description: 'If `true`, the AI provider can be used for AI requests'
           type: boolean
@@ -26421,6 +26397,7 @@ components:
               example: tokens-usage-raw-data
             schema:
               type: object
+              additionalProperties: true
           type: object
         createdAt:
           type: string
@@ -26463,7 +26440,7 @@ components:
           type: integer
           example: 8
         userId:
-          description: 'Filter results to requests attributed to this user. Get via [List Users](#operation/api.users.getMany)'
+          description: 'Filter results to requests attributed to this user. Get via [List Project Members](#operation/api.projects.members.getMany)'
           type: integer
           example: 42
         aiProviderId:
@@ -26588,6 +26565,7 @@ components:
             filters:
               description: 'The filters the export was requested with. Empty when the export covers every log entry of the organization'
               type: object
+              additionalProperties: true
           type: object
         createdAt:
           description: 'Date the export was requested, in ISO 8601 format'
@@ -26916,13 +26894,17 @@ components:
           type: integer
           example: 123
         costLimitMode:
-          description: "User AI cost limit mode\n\nValues available:\n- custom - Custom daily and monthly cost limits are applied\n- blocked - User is blocked from using AI\n- unlimited - User has no AI cost limit"
+          description: 'User AI cost limit mode'
           type: string
           enum:
             - custom
             - blocked
             - unlimited
           example: custom
+          x-enumDescriptions:
+            custom: 'Custom daily and monthly cost limits are applied'
+            blocked: 'User is blocked from using AI'
+            unlimited: 'User has no AI cost limit'
         dailyCostLimit:
           description: 'Maximum AI cost this user can spend per day. Applies when `costLimitMode` is `custom`. `null` for `blocked` and `unlimited` modes.'
           type: number
@@ -27228,7 +27210,7 @@ components:
     ApplicationInstallationReplaceValueUser:
       properties:
         value:
-          description: "Select the users that will be able to use the app:\n\n     * `owner` - Only organization admins (Enterprise) / All project members\n     * `managers` - Organization admins, project managers and developers\n     * `all` - All users in the organization projects\n     * `guests` - All users, including guests (unauthenticated users)\n     * `restricted` - Selected users\n"
+          description: 'Select the users that will be able to use the app'
           type: string
           enum:
             - owner
@@ -27237,6 +27219,12 @@ components:
             - guests
             - restricted
           example: managers
+          x-enumDescriptions:
+            owner: 'Only organization admins (Enterprise) / All project members'
+            managers: 'Organization admins, project managers and developers'
+            all: 'All users in the organization projects'
+            guests: 'All users, including guests (unauthenticated users)'
+            restricted: 'Selected users'
         ids:
           description: 'Set the user ids or empty array'
           type: array
@@ -27248,12 +27236,15 @@ components:
       description: 'Available only for application permissions'
       properties:
         value:
-          description: "Select the projects where users will be able to use the app\n\n     * `own` - All projects (Enterprise) / Projects you own\n     * `restricted` - Selected projects\n    "
+          description: 'Select the projects where users will be able to use the app'
           type: string
           enum:
             - own
             - restricted
           example: restricted
+          x-enumDescriptions:
+            own: 'All projects (Enterprise) / Projects you own'
+            restricted: 'Selected projects'
         ids:
           type: array
           items:
@@ -27478,6 +27469,10 @@ components:
               - fr
             '999':
               - uk
+          additionalProperties:
+            type: array
+            items:
+              type: string
       type: object
       x-doc-sections:
         - file-based
@@ -27963,8 +27958,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -28021,8 +28014,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -28042,8 +28033,6 @@ components:
     ApplicationModuleCollectionResource:
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -28075,9 +28064,14 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              nullable: true
+              additionalProperties: true
             severity:
               type: string
               enum:
@@ -28111,11 +28105,15 @@ components:
         -
           properties:
             scopes:
+              description: 'Scopes of the application, keyed by their position in the list'
               type: object
               nullable: true
+              additionalProperties:
+                type: string
             configuratorIframe:
               type: object
               nullable: true
+              additionalProperties: true
             compileUrl:
               type: string
               example: /compile
@@ -28134,9 +28132,13 @@ components:
               type: string
               example: /models
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     AnnouncementModule:
       title: 'Announcement Module'
       type: object
@@ -28282,6 +28284,7 @@ components:
           description: 'The manifest of the installation as authored - the application fields and module definitions as they were installed or last updated, without server-resolved values. `null` for applications installed from a manifest URL'
           type: object
           nullable: true
+          additionalProperties: true
         createdAt:
           type: string
           format: date-time
@@ -28395,6 +28398,7 @@ components:
           description: 'Full latest manifest payload as fetched from the manifest URL. The client renders it install-modal-style and uses the diff collections (addedScopes/removedScopes/changedModules/...) as markers to label individual fields.'
           type: object
           nullable: true
+          additionalProperties: true
         addedScopes:
           description: 'Scopes added in the latest manifest'
           type: array
@@ -28554,7 +28558,9 @@ components:
         -
           properties:
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
               nullable: true
             identifier:
               type: string
@@ -28568,6 +28574,7 @@ components:
             iframe:
               type: object
               nullable: true
+              additionalProperties: true
             executeUrl:
               type: string
             validateSettingsUrl:
@@ -28591,10 +28598,13 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
               nullable: true
             iframe:
               type: object
+              additionalProperties: true
             logo:
               type: string
               nullable: true
@@ -28620,8 +28630,10 @@ components:
               example: 'https://example.com'
             options:
               type: object
+              additionalProperties: true
             signaturePatterns:
               type: object
+              additionalProperties: true
             description:
               type: string
               example: 'app description'
@@ -28638,9 +28650,13 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     CustomFileFormatModule:
       title: 'Custom File Format Module'
       type: object
@@ -28659,6 +28675,8 @@ components:
               type: string
             signaturePatterns:
               type: object
+              nullable: true
+              additionalProperties: true
             fileType:
               type: string
               example: type-xyz
@@ -28687,6 +28705,7 @@ components:
               example: editor-right-panel
             data:
               type: object
+              additionalProperties: true
             authenticationType:
               type: string
     EditorAssetPanelModule:
@@ -28701,11 +28720,18 @@ components:
               type: string
               example: example-application
             modes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
             fileNamePattern:
               type: string
               example: \\.(jpg|jpeg|png|gif|svg)$
@@ -28721,9 +28747,15 @@ components:
               type: string
               example: example-application
             modes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
     EditorBackgroundWorkerModule:
       title: 'Editor Background Worker Module'
       type: object
@@ -28736,11 +28768,18 @@ components:
               type: string
               example: example-application
             modes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     EditorButtonModule:
       title: 'Editor Button Module'
       type: object
@@ -28759,8 +28798,10 @@ components:
               example:
                 - translate
                 - review
+              nullable: true
             options:
               type: object
+              additionalProperties: true
     EditorPanelModule:
       title: 'Editor Panel Module'
       type: object
@@ -28773,11 +28814,18 @@ components:
               type: string
               example: example-application
             modes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     ExternalQaCheckModule:
       title: 'External QA Check Module'
       type: object
@@ -28811,11 +28859,14 @@ components:
                 - translations
                 - sources
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
               nullable: true
             iframe:
               type: object
               nullable: true
+              additionalProperties: true
     FileProcessorModule:
       title: 'File Processor Module'
       type: object
@@ -28834,6 +28885,7 @@ components:
               type: string
             signaturePatterns:
               type: object
+              additionalProperties: true
     IntegrationModule:
       title: 'Integration Module'
       type: object
@@ -28846,9 +28898,13 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     ManifestModule:
       title: ManifestModule
       properties:
@@ -28863,6 +28919,7 @@ components:
           example: editor-right-panel
         data:
           type: object
+          additionalProperties: true
       type: object
     ModalModule:
       title: 'Modal Module'
@@ -28876,9 +28933,13 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     Module:
       title: Module
       properties:
@@ -28890,6 +28951,7 @@ components:
           example: module-type
         data:
           type: object
+          additionalProperties: true
         permissions:
           $ref: '#/components/schemas/applications.installations.modules.module.permissions'
         authenticationType:
@@ -28908,9 +28970,13 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     OrganizationMenuModule:
       title: 'Organization Menu Module'
       type: object
@@ -28923,9 +28989,13 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     ProjectMenuModule:
       title: 'Project Menu Module'
       type: object
@@ -28938,9 +29008,13 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     ReportsModule:
       title: 'Reports Module'
       type: object
@@ -28953,9 +29027,13 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     ResourceModule:
       title: 'Resource Module'
       type: object
@@ -28968,9 +29046,13 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     ToolsModule:
       title: 'Tools Module'
       type: object
@@ -28983,9 +29065,13 @@ components:
               type: string
               example: example-application
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
+              nullable: true
             iframe:
               type: object
+              additionalProperties: true
     WebhookModule:
       title: 'Webhook Module'
       type: object
@@ -29023,12 +29109,16 @@ components:
               nullable: true
             boundaries:
               type: object
+              additionalProperties: true
             scopes:
-              type: object
+              type: array
+              items:
+                type: string
               nullable: true
             iframe:
               type: object
               nullable: true
+              additionalProperties: true
     ApplicationCreditSettingsPatch:
       description: 'A JSON Patch document as defined by <a href="https://tools.ietf.org/html/rfc6902#section-3" target="_blank">RFC 6902</a>'
       type: array
@@ -29110,6 +29200,7 @@ components:
           example:
             automationId: a1b2c3
           nullable: true
+          additionalProperties: true
       type: object
     ApplicationCreditTransactionExportForm:
       title: 'Application Credit Transactions Export'
@@ -29155,8 +29246,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -29186,8 +29275,6 @@ components:
     ApplicationCreditUsageMemberCollectionResource:
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -29308,6 +29395,7 @@ components:
             filters:
               description: 'The filters the export was requested with. Empty when the export covers every transaction'
               type: object
+              additionalProperties: true
           type: object
         createdAt:
           description: 'Date the export was requested, in ISO 8601 format'
@@ -29382,6 +29470,7 @@ components:
           example:
             automationId: a1b2c3
           nullable: true
+          additionalProperties: true
         createdAt:
           description: 'Date the transaction was created, in ISO 8601 format'
           type: string
@@ -29737,8 +29826,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -30022,7 +30109,7 @@ components:
           type: string
           example: Team
         status:
-          description: "Lifecycle state of the subscription. One of:\n* `active` — the subscription is in effect: paid, granted free of charge, or billed by a custom order\n* `notActive` — no subscription is bought: the plan is a trial or a free plan and nothing renews automatically\n* `suspended` — the subscription is paused and won't renew. The data is kept, and the subscription can be renewed\n* `terminated` — the subscription has ended. A new subscription has to be bought"
+          description: 'Lifecycle state of the subscription'
           type: string
           enum:
             - active
@@ -30030,6 +30117,11 @@ components:
             - suspended
             - terminated
           example: active
+          x-enumDescriptions:
+            active: 'The subscription is in effect: paid, granted free of charge, or billed by a custom order'
+            notActive: 'No subscription is bought: the plan is a trial or a free plan and nothing renews automatically'
+            suspended: "The subscription is paused and won't renew. The data is kept, and the subscription can be renewed"
+            terminated: 'The subscription has ended. A new subscription has to be bought'
         currency:
           description: 'Currency the subscription is charged in, ISO 4217 code'
           type: string
@@ -30060,7 +30152,7 @@ components:
         -
           properties:
             paymentMethod:
-              description: "Payment method the subscription is billed through. One of:\n* `fastSpring` — FastSpring\n* `payPro` — PayPro\n* `github` — GitHub, including the GitHub Education offers\n* `awsMarketplace` — AWS Marketplace\n* `customOrder` — a custom order paid by invoice\n* `free` — the subscription is granted free of charge\n\n`null` when no payment method is set up, for example during a trial, or when the subscription is billed through another channel"
+              description: "Payment method the subscription is billed through\n\n`null` when no payment method is set up, for example during a trial, or when the subscription is billed through another channel"
               type: string
               enum:
                 - fastSpring
@@ -30071,6 +30163,13 @@ components:
                 - free
               example: fastSpring
               nullable: true
+              x-enumDescriptions:
+                fastSpring: FastSpring
+                payPro: PayPro
+                github: 'GitHub, including the GitHub Education offers'
+                awsMarketplace: 'AWS Marketplace'
+                customOrder: 'A custom order paid by invoice'
+                free: 'The subscription is granted free of charge'
             billingCycle:
               description: 'Billing cycle of the plan. One of: `monthly`, `annual`'
               type: string
@@ -30244,14 +30343,10 @@ components:
             pagination:
               $ref: '#/components/schemas/Pagination'
           type: object
-        -
-          $ref: '#/components/schemas/CollectionResource'
     FileBasedBranchCollectionResource:
       description: 'Branch Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -30472,21 +30567,27 @@ components:
             - 5
             - 8
         labelMatchRule:
-          description: "Match rule for labels:\n- \"all\" - all labels must be present in string\n- \"any\" - any of the labels must be present in string\n\n __Note:__ Can only be used when `labelIds` parameter is provided"
+          description: "Match rule for labels\n\n__Note:__ Can only be used when `labelIds` parameter is provided"
           type: string
           default: all
           enum:
             - all
             - any
           nullable: true
+          x-enumDescriptions:
+            all: 'All labels must be present in string'
+            any: 'Any of the labels must be present in string'
         excludeLabelMatchRule:
-          description: "Match rule for excluded labels:\n - \"all\" - all labels must be present in string\n - \"any\" - any of the labels must be present in string\n\n __Note:__ Can only be used when `excludeLabelIds` parameter is provided"
+          description: "Match rule for excluded labels\n\n__Note:__ Can only be used when `excludeLabelIds` parameter is provided"
           type: string
           default: all
           enum:
             - all
             - any
           nullable: true
+          x-enumDescriptions:
+            all: 'All labels must be present in string'
+            any: 'Any of the labels must be present in string'
         languageIds:
           description: 'Language Identifiers. Get via [List Supported Languages](#operation/api.languages.getMany). If provided, bundle will only export specified languages. If not provided, bundle will export all project target languages.'
           type: array
@@ -30526,8 +30627,6 @@ components:
       description: 'Bundle Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -30765,8 +30864,6 @@ components:
       description: 'Concept Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -31208,8 +31305,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -31350,8 +31445,6 @@ components:
       description: 'Directory Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -31585,8 +31678,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -31597,8 +31688,6 @@ components:
     DiscussionReplyCollectionResource:
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -31859,8 +31948,6 @@ components:
       description: 'Distribution Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -32142,7 +32229,7 @@ components:
                 -
                   type: integer
     ProjectFileType:
-      description: "Values available:\n- empty value or 'auto' — Try to detect file type by extension or MIME type\n- 'android' — Android (*.xml)\n- 'macosx' — Mac OS X / iOS (*.strings)\n- 'resx' — .NET, Windows Phone (*.resx)\n- 'properties' — Java (*.properties)\n- 'gettext' — GNU GetText (*.po, *.pot)\n- 'yaml' — Ruby On Rails (*.yaml, *.yml)\n- 'php' — Hypertext Preprocessor (*.php)\n- 'json' — Generic JSON (*.json)\n- 'xml' — Generic XML (*.xml)\n- 'ini' — Generic INI (*.ini)\n- 'rc' — Windows Resources (*.rc)\n- 'resw' — Windows 8 Metro (*.resw)\n- 'resjson' — Windows 8 Metro (*.resjson)\n- 'qtts' — Nokia Qt (*.ts)\n- 'joomla' — Joomla localizable resources (*.ini)\n- 'chrome' — Google Chrome Extension (*.json)\n- 'dtd' — Mozilla DTD (*.dtd)\n- 'dklang' — Delphi DKLang (*.dklang)\n- 'flex' — Flex (*.properties)\n- 'nsh' — NSIS Installer Resources (*.nsh)\n- 'wxl' — WiX Installer (*.wxl)\n- 'xliff' — XLIFF (*.xliff, *.xlf)\n- 'xliff_two' — XLIFF 2.0 (*.xliff, *.xlf)\n- 'html' — HTML (*.html, *.htm, *.xhtml, *.xhtm, *.xht, *.hbs, *.liquid)\n- 'haml' — Haml (*.haml)\n- 'txt' — Plain Text (*.txt)\n- 'csv' — Comma Separated Values (*.csv)\n- 'md' — Markdown (*.md, *.text, *.markdown...)\n- 'flsnp' — MadCap Flare (*.flnsp, .flpgpl .fltoc)\n- 'fm_html' — Jekyll HTML (*.html)\n- 'fm_md' — Jekyll Markdown (*.md)\n- 'mediawiki' — MediaWiki (*.wiki, *.wikitext, *.mediawiki)\n- 'docx' — Microsoft Office, OpenOffice.org Documents, Adobe InDesign, Adobe FrameMaker(*.docx, *.dotx, *.docm, *.dotm, *.xlsx, *.xltx, *.xlsm, *.xltm, *.pptx, *.potx, *.ppsx, *.pptm, *.potm, *.ppsm, *.odt, *.ods, *.odg, *.odp, *.imdl, *.mif)\n- 'vsdx' — Microsoft Visio (*.vsdx, *.vsdm)\n- 'pdf' — PDF (*.pdf)\n- 'xlsx' — Microsoft Excel (*.xlsx)\n- 'sbv' — Youtube .sbv (*.sbv)\n- 'properties_play' — Play Framework\n- 'properties_xml' — Java Application (*.xml)\n- 'maxthon' — Maxthon Browser (*.ini)\n- 'go_json' — Go (*.gotext.json)\n- 'dita' — DITA Document (*.dita, *.ditamap)\n- 'mif' — Adobe FrameMaker (*.mif)\n- 'idml' — Adobe InDesign (*.idml)\n- 'stringsdict' — iOS (*.stringsdict)\n- 'plist' — Mac OS property list (*.plist)\n- 'vtt' — Video Subtitling and WebVTT (*.vtt)\n- 'vdf' — Steamworks Localization Valve Data File (*.vdf)\n- 'srt' — SubRip .srt (*.srt)\n- 'stf' — Salesforce (*.stf)\n- 'toml' — Toml (*.toml)\n- 'contentful_rt' — Contentful (*.json)\n- 'svg' — SVG (*.svg)\n- 'js' — JavaScript (*.js)\n- 'coffee' — CoffeeScript (*.coffee)\n- 'nestjs_i18n' - NestJS i18n\n- 'loc' — LOC (*.loc)\n\n__Note__: Use `docx` type to import each cell as a separate source string for XLSX file"
+      description: "File type. Default is `auto`\n\n__Note:__ Use `docx` type to import each cell as a separate source string for XLSX file"
       type: string
       default: auto
       enum:
@@ -32214,6 +32301,74 @@ components:
         - nestjs_i18n
         - loc
       example: xliff
+      x-enumDescriptions:
+        auto: 'Try to detect file type by extension or MIME type. An empty value works the same'
+        android: 'Android (*.xml)'
+        macosx: 'Mac OS X / iOS (*.strings)'
+        resx: '.NET, Windows Phone (*.resx)'
+        properties: 'Java (*.properties)'
+        gettext: 'GNU GetText (*.po, *.pot)'
+        yaml: 'Ruby On Rails (*.yaml, *.yml)'
+        php: 'Hypertext Preprocessor (*.php)'
+        json: 'Generic JSON (*.json)'
+        xml: 'Generic XML (*.xml)'
+        ini: 'Generic INI (*.ini)'
+        rc: 'Windows Resources (*.rc)'
+        resw: 'Windows 8 Metro (*.resw)'
+        resjson: 'Windows 8 Metro (*.resjson)'
+        qtts: 'Nokia Qt (*.ts)'
+        joomla: 'Joomla localizable resources (*.ini)'
+        chrome: 'Google Chrome Extension (*.json)'
+        dtd: 'Mozilla DTD (*.dtd)'
+        dklang: 'Delphi DKLang (*.dklang)'
+        flex: 'Flex (*.properties)'
+        nsh: 'NSIS Installer Resources (*.nsh)'
+        wxl: 'WiX Installer (*.wxl)'
+        xliff: 'XLIFF (*.xliff, *.xlf)'
+        xliff_two: 'XLIFF 2.0 (*.xliff, *.xlf)'
+        html: 'HTML (*.html, *.htm, *.xhtml, *.xhtm, *.xht, *.hbs, *.liquid)'
+        haml: 'Haml (*.haml)'
+        txt: 'Plain Text (*.txt)'
+        csv: 'Comma Separated Values (*.csv)'
+        md: 'Markdown (*.md, *.text, *.markdown...)'
+        mdx_v1: 'MDX (v1) (*.mdx)'
+        mdx_v2: 'MDX (v2) (*.mdx)'
+        flsnp: 'MadCap Flare (*.flnsp, .flpgpl .fltoc)'
+        fm_html: 'Jekyll HTML (*.html)'
+        fm_md: 'Jekyll Markdown (*.md)'
+        mediawiki: 'MediaWiki (*.wiki, *.wikitext, *.mediawiki)'
+        docx: 'Microsoft Office, OpenOffice.org Documents, Adobe InDesign, Adobe FrameMaker(*.docx, *.dotx, *.docm, *.dotm, *.xlsx, *.xltx, *.xlsm, *.xltm, *.pptx, *.potx, *.ppsx, *.pptm, *.potm, *.ppsm, *.odt, *.ods, *.odg, *.odp, *.imdl, *.mif)'
+        vsdx: 'Microsoft Visio (*.vsdx, *.vsdm)'
+        pdf: 'PDF (*.pdf)'
+        xlsx: 'Microsoft Excel (*.xlsx)'
+        sbv: 'Youtube .sbv (*.sbv)'
+        properties_play: 'Play Framework'
+        properties_xml: 'Java Application (*.xml)'
+        maxthon: 'Maxthon Browser (*.ini)'
+        go_json: 'Go (*.gotext.json)'
+        dita: 'DITA Document (*.dita, *.ditamap)'
+        idml: 'Adobe InDesign (*.idml)'
+        mif: 'Adobe FrameMaker (*.mif)'
+        stringsdict: 'iOS (*.stringsdict)'
+        plist: 'Mac OS property list (*.plist)'
+        vtt: 'Video Subtitling and WebVTT (*.vtt)'
+        vdf: 'Steamworks Localization Valve Data File (*.vdf)'
+        srt: 'SubRip .srt (*.srt)'
+        stf: 'Salesforce (*.stf)'
+        toml: 'Toml (*.toml)'
+        contentful_rt: 'Contentful (*.json)'
+        svg: 'SVG (*.svg)'
+        js: 'JavaScript (*.js)'
+        coffee: 'CoffeeScript (*.coffee)'
+        ts: 'TypeScript (*.ts)'
+        i18next_json: 'i18next (*.json)'
+        xaml: 'XAML (*.xaml)'
+        arb: 'Application Resource Bundle (*.arb)'
+        adoc: 'AsciiDoc (*.adoc)'
+        fbt: 'Facebook FBT (*.json)'
+        webxml: 'Web XML'
+        nestjs_i18n: 'NestJS i18n'
+        loc: 'LOC (*.loc)'
     SpreadsheetLanguageCodeColumnNumber:
       title: 'Language Code Column Number'
       description: 'Defines column number for the specified language. Use language identifier as a key (e.g., `en`, `de`) and column number as a value'
@@ -33170,19 +33325,27 @@ components:
         -
           properties:
             escapeQuotes:
-              description: "Values available:\n- 0 - Do not escape single quote\n- 1 - Escape single quote by another single quote\n- 2 - Escape single quote by a backslash\n- 3 - Escape single quote by another single quote only in strings containing variables (`{0}`)"
+              description: 'Defines how single quotes are escaped in exported translations'
               type: integer
               enum:
                 - 0
                 - 1
                 - 2
                 - 3
+              x-enumDescriptions:
+                '0': 'Do not escape single quote'
+                '1': 'Escape single quote by another single quote'
+                '2': 'Escape single quote by a backslash'
+                '3': 'Escape single quote by another single quote only in strings containing variables (`{0}`)'
             escapeSpecialCharacters:
-              description: "Defines whether any special characters (=, :, ! and #) should be escaped by backslash in exported translations. You can add escape_special_characters per-file option.\n\nAcceptable values are: 0, 1. Default is 0.\n- 0 - Do not escape special characters\n- 1 - Escape special characters by a backslash"
+              description: 'Defines whether any special characters (=, :, ! and #) should be escaped by backslash in exported translations. You can add escape_special_characters per-file option.'
               type: integer
               enum:
                 - 0
                 - 1
+              x-enumDescriptions:
+                '0': 'Do not escape special characters'
+                '1': 'Escape special characters by a backslash'
     MdFileExportOptions:
       title: 'Md File Export Options'
       type: object
@@ -33327,11 +33490,14 @@ components:
         -
           properties:
             exportQuotes:
-              description: "Acceptable values are: 'single', 'double'. Default is 'single'.\n- 'single' - Output will be enclosed in single quotes\n- 'double' - Output will be enclosed in double quotes"
+              description: 'Quotes the exported strings are enclosed in. Default is `single`'
               type: string
               enum:
                 - single
                 - double
+              x-enumDescriptions:
+                single: 'Output will be enclosed in single quotes'
+                double: 'Output will be enclosed in double quotes'
     FileImportOptions:
       title: 'File Import Options'
       type: object
@@ -33555,8 +33721,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -33568,8 +33732,6 @@ components:
       description: 'File Info Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -34663,6 +34825,8 @@ components:
               example:
                 term_en: 0
                 description_en: 1
+              additionalProperties:
+                type: integer
     CrowdinOrganizationGlossaryConcordanceForm:
       allOf:
         -
@@ -34677,7 +34841,7 @@ components:
     GlossaryExportFormBase:
       properties:
         format:
-          description: "Supported formats:\n * 'tbx'\n * 'tbx_v3'\n * 'csv'\n * 'xlsx'"
+          description: 'Format of the exported glossary file'
           type: string
           default: tbx
           enum:
@@ -34687,13 +34851,16 @@ components:
             - xlsx
           example: csv
         exportType:
-          description: "Determines whether the export keeps every term of a matching concept (`concepts`, default)\n * or only the terms that match the active filters (`terms`)."
+          description: 'Which terms of a matching concept the export keeps'
           type: string
           default: concepts
           enum:
             - concepts
             - terms
           example: terms
+          x-enumDescriptions:
+            concepts: 'Every term of the concept (default)'
+            terms: 'Only the terms that match the active filters'
         text:
           type: string
           example: value
@@ -34913,8 +35080,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -34956,8 +35121,6 @@ components:
       description: 'Glossary Concordance Result Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -35308,8 +35471,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -35436,8 +35597,6 @@ components:
     JoinRequestCollectionResource:
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -35611,8 +35770,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -35734,12 +35891,15 @@ components:
           type: string
           example: custom-Uk
         textDirection:
-          description: "Text direction in custom language. Available values:\n * 'ltr' — left-to-right\n * 'rtl' — right-to-left"
+          description: 'Text direction in custom language.'
           type: string
           enum:
             - ltr
             - rtl
           example: ltr
+          x-enumDescriptions:
+            ltr: Left-to-right
+            rtl: Right-to-left
         pluralCategoryNames:
           description: 'Array with category names'
           type: array
@@ -35806,8 +35966,6 @@ components:
       description: 'Language Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -35927,8 +36085,6 @@ components:
       description: 'MT Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -36069,10 +36225,10 @@ components:
         - message
       properties:
         userIds:
-          description: 'User Identifier. Get via [List Users](#operation/api.users.getMany)'
+          description: 'User Identifier. Get via [List Project Members](#operation/api.projects.members.getMany)'
           type: array
           items:
-            description: 'User Identifier. Get via [List Users](#operation/api.users.getMany)'
+            description: 'User Identifier. Get via [List Project Members](#operation/api.projects.members.getMany)'
             type: integer
             example: 2
         message:
@@ -36121,8 +36277,6 @@ components:
     OauthClientCollectionResource:
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -36484,8 +36638,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -36797,7 +36949,7 @@ components:
     PreTranslationSharedForm:
       properties:
         method:
-          description: "Defines auto-translation method. Available values:\n- 'tm' – auto-translation via Translation Memory\n- 'mt' – auto-translation via Machine Translation. 'mt' should be used with `engineId` parameter\n- 'ai' – auto-translation via AI. 'ai' should be used with `aiPromptId` parameter"
+          description: 'Defines auto-translation method.'
           type: string
           default: tm
           enum:
@@ -36805,6 +36957,10 @@ components:
             - mt
             - ai
           example: mt
+          x-enumDescriptions:
+            tm: 'Auto-translation via Translation Memory'
+            mt: "Auto-translation via Machine Translation. 'mt' should be used with `engineId` parameter"
+            ai: "Auto-translation via AI. 'ai' should be used with `aiPromptId` parameter"
         priority:
           type: string
           default: normal
@@ -36819,7 +36975,7 @@ components:
           description: 'AI Prompt Identifier. Get via [List AI Prompts](#operation/api.ai.prompts.getMany)'
           type: integer
         autoApproveOption:
-          description: "Defines which translations added by TM auto-translation should be auto-approved. Available values:\n- 'all' – all\n- 'perfectMatchOnly' – with perfect TM match\n- 'exceptAutoSubstituted' – all (skip auto-substituted suggestions)\n- 'perfectMatchApprovedOnly' - with perfect TM match (approved previously)\n- 'none' – no auto-approve"
+          description: 'Defines which translations added by TM auto-translation should be auto-approved.'
           type: string
           default: none
           enum:
@@ -36828,6 +36984,12 @@ components:
             - perfectMatchApprovedOnly
             - perfectMatchOnly
             - none
+          x-enumDescriptions:
+            all: All
+            exceptAutoSubstituted: 'All (skip auto-substituted suggestions)'
+            perfectMatchApprovedOnly: 'With perfect TM match (approved previously)'
+            perfectMatchOnly: 'With perfect TM match'
+            none: 'No auto-approve'
         duplicateTranslations:
           description: "Adds translations even if the same translation already exists. Default is `false`.\n\n__Note:__ Cannot be used when `replaceTranslationsOption` is `all` (replacing all translations already overrides duplicate handling)."
           type: boolean
@@ -36837,13 +36999,17 @@ components:
           type: boolean
           default: false
         scope:
-          description: "Which strings to apply auto-translation to. Default is `untranslated`. Available values:\n- 'untranslated' – strings without an existing translation (default)\n- 'translated' – strings that already have a translation (re-translation)\n- 'all' – both untranslated and translated strings\n\n__Note:__ Cannot be used together with the deprecated `translateUntranslatedOnly`."
+          description: "Which strings to apply auto-translation to. Default is `untranslated`.\n\n__Note:__ Cannot be used together with the deprecated `translateUntranslatedOnly`."
           type: string
           default: untranslated
           enum:
             - untranslated
             - translated
             - all
+          x-enumDescriptions:
+            untranslated: 'Strings without an existing translation (default)'
+            translated: 'Strings that already have a translation (re-translation)'
+            all: 'Both untranslated and translated strings'
         translationModifiedBefore:
           description: "Re-translates only if a string's current translation was modified prior to this date. Useful after modifying contextual resources like screenshots, style guides, or glossaries.\n\n__Note:__ Requires `scope` to be `translated` or `all`. Cannot be used with `scope: \"untranslated\"` or `translateUntranslatedOnly: true`."
           type: string
@@ -36857,13 +37023,17 @@ components:
           example: '2026-01-01T00:00:00+00:00'
           nullable: true
         replaceTranslationsOption:
-          description: "Defines whether to replace existing translations with new auto-translations. Default is `none`. Available values:\n- 'none' – add the new translation alongside existing ones (default)\n- 'autoTranslated' – replace auto-generated translations (TM, MT, AI). Human translations are kept\n- 'all' – replace all existing translations\n\n__Note:__ Values other than `none` require `scope` to be `translated` or `all` (cannot be combined with `scope: \"untranslated\"` or `translateUntranslatedOnly: true`)."
+          description: "Defines whether to replace existing translations with new auto-translations. Default is `none`.\n\n__Note:__ Values other than `none` require `scope` to be `translated` or `all` (cannot be combined with `scope: \"untranslated\"` or `translateUntranslatedOnly: true`)."
           type: string
           default: none
           enum:
             - none
             - autoTranslated
             - all
+          x-enumDescriptions:
+            none: 'Add the new translation alongside existing ones (default)'
+            autoTranslated: 'Replace auto-generated translations (TM, MT, AI). Human translations are kept'
+            all: 'Replace all existing translations'
         resetApprovalStatus:
           description: "Removes approval on existing translations when applying auto-translations. Default is `false`.\n\n__Note:__ Requires `scope` to be `translated` or `all`. Cannot be used together with `skipApprovedTranslations`, `autoApproveOption` (any value other than `none`), or when `replaceTranslationsOption` is `all` (replaced translations lose approval automatically). Cannot be used with `scope: \"untranslated\"` or `translateUntranslatedOnly: true`."
           type: boolean
@@ -37102,8 +37272,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -37128,8 +37296,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -37151,8 +37317,6 @@ components:
       description: 'Language Translation Progress Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -37682,8 +37846,6 @@ components:
         -
           $ref: '#/components/schemas/CrowdinStringsBasedProjectCreateForm'
         -
-          $ref: '#/components/schemas/CrowdinStringsBasedProjectCreateForm'
-        -
           properties:
             saveMetaInfoInSource:
               description: 'Context and max.length added in Crowdin will be visible in the downloaded files'
@@ -37702,7 +37864,7 @@ components:
               type: boolean
               example: false
             tmContextType:
-              description: "TM perfect match searching mode. Available values:\n * segmentContext - searching by context\n * auto - context search for key-value formats and segment search for others\n * prevAndNextSegment - search by previous and next segment"
+              description: 'TM perfect match searching mode.'
               type: string
               default: segmentContext
               enum:
@@ -37710,6 +37872,10 @@ components:
                 - auto
                 - prevAndNextSegment
               example: segmentContext
+              x-enumDescriptions:
+                segmentContext: 'Searching by context'
+                auto: 'Context search for key-value formats and segment search for others'
+                prevAndNextSegment: 'Search by previous and next segment'
       x-doc-sections:
         - file-based
     EngineMtPreTranslateProjectSettingsForm:
@@ -37783,21 +37949,27 @@ components:
             type: string
             example: es
         visibility:
-          description: "Defines how users can join the project. Available values:\n * open – anyone can join the project\n * private – only invited users can join the project"
+          description: 'Defines how users can join the project.'
           type: string
           default: private
           enum:
             - open
             - private
           example: private
+          x-enumDescriptions:
+            open: 'Anyone can join the project'
+            private: 'Only invited users can join the project'
         languageAccessPolicy:
-          description: "Defines access to project languages. Available values:\n * open – each project user can access all project languages\n * moderate – users should join each project language separately"
+          description: 'Defines access to project languages.'
           type: string
           default: moderate
           enum:
             - open
             - moderate
           example: moderate
+          x-enumDescriptions:
+            open: 'Each project user can access all project languages'
+            moderate: 'Users should join each project language separately'
         cname:
           description: 'Custom domain name'
           type: string
@@ -37807,7 +37979,7 @@ components:
           type: string
           example: 'Articles and tutorials'
         tagsDetection:
-          description: "Values available:\n * 0 - Auto\n * 1 - Count tags\n * 2 - Skip tags"
+          description: 'Tags detection mode'
           type: integer
           default: 0
           enum:
@@ -37815,6 +37987,10 @@ components:
             - 1
             - 2
           example: 1
+          x-enumDescriptions:
+            '0': Auto
+            '1': 'Count tags'
+            '2': 'Skip tags'
         isMtAllowed:
           description: 'Allows machine translations (Microsoft Translator, Google Translate) be visible for translators in the Editor.'
           type: boolean
@@ -37890,7 +38066,7 @@ components:
           example: false
           deprecated: true
         glossaryAccessOption:
-          description: "Defines how project members will manage glossary terms. The project owner and managers always can add and edit terms. Available values:\n * readOnly – members can view glossary terms but cannot make any changes\n * fullAccess – members can view, edit, add, and delete glossary terms and edit concept details\n * manageDrafts – members can view, edit, add, and delete draft glossary terms"
+          description: 'Defines how project members will manage glossary terms. The project owner and managers always can add and edit terms.'
           type: string
           default: readOnly
           enum:
@@ -37898,6 +38074,10 @@ components:
             - fullAccess
             - manageDrafts
           example: readOnly
+          x-enumDescriptions:
+            readOnly: 'Members can view glossary terms but cannot make any changes'
+            fullAccess: 'Members can view, edit, add, and delete glossary terms and edit concept details'
+            manageDrafts: 'Members can view, edit, add, and delete draft glossary terms'
         normalizePlaceholder:
           description: 'Enable the transformation of the placeholders to the unified format to improve the work with TM suggestions'
           type: boolean
@@ -37930,7 +38110,7 @@ components:
               type: boolean
               example: true
             autoApproveOption:
-              description: "Defines which translations added by TM auto-translation should be auto-approved. Available values:\n- 'all' – all\n- 'perfectMatchOnly' – with perfect TM match\n- 'exceptAutoSubstituted' – all (skip auto-substituted suggestions)\n- 'perfectMatchApprovedOnly' - with perfect TM match (approved previously)\n- 'none' – no auto-approve"
+              description: 'Defines which translations added by TM auto-translation should be auto-approved.'
               type: string
               enum:
                 - all
@@ -37939,13 +38119,22 @@ components:
                 - perfectMatchApprovedOnly
                 - none
               example: all
+              x-enumDescriptions:
+                all: All
+                perfectMatchOnly: 'With perfect TM match'
+                exceptAutoSubstituted: 'All (skip auto-substituted suggestions)'
+                perfectMatchApprovedOnly: 'With perfect TM match (approved previously)'
+                none: 'No auto-approve'
             minimumMatchRatio:
-              description: "Minimum TM match ratio. Available values:\n * perfect – perfect match\n * 100 – 100% match"
+              description: 'Minimum TM match ratio.'
               type: string
               enum:
                 - perfect
                 - '100'
               example: perfect
+              x-enumDescriptions:
+                perfect: 'Perfect match'
+                '100': '100% match'
           type: object
         mtPreTranslate:
           title: MtPreTranslate
@@ -38115,7 +38304,7 @@ components:
         -
           properties:
             escapeQuotes:
-              description: "Values available:\n * 0 - Do not escape single quote\n * 1 - Escape single quote by another single quote\n * 2 - Escape single quote by a backslash\n * 3 - Escape single quote by another single quote only in strings containing variables (`{0}`)"
+              description: 'Defines how single quotes are escaped in exported translations'
               type: integer
               default: 1
               enum:
@@ -38123,13 +38312,21 @@ components:
                 - 1
                 - 2
                 - 3
+              x-enumDescriptions:
+                '0': 'Do not escape single quote'
+                '1': 'Escape single quote by another single quote'
+                '2': 'Escape single quote by a backslash'
+                '3': 'Escape single quote by another single quote only in strings containing variables (`{0}`)'
             escapeSpecialCharacters:
-              description: "Defines whether any special characters (=, :, ! and #) should be escaped by backslash in exported translations. You can add escape_special_characters per-file option.\n\nAcceptable values are: 0, 1. Default is 0.\n * 0 - Do not escape special characters\n * 1 - Escape special characters by a backslash"
+              description: 'Defines whether any special characters (=, :, ! and #) should be escaped by backslash in exported translations. You can add escape_special_characters per-file option.'
               type: integer
               default: 1
               enum:
                 - 0
                 - 1
+              x-enumDescriptions:
+                '0': 'Do not escape special characters'
+                '1': 'Escape special characters by a backslash'
             exportPattern:
               description: "File format export pattern. Defines file name and path in resulting translations bundle\n\n __Note:__ Can't contain `: * ? \" < > |` symbols"
               type: string
@@ -38144,11 +38341,14 @@ components:
         -
           properties:
             exportQuotes:
-              description: "Acceptable values are: 'single', 'double'. Default is 'single'.\n * 'single' - Output will be enclosed in single quotes\n * 'double' - Output will be enclosed in double quotes"
+              description: 'Quotes the exported strings are enclosed in. Default is `single`'
               type: string
               enum:
                 - single
                 - double
+              x-enumDescriptions:
+                single: 'Output will be enclosed in single quotes'
+                double: 'Output will be enclosed in double quotes'
     XmlFileFormatSettings:
       title: 'Xml file format settings'
       properties:
@@ -38366,12 +38566,15 @@ components:
           default: null
           nullable: true
         type:
-          description: "Values available:\n * 'mdx_v1' — MDX (v1)\n * 'mdx_v2' - MDX (v2)"
+          description: 'File format'
           type: string
           default: mdx_v2
           enum:
             - mdx_v1
             - mdx_v2
+          x-enumDescriptions:
+            mdx_v1: 'MDX (v1)'
+            mdx_v2: 'MDX (v2)'
         excludedFrontMatterElements:
           description: 'Specify elements that should not be imported'
           type: array
@@ -38602,12 +38805,15 @@ components:
           x-doc-sections:
             - file-based
         type:
-          description: "Values available:\n * 'i18next_json' — i18next (*.json)\n * 'nestjs_i18n' - NestJS i18n"
+          description: 'File format'
           type: string
           enum:
             - i18next_json
             - nestjs_i18n
           example: nestjs_i18n
+          x-enumDescriptions:
+            i18next_json: 'i18next (*.json)'
+            nestjs_i18n: 'NestJS i18n'
       type: object
     FjsFileFormatSettings:
       title: 'Fjs file format settings'
@@ -39256,8 +39462,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -39283,8 +39487,6 @@ components:
       description: 'File Format Settings Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -39322,8 +39524,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -39356,8 +39556,6 @@ components:
       description: 'File Format Settings Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -39481,8 +39679,6 @@ components:
       title: 'Project Settings'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/ProjectResponse'
         -
           $ref: '#/components/schemas/ProjectResponse'
         -
@@ -39869,7 +40065,7 @@ components:
         -
           properties:
             escapeQuotes:
-              description: "Values available:\n * 0 - Do not escape single quote\n * 1 - Escape single quote by another single quote\n * 2 - Escape single quote by a backslash\n * 3 - Escape single quote by another single quote only in strings containing variables (`{0}`)"
+              description: 'Defines how single quotes are escaped in exported translations'
               type: integer
               default: 1
               enum:
@@ -39877,13 +40073,21 @@ components:
                 - 1
                 - 2
                 - 3
+              x-enumDescriptions:
+                '0': 'Do not escape single quote'
+                '1': 'Escape single quote by another single quote'
+                '2': 'Escape single quote by a backslash'
+                '3': 'Escape single quote by another single quote only in strings containing variables (`{0}`)'
             escapeSpecialCharacters:
-              description: "Defines whether any special characters (=, :, ! and #) should be escaped by backslash in exported translations. You can add escape_special_characters per-file option.\nAcceptable values are: 0, 1. Default is 0.\n * 0 - Do not escape special characters\n * 1 - Escape special characters by a backslash"
+              description: 'Defines whether any special characters (=, :, ! and #) should be escaped by backslash in exported translations. You can add escape_special_characters per-file option.'
               type: integer
               default: 1
               enum:
                 - 0
                 - 1
+              x-enumDescriptions:
+                '0': 'Do not escape special characters'
+                '1': 'Escape special characters by a backslash'
             exportPattern:
               description: "File format export pattern. Defines file name and path in resulting translations bundle\n\nNote: Can't contain `: * ? \" < > |` symbols"
               type: string
@@ -39898,11 +40102,14 @@ components:
         -
           properties:
             exportQuotes:
-              description: "Acceptable values are: 'single', 'double'. Default is 'single'.\n * 'single' - Output will be enclosed in single quotes\n * 'double' - Output will be enclosed in double quotes"
+              description: 'Quotes the exported strings are enclosed in. Default is `single`'
               type: string
               enum:
                 - single
                 - double
+              x-enumDescriptions:
+                single: 'Output will be enclosed in single quotes'
+                double: 'Output will be enclosed in double quotes'
     XmlFileFormatSettingsResponse:
       title: 'Xml file format settings'
       properties:
@@ -40112,12 +40319,15 @@ components:
           type: boolean
           default: false
         type:
-          description: "Values available:\n * 'mdx_v1' — MDX (v1)\n * 'mdx_v2' - MDX (v2)"
+          description: 'File format'
           type: string
           default: mdx_v1
           enum:
             - mdx_v1
             - mdx_v2
+          x-enumDescriptions:
+            mdx_v1: 'MDX (v1)'
+            mdx_v2: 'MDX (v2)'
         strongMarker:
           description: 'Marker to use for strong.'
           type: string
@@ -40359,12 +40569,15 @@ components:
           x-doc-sections:
             - file-based
         type:
-          description: "Values available:\n * 'i18next_json' — i18next (*.json)\n * 'nestjs_i18n' - NestJS i18n"
+          description: 'File format'
           type: string
           enum:
             - i18next_json
             - nestjs_i18n
           example: nestjs_i18n
+          x-enumDescriptions:
+            i18next_json: 'i18next (*.json)'
+            nestjs_i18n: 'NestJS i18n'
       type: object
     FjsFileFormatSettingsResponse:
       title: 'Fjs file format settings'
@@ -40965,8 +41178,6 @@ components:
       description: 'QaCheck Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -43049,13 +43260,18 @@ components:
             type: integer
             example: 13
         typeTasks:
-          description: "Task type:\n * 0 - Translate by own translators\n * 1 - Proofread by own proofreaders\n * 2 - Translate by vendor\n * 3 - Proofread by vendor"
+          description: 'Task type'
           type: integer
           enum:
             - 0
             - 1
             - 2
             - 3
+          x-enumDescriptions:
+            '0': 'Translate by own translators'
+            '1': 'Proofread by own proofreaders'
+            '2': 'Translate by vendor'
+            '3': 'Proofread by vendor'
         dateFrom:
           description: 'Report date from in UTC, ISO 8601'
           type: string
@@ -43563,8 +43779,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -43831,6 +44045,7 @@ components:
           type: string
         scheme:
           type: object
+          additionalProperties: true
         status:
           type: string
         progress:
@@ -43866,6 +44081,7 @@ components:
               example: costs-estimation
             schema:
               type: object
+              additionalProperties: true
           type: object
         createdAt:
           type: string
@@ -44361,8 +44577,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -44706,8 +44920,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -44729,8 +44941,6 @@ components:
       description: 'Screenshot tag Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -44902,12 +45112,11 @@ components:
       title: 'Binary file data'
       description: 'File content. Text of file or any other raw binary data.'
       type: string
+      format: binary
     StorageCollectionResource:
       description: 'Storage Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -45065,7 +45274,10 @@ components:
               enum:
                 - /-
             value:
-              type: object
+              description: 'The string to add, as in [Add String](#operation/api.projects.strings.post)'
+              allOf:
+                -
+                  $ref: '#/components/schemas/StringCreateSchema'
     StringPatch:
       description: 'A JSON Patch document as defined by <a href="https://tools.ietf.org/html/rfc6902#section-3" target="_blank">RFC 6902</a>'
       type: array
@@ -45188,11 +45400,13 @@ components:
         - fileId
       properties:
         text:
-          description: 'Text for translation'
+          description: 'Text for translation, keyed by plural form: `zero`, `one`, `two`, `few`, `many`, `other`'
           type: object
           example:
             one: string
             other: strings
+          additionalProperties:
+            type: string
         identifier:
           description: "Defines unique string identifier. Max. length is 512 characters\n\n __Note:__ Required for YAML files and XLSX files with identifiers in their schema"
           type: string
@@ -45236,8 +45450,6 @@ components:
             pagination:
               $ref: '#/components/schemas/Pagination'
           type: object
-        -
-          $ref: '#/components/schemas/CollectionResource'
     CrowdinFileBasedStringResource:
       description: 'String Resource'
       type: object
@@ -45288,8 +45500,6 @@ components:
             pagination:
               $ref: '#/components/schemas/Pagination'
           type: object
-        -
-          $ref: '#/components/schemas/CollectionResource'
     FileBasedString:
       title: String
       type: object
@@ -45492,7 +45702,10 @@ components:
               enum:
                 - /-
             value:
-              type: object
+              description: 'The comment to add, as in [Add String Comment](#operation/api.projects.comments.post)'
+              allOf:
+                -
+                  $ref: '#/components/schemas/StringCommentCreateForm'
     StringCommentPatch:
       description: 'A JSON Patch document as defined by <a href="https://tools.ietf.org/html/rfc6902#section-3" target="_blank">RFC 6902</a>'
       type: array
@@ -45648,8 +45861,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -45684,8 +45895,6 @@ components:
       description: 'String Comment Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -45763,6 +45972,23 @@ components:
           nullable: true
         resolver:
           description: 'Resolver object'
+          properties:
+            id:
+              description: 'User ID'
+              type: integer
+              example: 12
+            username:
+              description: 'User username'
+              type: string
+              example: john_smith
+            fullName:
+              description: 'User full name'
+              type: string
+              example: 'John Smith'
+            avatarUrl:
+              description: 'User avatar URL'
+              type: string
+              example: ''
           type: object
           nullable: true
         resolvedAt:
@@ -45976,8 +46202,6 @@ components:
     StringReplacementMatchCollectionResource:
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -46303,8 +46527,10 @@ components:
           description: 'File Identifier. Get via [List Files](#operation/api.projects.files.getMany)'
           type: integer
           example: 12345
+          x-doc-sections:
+            - file-based
         languageId:
-          description: 'Language Identifier. Get via [List Languages](#operation/api.projects.languages.getMany)'
+          description: 'Language Identifier. Get via [Project Target Languages](#operation/api.projects.get)'
           type: string
           example: uk
         storageId:
@@ -46428,12 +46654,15 @@ components:
         - mark
       properties:
         mark:
-          description: "Vote type:\n * 'up' — upvote translation\n * 'down' — downvote translation"
+          description: 'Vote type'
           type: string
           enum:
             - up
             - down
           example: up
+          x-enumDescriptions:
+            up: 'Upvote translation'
+            down: 'Downvote translation'
         translationId:
           description: 'Translation Identifier. Get via [List String Translations](#operation/api.projects.translations.getMany)'
           type: integer
@@ -46471,8 +46700,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -46488,8 +46715,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -46502,8 +46727,6 @@ components:
       description: 'ICU Language Translation Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -46586,8 +46809,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -46616,8 +46837,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -46627,8 +46846,6 @@ components:
       description: 'A list of Translations for a String.'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -46643,8 +46860,6 @@ components:
       description: 'QaCheck Validate Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -46703,8 +46918,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -46714,8 +46927,6 @@ components:
       description: 'List Translation Votes'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -46744,13 +46955,13 @@ components:
         -
           $ref: '#/components/schemas/Approval'
         -
-          $ref: '#/components/schemas/Approval'
-        -
           properties:
             fileId:
               description: 'File Identifier. Get via [List Files](#operation/api.projects.files.getMany)'
               type: integer
               example: 12345
+              x-doc-sections:
+                - file-based
     AssetLanguageTranslation:
       type: object
       allOf:
@@ -46788,8 +46999,6 @@ components:
       title: 'Search Translation'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/StringTranslation'
         -
           $ref: '#/components/schemas/StringTranslation'
         -
@@ -47001,8 +47210,6 @@ components:
         -
           $ref: '#/components/schemas/Approval'
         -
-          $ref: '#/components/schemas/Approval'
-        -
           properties:
             stringId:
               description: 'String Identifier. Get via [List Strings](#operation/api.projects.strings.getMany)'
@@ -47016,8 +47223,6 @@ components:
           $ref: '#/components/schemas/BaseTranslation'
         -
           $ref: '#/components/schemas/TranslationProviderInfo'
-        -
-          $ref: '#/components/schemas/BaseTranslation'
         -
           properties:
             text:
@@ -47351,8 +47556,6 @@ components:
       description: 'Style Guide Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -47927,11 +48130,14 @@ components:
           type: string
           example: es
         type:
-          description: "Task type:\n * 0 - translate\n * 1 - proofread"
+          description: 'Task type'
           type: integer
           enum:
             - 0
             - 1
+          x-enumDescriptions:
+            '0': Translate
+            '1': Proofread
         labelIds:
           description: 'Label Identifiers. Get via [List Labels](#operation/api.projects.labels.getMany)'
           type: array
@@ -47940,7 +48146,7 @@ components:
             example: 1
           nullable: true
         labelMatchRule:
-          description: "Match rule for labels:\n- \"all\" - all labels must be present in string\n- \"any\" - any of the labels must be present in string\n\n__Note:__ Can only be used when `labelIds` parameter is provided"
+          description: "Match rule for labels\n\n__Note:__ Can only be used when `labelIds` parameter is provided"
           type: string
           default: all
           enum:
@@ -47948,6 +48154,9 @@ components:
             - any
             - null
           nullable: true
+          x-enumDescriptions:
+            all: 'All labels must be present in string'
+            any: 'Any of the labels must be present in string'
         excludeLabelIds:
           description: 'Label Identifiers. Get via [List Labels](#operation/api.projects.labels.getMany)'
           type: array
@@ -47956,7 +48165,7 @@ components:
             example: 12
           nullable: true
         excludeLabelMatchRule:
-          description: "Match rule for excluded labels:\n- \"all\" - all labels must be present in string\n- \"any\" - any of the labels must be present in string\n\n__Note:__ Can only be used when `excludeLabelIds` parameter is provided"
+          description: "Match rule for excluded labels\n\n__Note:__ Can only be used when `excludeLabelIds` parameter is provided"
           type: string
           default: all
           enum:
@@ -47964,6 +48173,9 @@ components:
             - any
             - null
           nullable: true
+          x-enumDescriptions:
+            all: 'All labels must be present in string'
+            any: 'Any of the labels must be present in string'
         status:
           description: 'Task status'
           type: string
@@ -48075,11 +48287,14 @@ components:
           type: string
           example: es
         type:
-          description: "Task type:\n * 0 - translate\n * 1 - proofread"
+          description: 'Task type'
           type: integer
           enum:
             - 0
             - 1
+          x-enumDescriptions:
+            '0': Translate
+            '1': Proofread
         status:
           description: 'Task status'
           type: string
@@ -48181,11 +48396,14 @@ components:
           type: integer
           example: 1
         type:
-          description: "Task type:\n * 1 - proofread\n * 3 - proofread by vendor (requires `vendor` field)"
+          description: 'Task type'
           type: integer
           enum:
             - 1
             - 3
+          x-enumDescriptions:
+            '1': Proofread
+            '3': 'Proofread by vendor (requires `vendor` field)'
         title:
           description: 'Task title'
           type: string
@@ -48259,11 +48477,14 @@ components:
           type: string
           example: es
         type:
-          description: "Task type:\n * 2 - translate by vendor\n * 3 - proofread by vendor"
+          description: 'Task type'
           type: integer
           enum:
             - 2
             - 3
+          x-enumDescriptions:
+            '2': 'Translate by vendor'
+            '3': 'Proofread by vendor'
         vendor:
           description: "Vendor identifier. Built-in vendors: `crowdin_language_service`, `oht`, `gengo`, `undertow`. For any other vendor, use its identifier from [Crowdin Store](https://crowdin.com/store/vendors).\n\n__Note:__ Additional vendor-specific settings (e.g. expertise, tone, quality) are configured per vendor in the store."
           type: string
@@ -48275,7 +48496,7 @@ components:
             type: integer
             example: 1
         labelMatchRule:
-          description: "Match rule for labels:\n- \"all\" - all labels must be present in string\n- \"any\" - any of the labels must be present in string\n\n__Note:__ Can only be used when `labelIds` parameter is provided"
+          description: "Match rule for labels\n\n__Note:__ Can only be used when `labelIds` parameter is provided"
           type: string
           default: all
           enum:
@@ -48283,6 +48504,9 @@ components:
             - any
             - null
           nullable: true
+          x-enumDescriptions:
+            all: 'All labels must be present in string'
+            any: 'Any of the labels must be present in string'
         excludeLabelIds:
           description: 'Label Identifiers to exclude. Get via [List Labels](#operation/api.projects.labels.getMany)'
           type: array
@@ -48290,7 +48514,7 @@ components:
             type: integer
             example: 12
         excludeLabelMatchRule:
-          description: "Match rule for excluded labels:\n- \"all\" - all labels must be present in string\n- \"any\" - any of the labels must be present in string\n\n__Note:__ Can only be used when `excludeLabelIds` parameter is provided"
+          description: "Match rule for excluded labels\n\n__Note:__ Can only be used when `excludeLabelIds` parameter is provided"
           type: string
           default: all
           enum:
@@ -48298,6 +48522,9 @@ components:
             - any
             - null
           nullable: true
+          x-enumDescriptions:
+            all: 'All labels must be present in string'
+            any: 'Any of the labels must be present in string'
         status:
           description: 'Task status'
           type: string
@@ -48383,11 +48610,14 @@ components:
           type: string
           example: es
         type:
-          description: "Task type:\n * 2 - translate by vendor\n * 3 - proofread by vendor"
+          description: 'Task type'
           type: integer
           enum:
             - 2
             - 3
+          x-enumDescriptions:
+            '2': 'Translate by vendor'
+            '3': 'Proofread by vendor'
         vendor:
           description: "Vendor identifier. Built-in vendors: `crowdin_language_service`, `oht`, `gengo`, `undertow`. For any other vendor, use its identifier from [Crowdin Store](https://crowdin.com/store/vendors).\n\n__Note:__ Additional vendor-specific settings (e.g. expertise, tone, quality) are configured per vendor in the store."
           type: string
@@ -48399,7 +48629,7 @@ components:
             type: integer
             example: 1
         labelMatchRule:
-          description: "Match rule for labels:\n- \"all\" - all labels must be present in string\n- \"any\" - any of the labels must be present in string\n\n__Note:__ Can only be used when `labelIds` parameter is provided"
+          description: "Match rule for labels\n\n__Note:__ Can only be used when `labelIds` parameter is provided"
           type: string
           default: all
           enum:
@@ -48407,6 +48637,9 @@ components:
             - any
             - null
           nullable: true
+          x-enumDescriptions:
+            all: 'All labels must be present in string'
+            any: 'Any of the labels must be present in string'
         excludeLabelIds:
           description: 'Label Identifiers to exclude. Get via [List Labels](#operation/api.projects.labels.getMany)'
           type: array
@@ -48414,7 +48647,7 @@ components:
             type: integer
             example: 12
         excludeLabelMatchRule:
-          description: "Match rule for excluded labels:\n- \"all\" - all labels must be present in string\n- \"any\" - any of the labels must be present in string\n\n__Note:__ Can only be used when `excludeLabelIds` parameter is provided"
+          description: "Match rule for excluded labels\n\n__Note:__ Can only be used when `excludeLabelIds` parameter is provided"
           type: string
           default: all
           enum:
@@ -48422,6 +48655,9 @@ components:
             - any
             - null
           nullable: true
+          x-enumDescriptions:
+            all: 'All labels must be present in string'
+            any: 'Any of the labels must be present in string'
         status:
           description: 'Task status'
           type: string
@@ -48531,8 +48767,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -48554,8 +48788,6 @@ components:
       description: 'Task Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -48585,8 +48817,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -48600,8 +48830,6 @@ components:
       description: 'Task Settings Template Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -48626,8 +48854,6 @@ components:
       description: 'Task Comment Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -48683,7 +48909,7 @@ components:
           type: integer
           example: 1
         status:
-          description: "Task status. One of:\n\n * `todo`\n * `in_progress`\n * `done`\n * `closed`\n * `pending` - waits for the preceding task to finish\n * `review` - waits for a reviewer to approve it (Enterprise only, projects with task reviewers)"
+          description: 'Task status.'
           type: string
           enum:
             - todo
@@ -48693,6 +48919,13 @@ components:
             - pending
             - review
           example: todo
+          x-enumDescriptions:
+            todo: 'The work on the task has not started'
+            in_progress: 'The work on the task is in progress'
+            done: 'The work on the task is finished'
+            closed: 'The task is finished and closed'
+            pending: 'Waits for the preceding task to finish'
+            review: 'Waits for a reviewer to approve it (Enterprise only, projects with task reviewers)'
         title:
           type: string
           example: French
@@ -48941,8 +49174,6 @@ components:
         -
           $ref: '#/components/schemas/Task'
         -
-          $ref: '#/components/schemas/Task'
-        -
           properties:
             vendor:
               type: string
@@ -48963,8 +49194,6 @@ components:
       title: 'User Task'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/UserTask'
         -
           $ref: '#/components/schemas/UserTask'
         -
@@ -49220,8 +49449,6 @@ components:
       description: 'Term Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -49789,8 +50016,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -49812,8 +50037,6 @@ components:
       description: 'TM Concordance Result Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -49861,8 +50084,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -49884,8 +50105,6 @@ components:
       description: 'Tm Segment Updated Collection Resource'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -50381,8 +50600,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -50524,8 +50741,6 @@ components:
             attributes:
               $ref: '#/components/schemas/CrowdinDirectoryBuildAttributesResponseModel'
           type: object
-        -
-          $ref: '#/components/schemas/AbstractDirectoryBuildResponseModel'
     CrowdinDirectoryBuildAttributesResponseModel:
       title: 'Build Attributes'
       properties:
@@ -50566,8 +50781,6 @@ components:
                 -
                   $ref: '#/components/schemas/CrowdinPseudoBuildAttributesResponseModel'
           type: object
-        -
-          $ref: '#/components/schemas/AbstractProjectBuildResponse'
     CrowdinBuildAttributesResponseModel:
       title: 'Build Attributes'
       properties:
@@ -50752,6 +50965,8 @@ components:
                   size: 1
                   duplicate: 648
                 nullable: true
+                additionalProperties:
+                  type: integer
             type: object
           nullable: true
           x-doc-sections:
@@ -50864,8 +51079,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -50894,8 +51107,6 @@ components:
     TranslationReplacementRevertCollectionResource:
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -51357,8 +51568,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             skipped:
               type: array
@@ -51378,8 +51587,6 @@ components:
       description: 'List Users'
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -51893,8 +52100,6 @@ components:
         -
           $ref: '#/components/schemas/CollectionResource'
         -
-          $ref: '#/components/schemas/CollectionResource'
-        -
           properties:
             data:
               type: array
@@ -51915,8 +52120,6 @@ components:
     WebhookDeliveryCollectionResource:
       type: object
       allOf:
-        -
-          $ref: '#/components/schemas/CollectionResource'
         -
           $ref: '#/components/schemas/CollectionResource'
         -
@@ -52098,15 +52301,16 @@ components:
               example:
                 Authorization: 'Bear*************'
                 X-Team: localization
+              additionalProperties:
+                type: string
             payload:
               description: 'Payload of the delivery request'
               type: object
               example:
                 event: file.translated
                 language: uk
+              additionalProperties: true
           type: object
-        -
-          $ref: '#/components/schemas/WebhookDelivery'
     WebhookDelivery:
       title: 'Webhook Delivery'
       properties:
@@ -52560,6 +52764,7 @@ components:
         data:
           description: 'Application data'
           type: object
+          additionalProperties: true
       type: object
     applications.installations.permissions.user:
       description: 'Use modules permissions instead'
@@ -53336,6 +53541,13 @@ components:
       schema:
         type: string
       example: '4,7'
+    AiCustomPlaceholderId:
+      name: aiCustomPlaceholderId
+      in: path
+      description: 'AI Custom Placeholder identifier. Get via [List AI Custom Placeholders](#operation/api.ai.prompt.custom.placeholders.getMany)'
+      required: true
+      schema:
+        type: integer
     UserId:
       name: userId
       in: path
@@ -53511,7 +53723,7 @@ components:
     DistributionHash:
       name: hash
       in: path
-      description: 'Hash. Get via [List Distributions](#operation/api.distributions.getMany)'
+      description: 'Hash. Get via [List Distributions](#operation/api.projects.distributions.getMany)'
       required: true
       schema:
         type: string
@@ -53595,7 +53807,7 @@ components:
     CommentId:
       name: commentId
       in: path
-      description: 'String Comment Identifier. Get via [List String Comments](#operation/api.projects.strings.comments.getMany)'
+      description: 'String Comment Identifier. Get via [List String/Asset Comments](#operation/api.projects.comments.getMany)'
       required: true
       schema:
         type: integer
@@ -53711,13 +53923,6 @@ components:
       required: true
       schema:
         type: integer
-    AiCustomPlaceholderId:
-      name: aiCustomPlaceholderId
-      in: path
-      description: 'AI Custom Placeholder identifier. Get via [List AI Custom Placeholders](#operation/api.ai.prompts.custom.placeholders.getMany)'
-      required: true
-      schema:
-        type: integer
     AiSnippetId:
       name: aiSnippetId
       in: path
@@ -53742,14 +53947,14 @@ components:
     Identifier:
       name: identifier
       in: path
-      description: 'Application Identifier. Get via [List Applications](#operation/api.applications.getMany)'
+      description: 'Application Identifier. Get via [List Application Installations](#operation/api.applications.installations.getMany)'
       required: true
       schema:
         type: string
     ApplicationModuleKey:
       name: applicationModuleKey
       in: path
-      description: 'Application Module Key. Get via [List Applications](#operation/api.applications.getMany)'
+      description: 'Application Module Key. Get via [List Project Application Modules](#operation/api.projects.applications.modules.getMany)'
       required: true
       schema:
         type: string
