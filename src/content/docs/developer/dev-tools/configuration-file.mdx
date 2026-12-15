@@ -8,7 +8,7 @@ import { Aside, CardGrid, LinkCard, FileTree } from '@astrojs/starlight/componen
 import ReadMore from '~/components/ReadMore.astro';
 import Include from '~/components/Include.astro';
 
-The various Crowdin tools use a  `crowdin.yml` configuration file that specifies the resources to be managed, including the files to be uploaded to Crowdin and the locations of the corresponding translations.
+The various Crowdin tools use a `crowdin.yml` configuration file that specifies the resources to be managed, including the files to be uploaded to Crowdin and the locations of the corresponding translations.
 
 <CardGrid>
   <LinkCard
@@ -40,7 +40,7 @@ The various Crowdin tools use a  `crowdin.yml` configuration file that specifies
 A valid `crowdin.yml` configuration file has the following structure, so please ensure that you fill out all the needed information:
 
 * Head of the file with project credentials, preferences, and access information.
-* One files array element that describes a set of source and translation files you will manage.
+* At least one element in the `files` array that describes a set of source and translation files you will manage.
 * Required fields in the files array: `source` that defines filters for the source files and `translation` with instructions on where to store the translated files or where to look for translations you already have if you want to upload them while setting up the CLI.
 
 ## Writing a Simple Configuration File
@@ -113,13 +113,13 @@ You could load the API Credentials from an environment variable, for example:
 "base_url_env": "CROWDIN_BASE_URL"
 ```
 
-If mixed, *api_token* and *project_id* are prioritized:
+If both are set, the explicit values take priority over the `*_env` ones:
 
 ```yml title="crowdin.yml"
 "project_id_env": "CROWDIN_PROJECT_ID"     # Low priority
 "api_token_env": "CROWDIN_PERSONAL_TOKEN"  # Low priority
 "base_path_env": "CROWDIN_BASE_PATH"       # Low priority
-"base_url_env": "CROWDIN_BASE_PATH"        # Low priority
+"base_url_env": "CROWDIN_BASE_URL"         # Low priority
 "project_id": "projectId"                  # High priority
 "api_token": "personal-access-token"       # High priority
 "base_path": "."                           # High priority
@@ -136,7 +136,7 @@ Here are patterns you can use:
 
 **\*** (asterisk)
 
-Matches any character in the file or directory name. If you specify `*.json`, it will include all files like `messages.json`, `about_us.json`, and anything that ends with `.json`.
+Matches any sequence of characters in the file or directory name. If you specify `*.json`, it will include all files like `messages.json`, `about_us.json`, and anything that ends with `.json`.
 
 ---
 
@@ -154,7 +154,7 @@ Matches any single character.
 
 **[set]**
 
-Matchesany single character in a set. Behaves exactly like character sets in Regexp, including set negation (`[^a-z]`).
+Matches any single character in a set. Behaves exactly like character sets in Regexp, including set negation (`[^a-z]`).
 
 ---
 
@@ -164,7 +164,7 @@ Escapes the next metacharacter.
 
 ## Placeholders
 
-Crowdin CLI allows to use the following placeholders to put appropriate variables into the resulting file name:
+Crowdin CLI lets you use the following placeholders to put appropriate variables into the resulting file name:
 
 <Include file="placeholders.mdx" />
 
@@ -209,7 +209,7 @@ Example 1. Usage of wildcards in the source path:
       "translation": "/**/%two_letters_code%_%original_file_name%"
   },
   {
-      "source": "/**/[^0-2].txt", # upload 3.txt, folder/3.txt, a.txt, folder/a.txt (ignore 1.txt, folder/1.txt)
+      "source": "/**/[^0-2].txt", # upload 3.txt, a.txt, folder/a.txt (ignore 1.txt, folder/1.txt)
       "translation": "/**/%two_letters_code%_%original_file_name%"
   }
 ]
@@ -220,14 +220,14 @@ Example 2. Usage of wildcards for ignoring files:
 ```yml title="crowdin.yml"
 "files": [
   {
-    "source": "/**/*.*", #upload all files that  the base_path contains
+    "source": "/**/*.*", #upload all files that the base_path contains
     "translation": "/**/%two_letters_code%_%original_file_name%",
     "ignore": [
       "/**/%two_letters_code%_%original_file_name%", #ignore the translated files
-      "/**/?.txt",                 #ignore 1.txt, a.txt, folder/1.txt, folder/a.txt
-      "/**/[0-9].txt",             #ignore 1.txt, folder/1.txt
+      "/**/?.txt",                 #ignore 1.txt, 3.txt, a.txt, folder/1.txt, folder/a.txt
+      "/**/[0-9].txt",             #ignore 1.txt, 3.txt, folder/1.txt
       "/**/*\\?*.txt",             #ignore crowdin?test.txt, folder/crowdin?test.txt
-      "/**/[0-9][0-9][0-9].txt",   #ignore 123.txt , folder/123.txt
+      "/**/[0-9][0-9][0-9].txt",   #ignore 123.txt, folder/123.txt
       "/**/[0-9]*_*.txt"           #ignore 123_test.txt, folder/123_test.txt
     ]
   }
@@ -243,18 +243,18 @@ For example, if the file is named `strings_en.po`, it can be renamed to `strings
 ```yml title="crowdin.yml"
 "files": [
   {
-    "source": "/locale/**/*_en.po",
-    "translation": "/locale/**/%original_file_name%_%two_letters_code%",
+    "source": "/en/locale/**/*_en.po",
+    "translation": "/%two_letters_code%/locale/**/%original_file_name%",
     "translation_replace": {
       "_en": "",
       "de/locale": "de/lokalisierung",
-      "fr/locale": "fr/paramètres"
+      "fr/locale": "fr/localisation"
     }
   }
 ]
 ```
 
-In this case, `_en` will be erased from the file name, and the folder names `de/locale` and `fr/locale` will be replaced with `de/lokalisierung` and `fr/paramètres` respectively.
+In this case, `_en` will be erased from the file name, and the folder names `de/locale` and `fr/locale` will be replaced with `de/lokalisierung` and `fr/localisation` respectively. For example, `/en/locale/app/strings_en.po` will be exported as `/de/lokalisierung/app/strings.po` for German.
 
 ## Ignoring Files and Directories
 
@@ -386,7 +386,7 @@ To form the scheme for your CSV or XLS/XLSX file, use the following constants:
 - `source_or_translation` &ndash; Column contains source strings, but the same column will be filled with translations when the file is exported. When uploading existing translations, the values from this column will be used as translations.
 - `translation` &ndash; Column contains translations.
 - `context` &ndash; Column contains comments or context information for the source strings.
-- `max_length` &ndash; Column contains max.length limit values for the translations of the strings.
+- `max_length` &ndash; Column contains maximum length limit values for the translations of the strings.
 - `labels` &ndash; Column contains labels for the source strings.
 - `none` &ndash; Column that will be skipped on import.
 
@@ -444,7 +444,7 @@ The directories that don't contain any files for translation won't be created in
 
 ## Uploading Files to Specified Path with Specified Type
 
-This feature adds support for two optional parameters in the yml file section: `dest` and `type`. It's typically used for projects where the uploaded name must be different so that Crowdin can detect the type correctly.
+Use the optional `dest` and `type` parameters in a `files` section. They are typically used for projects where the uploaded name must be different so that Crowdin can detect the type correctly.
 
 The `dest` parameter allows you to specify a file name in Crowdin. It works for multiple files at once and supports the following placeholders: `%original_file_name%`, `%original_path%`, `%file_extension%`, `%file_name%`.
 
@@ -506,7 +506,7 @@ Example of the configuration with the `update_option` parameter:
 Upload your XML, HTML, MD, or any other source files without a key-value structure with your own segmentation rules.
 If not specified, the pre-defined segmentation rules (SRX 2.0) are used for automatic content segmentation.
 
-Example of the configuration file custom segmentation:
+Example of the configuration file with custom segmentation:
 
 ```yml title="crowdin.yml"
 "files": [
@@ -549,7 +549,7 @@ You can use additional parameters to customize the import process for specific f
     <td>
       <div>
         Defines whether to split long texts into smaller text segments.<br/>Acceptable values are 0 or 1. Default is 1.<br/><br/>
-        <b>Note!</b> When Content segmentation is enabled, the translation upload is handled by an experimental machine learning technology.
+        <b>Note:</b> When Content segmentation is enabled, the translation upload is handled by an experimental machine learning technology.
       </div>
     </td>
   </tr>
@@ -558,9 +558,9 @@ You can use additional parameters to customize the import process for specific f
     <td>array</td>
     <td>
       <div>
-        This is an array of strings, where each item is the XPaths to DOM element that should be imported.<br/>
+        This is an array of strings, where each item is an XPath to a DOM element that should be imported.<br/>
         Sample path: <code>/path/to/node</code> or <code>/path/to/attribute[@attr]</code><br/><br/>
-        <b>Note!</b> If defined, the parameters <code>translate_content</code> and <code>translate_attributes</code> are not taken into account while importing.
+        <b>Note:</b> If defined, the parameters <code>translate_content</code> and <code>translate_attributes</code> are not taken into account while importing.
       </div>
     </td>
   </tr>
@@ -740,7 +740,6 @@ If you need to assign a pull request to particular users, use the `pull_request_
 **GitLab/GitLab Self-Managed:**
 
 ```yml title="crowdin.yml"
-"base_path": "."
 "pull_request_assignees": [
   "user_id1", # numeric ID
   "user_id2"  # numeric ID
@@ -835,7 +834,7 @@ Example:
 
 Often software projects have custom names for locale directories. Crowdin allows you to map your own languages to be recognizable in your projects.
 
-Let's say your locale directories are named `en`, `uk`, `fr`, `de`. All of them can be represented by the `%two_letters_code%` placeholder. Still, you have one directory named `zh_CH`. You can also override language codes for other placeholders like `%android_code%`, `%locale%`, etc.
+Let's say your locale directories are named `en`, `uk`, `fr`, `de`. All of them can be represented by the `%two_letters_code%` placeholder. Still, you have one directory named `zh_CN`. You can also override language codes for other placeholders like `%android_code%`, `%locale%`, etc.
 
 <ReadMore>
   Read more about [Language Mapping configuration for CLI](https://crowdin.github.io/crowdin-cli/advanced#languages-mapping-configuration).
@@ -898,8 +897,8 @@ crowdin download -i {your-project-id} -T {your-token}
     "translation" : "/locale/%two_letters_code%/LC_MESSAGES/%original_file_name%",
     "languages_mapping" : {
       "two_letters_code" : {
-        "zh-CN" : "zh_CH",
-        "fr-QC": "fr"
+        "zh-CN" : "zh_CN",
+        "fr-CA" : "fr"
       }
     }
   }
@@ -920,7 +919,7 @@ crowdin download -i {your-project-id} -T {your-token}
     "translation" : "/res/values-%android_code%/%original_file_name%",
     "languages_mapping" : {
       "android_code" : {
-      "de" : "de"
+        "es-ES" : "es"
       }
     }
   }
