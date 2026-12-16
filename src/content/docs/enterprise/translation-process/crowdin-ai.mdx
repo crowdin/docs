@@ -1,6 +1,6 @@
 ---
 title: Crowdin AI
-description: Powerful AI capabilities to improve localization workflows
+description: Use AI for translation, QA checks, and terminology in Crowdin Enterprise
 slug: enterprise/crowdin-ai
 sidebar:
   order: 1
@@ -8,433 +8,26 @@ sidebar:
 
 import { Steps, Aside, LinkCard } from '@astrojs/starlight/components';
 import { Icon } from 'astro-icon/components';
-import { Badge } from '@astrojs/starlight/components';
-import ReadMore from '~/components/ReadMore.astro';
 
-Crowdin Enterprise integrates with top AI providers, including OpenAI, Google Gemini, Microsoft Azure OpenAI, and more, allowing you to leverage advanced AI-powered translations that consider additional context at different levels. These translations can be applied to your content with a few clicks using [auto-translation via AI](#auto-translation-via-ai). Additionally, AI in Crowdin Enterprise can be used for [AI suggestions in the Editor](#using-ai-in-the-editor), [AI Alignment](#ai-alignment), [AI QA checks](#ai-qa-check), and [reviewing the quality of string context](#advisor-string-context-review).
+Crowdin Enterprise connects to AI providers, such as OpenAI, Anthropic, Google Gemini, and Microsoft Azure OpenAI, and uses their models for [auto-translation via AI](#auto-translation-via-ai), [AI suggestions in the Editor](#using-ai-in-the-editor), [AI Alignment](/enterprise/ai-alignment/), [AI QA checks](/enterprise/ai-qa-check/), and [reviewing the quality of string context](#advisor-string-context-review). A prompt tells the AI how to do each of these tasks and which project data, such as glossary terms, translation memory suggestions, or screenshots, to use as context.
 
 You can expand your AI provider options by installing respective applications from the Crowdin [Store](https://store.crowdin.com/tags/ai).
 
 ## Configuring AI
 
-Crowdin AI integration provides powerful capabilities for enhancing localization workflows. Configuring AI involves [setting up providers](#configuring-ai-providers) and [creating prompts](#configuring-ai-prompts).
+To start using AI in your organization, follow these steps:
+
+<Steps>
+  1. [Configure an AI provider](/enterprise/ai-providers/#configuring-ai-providers): connect it with your own API key or use it managed by Crowdin.
+  2. [Create prompts](/enterprise/ai-prompts/#creating-ai-prompts) for the AI features you need. To start with pre-configured prompts, click **Try a sample** in the **Prompts** tab.
+  3. Select the default prompts in the [AI settings for the organization](#ai-settings-for-the-organization).
+</Steps>
 
 <Aside type="tip">
   Click <Icon name="mdi:information" class="inline-icon" /> in the **Prompts** and **Providers** tabs to open the sidebar with configuration suggestions, such as available AI features, prompt requirements, and provider configuration tips.
 </Aside>
 
-### Configuring AI Prompts
-
-A prompt tells the AI how to translate or check your content and which project data to use. Customize prompts to fit your project to get high-quality translations that follow your terminology, style, and context.
-
-* **Contextual Prompts** &ndash; Describe project-specific terminology, style preferences, and the target audience in the prompt. For example, ask the AI to translate technical terms consistently or keep the brand tone across languages.
-* **Placeholders** &ndash; Insert project data into the prompt, such as the file name, file context, or style guides.
-* **File-Level Context** &ndash; Add [file context](/enterprise/file-management/#file-context) with instructions and background for a file, such as a description, a summary, or references to glossaries and style guides.
-
-To configure AI prompts, follow these steps:
-
-<Steps>
-  1. Open your organization's **Workspace** and select **AI** on the left sidebar.
-  2. In the **Prompts** tab, click **New prompt**. Alternatively, click **Try a sample** to create pre-configured prompts that you can use right away and customize later.
-  3. In the dialog that opens, set the prompt parameters:
-      * Select the prompt type ([Auto-Translation & AI Suggestion](#auto-translation-via-ai), [Alignment](#ai-alignment), [Translation QA check](#ai-qa-check), [Source QA check](#ai-qa-check-of-source-strings), [Advisor string context review](#advisor-string-context-review), or Create custom type)
-      * Custom type name (Specific to the custom prompt type)
-      * Use this prompt as the default prompt for AI Suggestion in editor (Specific to Auto-Translation & AI Suggestion prompt type)
-      * Title
-      * Advanced settings:
-          * Visibility &ndash; Select projects where a prompt can be used:
-              * All Projects &ndash; The prompt is available in all projects.
-              * Selected Projects &ndash; The prompt is available only in the projects you select. If no projects are selected, or if all assigned projects are later deleted, the prompt will not be available in any project.
-      * Method &ndash; Select how the prompt is built and processed:
-          * An installed app that provides prompts &ndash; The app builds and processes the prompt with its own logic. An app is available for a prompt type only if it supports that type. If the AI Pipeline app is installed, it is the recommended method for the prompt types it supports, and prompts of these types start with it selected. This way, your translations get a verification and self-correction pass without extra setup.
-          * Single-shot &ndash; Write the prompt text yourself and choose the data the AI receives with it.
-      * Model (this also includes the AI Provider). Apps that use their own model select it for you.
-      * Context options (Single-shot method) &ndash; Select the data the AI receives with the prompt, so its output follows your glossary, translation memory, and visual context. The options shown depend on the prompt type:
-          * Other languages translations &ndash; Includes translations in other languages as additional context. Select specific languages, or keep the default to use all languages.
-          * Glossary terms &ndash; Includes domain glossary terms in the data the AI receives.
-          * Translation memory suggestions &ndash; Includes TM suggestions in the data the AI receives.
-          * AI-Generated File Context &ndash; When the prompt has the `%fileContext%` placeholder and the file has no context, AI generates a summary of the file content and passes it as the file context, so the AI has file-level context even for files without a description. <Aside type="caution">This option is only available in file-based projects.</Aside>
-          * Screenshots &ndash; Includes visual context from screenshots where the strings are tagged, for more accurate, context-aware results. <ReadMore>Read more about [Screenshots](/enterprise/screenshots/).</ReadMore>
-      * Prompt (Single-shot method) &ndash; Write the prompt text. Insert project data, such as the file context, project description, style guides, or previous and next strings, with the following placeholders: <Aside type="tip">Click a placeholder to copy it, then paste it into the prompt.</Aside>
-          * `%sourceLanguage%` &ndash; The source language of the project.
-          * `%targetLanguages%` &ndash; A list of all the project’s target languages.
-          * `%targetLanguage%` &ndash; The language the content is translated into.
-          * `%pluralForms%` &ndash; A list of plural forms for the target language.
-          * `%strings%` &ndash; A collection of strings for the current segment, including the string identifier (key), context, text, maximum length, and translations to other languages (if the translations placeholder is specified).
-          * `%translationUnits%` &ndash; A list of translation units (source and translation) for the AI to evaluate during QA checks.
-          * `%sourceStrings%` &ndash; A list of source strings, without translations, for the AI to check during QA checks of source strings. A Source QA check prompt must include it and can also use `%sourceLanguage%`, `%targetLanguages%`, `%fileName%`, `%fileContext%`, `%projectName%`, `%projectDescription%`, `%organizationName%`, `%organizationDescription%`, and `%assignedStyleGuides%`.
-          * `%alignmentPairs%` &ndash; A list of source and target translation pairs for the AI to analyze during AI Alignment.
-          * `%fileName%` &ndash; The file name of the current segment.
-          * `%fileContext%` &ndash; The file context of the current segment, added in the [file settings](/enterprise/file-management/#file-context).
-          * `%siblingsStrings%` &ndash; The previous and next segments in the file, which give the AI more context for the translation.
-          * `%filteredStrings%` &ndash; Strings that match the current filter in the Editor.
-          * `%projectName%` &ndash; The project name.
-          * `%projectDescription%` &ndash; The project description.
-          * `%organizationName%` &ndash; The organization name.
-          * `%organizationDescription%` &ndash; The organization description.
-          * `%assignedStyleGuides%` &ndash; The style guides assigned to the project.
-          * Snippets &ndash; Insert reusable content previously defined in the organization's **AI > Snippets** by using the `%custom:snippetName%` format.
-      <Aside type="tip">
-        Click **Reset to default** to restore the default prompt text and placeholders, for example, to discard your changes before saving.
-      </Aside>
-  4. Click **Create**.
-</Steps>
-
-<LinkCard
-  title="AI Pipeline App"
-  description="Run translations through a sequence of focused AI steps (translation, verification, and self-correction) to maximize quality."
-  href="https://store.crowdin.com/ai-pipeline"
-  target="_blank"
-/>
-
-#### Creating Prompts in Project Settings
-
-You can also create prompts directly from a project’s **Settings > AI** section. Prompts created this way will have their visibility set only to that specific project by default.
-
-<ReadMore>
-  Read more about [AI Settings in a project](/project-settings/ai/).
-</ReadMore>
-
-### Managing AI Prompts
-
-Managing AI prompts in Crowdin Enterprise involves various operations such as filtering and searching, editing, cloning, and deleting AI prompts. Below you can find instructions for each operation.
-
-#### Viewing and Filtering AI Prompts
-
-Once you open the **AI** page, you can view and search for prompts in the **Prompts** tab.
-
-You can view the list of added prompts with the following details:
-
-* **Name** – The name of the prompt.
-* **Visibility** – Shows a counter of how many projects the prompt is available in with the list of projects (with clickable links).
-* **Type** – The prompt's type (for example, Auto-Translation & AI Suggestion, Alignment, Translation QA check, Source QA check, Custom type).
-* **Model** – The AI model used by the prompt. A status indicator next to the model name shows if the prompt is ready to use:
-    * A **green dot** indicates the prompt is configured correctly and ready for use.
-    * A **red dot** indicates an issue with the prompt's configuration (e.g., the selected provider is disabled). Hover over the model name to see the specific error message.
-* **Created at** – The date the prompt was created.
-* **Created by** – The user who created the prompt.
-* **Modified at** – The date the prompt was last updated.
-* **Modified by** – The user who last modified the prompt.
-* **Last used at** – The date the prompt was last used.
-* **Last used by** – The user who last used the prompt.
-* **Usage count** – The total number of times the prompt has been used.
-
-<Aside type="tip">
-  Some columns like **Created by**, **Modified at**, and **Usage count** are hidden by default. Click the column selector icon <Icon name="material-symbols:table-chart" class="inline-icon" /> to choose which columns to display.
-</Aside>
-
-To find a specific prompt, use the **Search** field. To narrow down the list, click the **Filter** button, which allows you to filter by **Type**, **Created by** user, **Created at** date, **Modified by** user, **Modified at** date, **Last used by** user, and **Last used at** date.
-
-#### Editing AI Prompts
-
-If you need to adjust your already configured prompt, you can simply edit it.
-
-To edit AI prompts, follow these steps:
-
-<Steps>
-  1. Open your organization's **Workspace** and select **AI** on the left sidebar.
-  2. In the **Prompts** tab, click <Icon name="mdi:dots-vertical" class="inline-icon" /> toward the needed prompt and select **Edit**.
-  3. Modify the prompt as needed and click **Update** to save changes.
-</Steps>
-
-When editing a prompt, you'll find the **Prompt metadata** section. This information provides a clear audit trail for collaboration and troubleshooting. By tracking creation, modification, and usage data, you can understand which prompts are most effective, identify popular prompts for optimization, and manage costs more efficiently. The section contains the following read-only details:
-
-* **Created by** – The user who created the prompt.
-* **Created at** – The date and time the prompt was created.
-* **Modified by** – The user who last modified the prompt.
-* **Modified at** – The date and time the prompt was last modified.
-* **Last used by** – The user who last used the prompt.
-* **Last used at** – The date and time the prompt was last used.
-* **Usage count** – The total number of requests made to the AI using this prompt.
-
-Editing prompts allows you to update and improve them as needed to ensure they remain effective and aligned with your requirements. If you don't want to lose the current prompt configuration and are uncertain about the changes, consider [cloning](#cloning-ai-prompts) your prompt and experimenting with the copy.
-
-#### Cloning AI Prompts
-
-Cloning AI prompts allows you to experiment with and refine prompt configurations without altering the original. This feature is particularly useful for testing improved versions of prompts while preserving the initial setup.
-
-To clone AI prompts, follow these steps:
-
-<Steps>
-  1. Open your organization's **Workspace** and select **AI** on the left sidebar.
-  2. In the **Prompts** tab, click <Icon name="mdi:dots-vertical" class="inline-icon" /> toward the needed prompt and select **Clone**.
-  3. As a result, a copy of the prompt will appear in the prompt list.
-</Steps>
-
-You can then [edit](#editing-ai-prompts) the cloned prompt to experiment with different configurations. This allows you to safely test enhancements and optimize performance without risking the loss of the original prompt configuration.
-
-#### Deleting AI Prompts
-
-Deleting AI prompts is a straightforward process, but it should be done with caution to avoid losing valuable configurations. This action is useful when you no longer need a specific prompt or want to clean up unused prompts.
-
-To delete AI prompts, follow these steps:
-
-<Steps>
-  1. Open your organization's **Workspace** and select **AI** on the left sidebar.
-  2. In the **Prompts** tab, click <Icon name="mdi:dots-vertical" class="inline-icon" /> toward the needed prompt and select **Remove**.
-  3. Confirm the deletion.
-</Steps>
-
-<Aside >
-  Be sure to review the prompt before deletion to ensure it is no longer needed, as this action is irreversible and deleted prompts cannot be restored.
-</Aside>
-
-### Configuring AI Providers
-
-Crowdin Enterprise supports various AI providers, each offering unique models and features for translation tasks. By configuring providers, you can tailor AI functionality to suit your specific localization needs. Whether using managed by Crowdin services or integrating your own API keys, Crowdin Enterprise enables seamless integration with AI services.
-
-In the **Providers** tab, you can view the list of providers with the following details:
-
-* **Name**
-* **Status**: Enabled, Disabled.
-* **Managed by Crowdin**: yes, no.
-* **Prompts**: if there are one or more prompts configured with a particular provider, you'll see the actual number of prompts, otherwise you'll see the **Create** button that redirects to the prompt creation dialog.
-
-Crowdin AI providers are categorized into two types. System providers (e.g., OpenAI, Microsoft Azure OpenAI, Google Gemini) are built-in and available for immediate configuration. Additionally, you can expand your options by installing other AI providers from the Crowdin Store.
-
-Currently, Crowdin Enterprise supports the following AI providers:
-
-* Crowdin AI <Badge text="System" variant="note" size="small" />
-* OpenAI <Badge text="System" variant="note" size="small" />
-* Microsoft Azure OpenAI <Badge text="System" variant="note" size="small" />
-* Microsoft Foundry <Badge text="System" variant="note" size="small" />
-* Google Gemini (Vertex AI) <Badge text="System" variant="note" size="small" />
-* Google Gemini (AI Studio) <Badge text="System" variant="note" size="small" />
-* Mistral AI <Badge text="System" variant="note" size="small" />
-* Anthropic <Badge text="System" variant="note" size="small" />
-* xAI <Badge text="System" variant="note" size="small" />
-* IBM Watsonx <Badge text="System" variant="note" size="small" />
-* DeepSeek <Badge text="System" variant="note" size="small" />
-* [Groq](https://store.crowdin.com/groq)
-* [Cloudflare Workers AI](https://store.crowdin.com/cloudflare-workers-ai)
-* [Fireworks AI](https://store.crowdin.com/fireworks-ai)
-* [Together AI](https://store.crowdin.com/together-ai)
-* [OpenRouter](https://store.crowdin.com/openrouter)
-* [Cohere](https://store.crowdin.com/cohere)
-* [Replicate](https://store.crowdin.com/replicate)
-* [Credal](https://store.crowdin.com/credal)
-* [AWS Bedrock](https://store.crowdin.com/aws-bedrock)
-* [Alibaba Cloud Model Studio](https://store.crowdin.com/alibaba-cloud-model-studio)
-* [Xiaomi MiMo](https://store.crowdin.com/xiaomi-mimo)
-* [NVIDIA NIM](https://store.crowdin.com/ndivia-nim-ai-models)
-* [Tencent Cloud AI](https://store.crowdin.com/tencent-cloud-ai)
-
-New AI providers are added regularly.
-
-When configuring AI providers, you can choose from two possible options:
-
-* **Use your own API keys** &ndash; Crowdin recommends this option if data security is a concern and for enhanced privacy and ownership. This option requires an external registration for getting API keys/credentials from AI providers.
-* **Use Managed by Crowdin service** &ndash; simplified AI integration without the need to manage your own API keys. Allows you to leverage Crowdin's default settings and infrastructure to access AI capabilities in a convenient way. Ideal for straightforward, quick tasks. To start using AI providers managed by Crowdin, you just need to add funds to your balance.
-
-To configure an AI provider, follow these steps:
-
-<Steps>
-  1. Open your organization's **Workspace** and select **AI** on the left sidebar.
-  2. In the **Providers** tab, click <Icon name="mdi:dots-vertical" class="inline-icon" /> toward the needed provider and select **Edit**. Alternatively, just click on the needed provider.
-  3. Select **Enabled**.
-  4. Choose your credential type:
-      * To use the [Managed by Crowdin service](/enterprise/crowdin-credits/), select **\{Provider} managed by Crowdin**. In this case, you'll need to [add funds to your account balance](#adding-funds-to-account-balance).
-      * To use your own account, select **Use my own API key** and enter the required credentials. For instructions on generating an API key, please refer to your AI provider's official documentation. Some AI providers may also require additional specific credentials. See the [Provider-Specific Credentials](#provider-specific-credentials) section below for details.
-  5. *(Optional)* Click **Advanced settings** to access additional options:
-      * **Override Base URL** &ndash; Allows you to direct AI provider requests to a custom or region-specific endpoint instead of the default URL. This is useful if you are using a proxy or consuming the AI from a third-party service that provides a custom endpoint. Otherwise, you can leave this field blank.
-        <Aside>
-          - **Override Base URL** is not available when using the **Managed by Crowdin** service.
-          - For Microsoft Azure OpenAI, Crowdin Enterprise expects the default Azure URL structure. For example: `https://{baseUrl}/deployments/{deploymentName}/chat/completions`
-        </Aside>
-      * **Headers** &ndash; Add custom HTTP headers to be sent with every request to the AI provider. This is useful when a self-hosted proxy or gateway requires extra headers for authentication or routing. Enter the header name and value, then click <Icon name="mdi:plus" class="inline-icon" /> to add another one. Authorization headers are managed by Crowdin Enterprise and can't be overridden, unless you select **Send only custom headers**.
-          * **Send only custom headers** &ndash; Sends only your custom headers and skips the ones Crowdin Enterprise adds for the provider, including authorization. Select it when your proxy or gateway handles authentication itself and the headers you enter cover everything the provider's endpoint requires.
-        <Aside>
-          - **Headers** are not available when using the **Managed by Crowdin** service.
-          - **Send only custom headers** is available after you add at least one header.
-        </Aside>
-  6. Click **Update**.
-</Steps>
-
-#### Provider-Specific Credentials
-
-Some AI providers require additional information beyond a standard API key for authentication when you use your own credentials.
-
-##### Crowdin AI
-
-When configuring Crowdin AI, you can specify the following setting:
-
-* **Region**: The AWS region that Crowdin AI uses for your requests. Leave the field empty to use the default region, or enter `global` for global cross-region inference. To use a specific region, enter its AWS region code, such as `eu-central-1`. Some models are available in Asia-Pacific regions only through `global`. See the official AWS documentation for a list of [supported regions](https://docs.aws.amazon.com/general/latest/gr/bedrock.html#bedrock_region).
-
-##### Google Gemini (Vertex AI)
-
-When configuring Google Gemini (Vertex AI), you will need to provide the following credentials:
-
-* **Project ID**: Your unique Google Cloud Project ID. You can find this on the dashboard of your Google Cloud Console.
-* **Region**: The region where your model is hosted. Ensure the model you plan to use is available in the selected region. You can find this on your Vertex AI dashboard. You can also enter a multi-region location, such as `us` or `eu`. See the official Google Cloud documentation for a list of [available Gemini models and regions](https://cloud.google.com/vertex-ai/generative-ai/docs/learn/locations).
-* **Authorization method**: The way Crowdin Enterprise gets access to Vertex AI:
-    * **Service account**: Uses a JSON key file that you upload in the **Service Account Key** field.
-    * **Workload Identity Federation**: Uses short-lived access tokens issued by Google Cloud instead of a stored key file. Requires the **Workload Identity Federation Audience** and, optionally, the **Workload Identity Federation Service Account Email** for Crowdin Enterprise to impersonate.
-
-###### Setting Up a Service Account Key
-
-To create the JSON key file and add it to Crowdin Enterprise, follow these steps:
-
-<Steps>
-  1. In your Google Cloud project, go to **IAM & Admin > Service Accounts**.
-  2. Create a new service account or select an existing one.
-  3. Grant it the **Vertex AI User** role (`roles/aiplatform.user`). To use screenshots as prompt context, also grant the **Storage Admin** role (`roles/storage.admin`). Crowdin Enterprise uploads the screenshots to a temporary bucket in your Google Cloud project.
-  4. Go to the **Keys** tab for that service account, click **Add Key > Create new key**, select **JSON**, and click **Create**. The key will be downloaded automatically.
-  5. In Crowdin Enterprise, click **Choose file** to upload this JSON key.
-</Steps>
-
-###### Setting Up Workload Identity Federation
-
-Workload Identity Federation requires a workload identity pool in your Google Cloud project that trusts Crowdin's AWS role. Follow the Google Cloud guide on [configuring Workload Identity Federation with AWS](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds) and use these values:
-
-* **AWS account ID**: `459083373173`. Enter it when you [create the workload identity pool and provider](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds#create-the-workload-identity-pool-and-provider).
-* **Attribute condition**: `assertion.arn == 'arn:aws:sts::459083373173:assumed-role/crowdin-federated-identity/SESSION_NAME'`. This limits the trust to your Crowdin organization. Crowdin shows the `SESSION_NAME` value as **Session name** under the **Workload Identity Federation Service Account Email** field.
-* **Roles**: **Vertex AI User** (`roles/aiplatform.user`), plus **Storage Admin** (`roles/storage.admin`) to use screenshots as prompt context. Grant them through either [direct resource access](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds#direct-resource-access) or [service account impersonation](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds#service-account-impersonation).
-* **APIs**: The Vertex AI API (`aiplatform.googleapis.com`), along with the APIs the guide enables.
-
-When the provider is ready, enter its audience in the **Workload Identity Federation Audience** field in Crowdin Enterprise:
-
-```text
-//iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/providers/PROVIDER_ID
-```
-
-If you granted access through service account impersonation, also enter that account's email in the **Workload Identity Federation Service Account Email** field.
-
-##### Microsoft Azure OpenAI
-
-When configuring Microsoft Azure OpenAI, you will need to provide the following credentials:
-
-* **Resource name**: The name of your Azure OpenAI service resource, which you can find in your main Azure portal.
-* **Deployment name**: The name you assigned to your deployment.
-* **API Version**: The API version required for your model. You can typically find the recommended version in the deployment's properties or in the code samples provided by Azure. For example: `2024-02-01`.
-
-##### IBM Watsonx
-
-When configuring IBM Watsonx, you will need to provide the following credentials:
-
-* **Project ID**: Your Watsonx.ai project ID. To find it, navigate to your project, go to the **Manage** tab, and copy the **Project ID** from the **General** section.
-* **Region**: The region where your Watsonx project is located. You can find this on your project dashboard. See the official IBM Cloud documentation for a list of [available regions for watsonx.ai](https://dataplatform.cloud.ibm.com/docs/content/wsj/getting-started/regional-datactr.html).
-
-### Disabling AI Providers
-
-If needed, you can disable any of the previously enabled providers at any time.
-
-To disable the AI provider, follow these steps:
-
-<Steps>
-  1. Open your organization's **Workspace** and select **AI** on the left sidebar.
-  2. In the **Providers** tab, click <Icon name="mdi:dots-vertical" class="inline-icon" /> toward the needed provider and select **Disable**. Alternatively, click on the needed provider and clear **Enabled** in the provider's settings.
-</Steps>
-
-### Adding Funds to Account Balance
-
-MT engines and AI models managed by Crowdin are separately paid services. To use them, you first need to add funds to your Crowdin Enterprise account balance.
-
-<ReadMore>
-  Read more about [Adding Funds to Account Balance](/enterprise/crowdin-credits/#adding-funds-to-account-balance).
-</ReadMore>
-
-### Snippets for AI Prompts
-
-Snippets are reusable pieces of information that help AI understand your project better. They provide context about your company, product, or specific requirements like brand voice and target audience. Managing this information as snippets saves time and helps generate better, more consistent translations.
-
-In the **Snippets** tab, you can view snippets with the following details:
-
-* **Name** – the unique identifier used to insert the snippet into prompts.
-* **Description** – a brief explanation of the snippet's purpose.
-* **Created at** – date the snippet was created.
-
-Use the **Search** field to quickly find specific snippets.
-
-#### Creating Snippets
-
-To create a new snippet, follow these steps:
-
-<Steps>
-  1. Click <Icon name="mdi:plus" class="inline-icon" />**Add Snippet** in the **Snippets** tab.
-  2. In the **Add Snippet** dialog, fill in the following fields:
-     * **Placeholder** – A unique identifier for your snippet (e.g., `company-description` or `target-audience`).
-     * **Description** – A brief summary of the snippet's purpose for easy identification.
-     * **Value** – The actual text that will be inserted into prompts when the snippet is used.
-  3. Click **Create**.
-</Steps>
-
-#### Using Snippets in Prompts
-
-To insert a snippet into a **Single-shot** prompt, add its placeholder to the prompt text: `%custom:snippetName%`. For example, a snippet with the name `company-description` is inserted as `%custom:company-description%`. The helper next to **Prompt** lists the available snippets under **Snippets**.
-
-#### Managing Existing Snippets
-
-To edit or delete a snippet, click <Icon name="mdi:dots-horizontal" class="inline-icon" /> on the desired snippet and select **Edit** or **Delete**. Alternatively, just click it to edit.
-
-### AI Usage Limits
-
-The **Usage** tab lets you control how much your organization spends on AI features by setting daily and monthly budgets. You can set limits organization-wide, as a per-user baseline, and for specific users. The limits apply to your organization members who use AI features.
-
-Here are a few things to keep in mind:
-
-* Limits apply only to natively supported AI providers and their models. To avoid unexpected costs, models without pricing are temporarily disabled for all users while any limit is active, including custom limits or a block set for a single user. Click **See supported models** in the banner to view the models that have known pricing and count toward active limits.
-* Custom AI providers don't have pricing data, so they stay available and don't count toward your limit.
-* Spending is estimated from standard model pricing, so actual charges may vary slightly.
-* Daily limits reset every day at 00:00 UTC. Monthly limits reset on the 1st of each month at 00:00 UTC.
-* When a limit is reached, the affected AI requests are paused until the period resets.
-
-For each limit, you can set a **Daily** amount, a **Monthly** amount, or both. Leaving a field empty means no limit for that period. A daily limit can't be higher than the monthly limit.
-
-#### Organization-Wide Limits
-
-The overall budget for AI features across your entire organization. When a limit is reached, AI requests are paused for all organization members until the period resets. Below each field, a usage bar shows how much has been spent in the current period.
-
-#### Default Per-User Limits
-
-Applied to every organization member who doesn't have custom limits. Use these fields to set a baseline for your organization by raising or lowering the defaults. When a member reaches their limit, only their own AI requests are paused until the period resets.
-
-Default per-user limits can't be higher than the organization-wide limits.
-
-#### Per-User Limits
-
-Give specific organization members custom limits that replace the default per-user limits. This is useful for power users, evaluators, or users who need tighter limits than the default.
-
-In the **Per-user limits** section, you can view every organization member with the following details:
-
-* **User**: The organization member.
-* **Daily limit**: The daily limit that applies to the user.
-* **Monthly limit**: The monthly limit that applies to the user.
-* **Daily usage**: How much the user has spent today.
-* **Monthly usage**: How much the user has spent this month.
-
-Use the **Search** field to quickly find specific users. To narrow down the list, click the **Filter** button and use the **Limits** filter:
-
-* **Custom**: Users with custom limits.
-* **Inherited**: Users who follow the default per-user limits.
-* **No per-user limit**: Users set to use AI without a personal limit.
-* **AI blocked**: Users blocked from all AI requests.
-
-You can also choose which columns are displayed. Click the column selector icon <Icon name="material-symbols:table-chart" class="inline-icon" /> and select the columns to show or hide, or use **All selected** to show or hide all columns at once. The **User** column is always visible.
-
-To download the list as a CSV file, click **Export** and select **Export** for all users or **Export Filtered** for the users who match your current search and filter.
-
-To set custom limits for one or more users, follow these steps:
-
-<Steps>
-  1. Click <Icon name="mdi:plus" class="inline-icon" />**Set user limits** in the **Per-user limits** section.
-  2. In the **Set user limits** dialog, use the **User** field to select one or more members of your organization. Users who already have custom limits can't be selected.
-  3. Choose how to limit the selected users:
-     * Enter a **Daily limit**, a **Monthly limit**, or both. Leaving a field empty removes the per-user limit for that period. Leaving both empty lets those members use AI without a personal limit (the organization-wide limits still apply).
-     * Alternatively, enable **Restrict this user from AI usage** to block the selected users from all AI requests, ignoring any limits. This applies even to custom AI providers.
-  4. Click **Save**.
-</Steps>
-
-To manage the limits of a specific user, click <Icon name="mdi:dots-vertical" class="inline-icon" /> (or right-click) on the needed user and select one of the following options:
-
-* **Set limits** or **Edit**: Set or change the user's custom limits with **Use custom limits** selected. Clearing it returns the user to the default per-user limits.
-* **Block AI** or **Unblock AI**: Block the user from all AI requests or lift the block. Unblocking returns the user to the default per-user limits, even if they had custom limits before the block.
-* **Remove custom limits**: Return the user to the default per-user limits.
-
-Alternatively, click the user to edit their limits.
-
-<Aside>
-  Custom limits take precedence over the default per-user limits, but the organization-wide limits always apply on top. Even a member with no personal limit is still subject to the organization-wide budget.
-</Aside>
+To control AI spending, set [AI usage limits](/enterprise/ai-usage-limits/). To review AI requests, their status, and their costs, use [AI logs](/enterprise/ai-logs/).
 
 ### AI Settings for the Organization
 
@@ -452,7 +45,7 @@ Select a default prompt with the **Auto-Translation & AI Suggestion** type for A
 
 #### AI Alignment {#ai-alignment-organization-settings}
 
-When enabled, [AI Alignment](#ai-alignment) automatically generates bilingual draft terms based on the translations made in the project, providing additional context for both human translators and AI. This feature enhances translation accuracy and consistency without requiring additional input.
+When enabled, [AI Alignment](/enterprise/ai-alignment/) automatically generates bilingual draft terms based on the translations made in the project, providing additional context for both human translators and AI.
 
 #### Translation QA Check {#ai-qa-check-organization-settings}
 
@@ -471,46 +64,6 @@ Select a default **Advisor string context review** type prompt used to review th
   description="Configure and manage AI Prompts for use in a project."
   href="/enterprise/project-settings/ai/"
 />
-
-### AI Logs
-
-The **Logs** tab records AI requests made across your organization, helping you monitor AI usage, troubleshoot failed requests, and track token consumption and costs. Logs are available for the last 30 days, and older entries are automatically removed.
-
-In the **Logs** tab, you can view the list of AI requests with the following details:
-
-* **Date** – The date and time the request was made.
-* **Status** – The request status (e.g., Success, Error, Timeout, Pending).
-* **User** – The user who initiated the request.
-* **Model** – The AI model used for the request.
-* **Prompt type** – The type of prompt used (for example, Auto-Translation & AI Suggestion, Alignment, Translation QA check, Source QA check).
-* **Project** – The project the request is related to.
-* **Action** – The AI action performed (for example, AI Suggestion, AI Alignment, QA Check, Source QA Check).
-* **Duration** – The time the request took to complete, in milliseconds.
-* **Input tokens** – The number of tokens sent in the request.
-* **Output tokens** – The number of tokens received in the response.
-* **Total cost** – The cost of the request in USD.
-* **HTTP status** – The HTTP status code returned by the AI provider.
-* **Managed by Crowdin** – Whether the request used a provider managed by Crowdin.
-* **Prompt** – The prompt used for the request.
-* **Token Name** – The name of the personal access token used to authorize the request.
-* **Application Name** – The name of the OAuth application used to authorize the request.
-* **Request ID** – The unique identifier of the request.
-
-<Aside type="tip">
-  Some columns are hidden by default. Click the column selector icon <Icon name="material-symbols:table-chart" class="inline-icon" /> to choose which columns to display.
-</Aside>
-
-To narrow down the list, click the **Filter** button, which allows you to filter by **Status**, **Action**, **Project**, **User**, **Model**, **Prompt type**, **Managed by Crowdin**, **Token**, **Application Name**, and **Time period**.
-
-To download the logs as a CSV file, click **Export** and select **Export** for all logs or **Export Filtered** for the logs that match your current filters. The export runs in the background, and a pop-up in the lower-right corner of the screen shows its progress. When the export is complete, the file downloads automatically. To download it again, click **Download** in the pop-up.
-
-To view the full details of a specific request, click a log entry to open the **Log Details** dialog. It shows the details listed above, along with:
-
-* **Initiated by** – Whether the request was triggered manually by a user (User) or automatically (Automatic).
-* **Authorization Type** – How the request was authorized (e.g., User session, Personal Access Token, OAuth Application).
-* **IP** – The IP address the request originated from.
-* **User agent** – The browser or client used to make the request.
-* **Error message** – The reason the request failed (shown for failed requests).
 
 ## Auto-translation via AI
 
@@ -543,83 +96,23 @@ For advanced chat-based assistance in the Editor, use the Crowdin Assistant (for
 
 ## AI Alignment
 
-AI Alignment uses AI to analyze human translations, automatically generating glossary term drafts based on recurring terminology patterns. These terms add valuable context for both translators and AI, supporting consistent terminology across all project translations. Note that AI Alignment only analyzes translations submitted by users in the Editor or those uploaded to the project; auto-translations are not considered.
+AI Alignment analyzes human translations and generates draft glossary terms from recurring terminology, so translators and AI use the same terms across the project.
 
-<Aside>
-  AI Alignment is available only for the Business [subscription plan](https://crowdin.com/pricing#enterprise-plans) on Crowdin Enterprise.
-</Aside>
-
-### How AI Alignment Works
-
-When a translator submits a translation, AI Alignment analyzes the terminology used to identify and suggest draft glossary terms. This process involves reviewing translations for recurring terms and phrases that represent core project terminology. AI Alignment then generates glossary records in simplified forms (e.g., `location` rather than `locations`) to create a unified set of terms for the project.
-
-For example, in a project with the source string `Remove this location`, the initial AI suggestion for translation might be `Видалити це місце`. However, a human translator chooses `Видалити цю локацію`, using `локація` consistently for `location`. Based on this choice, AI Alignment creates a draft glossary term that pairs `location` with `локація`.
-
-Later, when another source string `Add location` is translated, the AI now aligns with this glossary term and suggests `Додати локацію`, ensuring consistency. This will happen if the AI Prompt for AI Suggestion in editor is set to consider glossary terms.
-
-Additionally, when human translators encounter source strings that contain `location`, they will see the glossary term `location` along with its translation `локація`. This helps translators use the preferred terminology, enhancing consistency across the project.
-
-If an existing term differs from the suggested AI translation, AI Alignment will add a draft term to the current record, allowing project managers to review and confirm preferred terminology. This approach ensures new terms don’t overwrite or conflict with established glossary records.
-
-### Setting Up AI Alignment
-
-To use AI Alignment, [configure a prompt](#configuring-ai-prompts) with the **Alignment** type and [apply it](/enterprise/project-settings/ai/#assigning-project-specific-prompts) to the needed projects. This prompt type enables AI Alignment to process and generate draft glossary terms as translators add their translation suggestions.
-
-By editing the prompt text, project managers can further customize specific criteria for generating glossary terms from translations. This includes filtering terms to draft only those relevant to specific domains or adjusting tolerance levels to minimize irrelevant suggestions. This way, AI Alignment focuses on the terminology that matters for the project.
-
-For example, managers can set AI Alignment to create term drafts only for industry-specific terminology, ensuring that only relevant records are included.
-
-Once configured, all draft terms generated by AI Alignment appear in the glossary with a draft status, allowing managers to review and confirm these terms before they become part of the active glossary. This review step provides control over terminology consistency and accuracy across the project.
+<LinkCard
+  title="AI Alignment"
+  description="Learn how AI Alignment works and how to set it up."
+  href="/enterprise/ai-alignment/"
+/>
 
 ## AI QA Check
 
-AI QA Check uses AI to evaluate translations against the quality criteria you define. Translators see the issues it finds in the Editor and can fix them before review. It works alongside the default QA checks.
+AI QA Check evaluates translations and source strings against the quality criteria you define. Translators see the issues it finds in the Editor and can fix them before review.
 
-### How AI QA Check Works
-
-When enabled, AI QA Check evaluates each submitted translation against the evaluation steps in the configured **Translation QA check** prompt. Issues detected by the AI appear in the Editor as warnings, with suggestions for corrections.
-
-Evaluation steps may include:
-
-* **Accuracy** – Ensuring no content is omitted, added, or incorrectly translated.
-* **Fluency** – Checking grammar, spelling, punctuation, and readability.
-* **Terminology** – Confirming consistent and correct use of project-specific terms.
-* **Style** – Verifying translations align with defined stylistic guidelines.
-* **Design** – Ensuring translations fit design constraints, including length and markup.
-* **Locale Convention** – Adapting formats for dates, currencies, addresses, and more.
-* **Verity** – Localizing culture-specific references appropriately.
-* **Other (General Issues)** – Identifying other miscellaneous quality issues.
-
-For example, if a translation deviates from the glossary terms or doesn't follow local formatting standards, the AI flags it and suggests a correction.
-
-### AI QA Check of Source Strings
-
-The AI-powered check of source strings evaluates source strings against the evaluation steps of a **Source QA check** prompt, once per string for all target languages, and the issues it finds appear next to the source string in the Editor.
-
-<ReadMore>
-  Read more about [Custom Source String Checks](/enterprise/project-settings/qa-checks/#custom-source-string-checks).
-</ReadMore>
-
-### Setting Up AI QA Check
-
-To use AI QA Check, [create and configure](#configuring-ai-prompts) a prompt of the **Translation QA check** or **Source QA check** type. The default prompts list the checks the AI follows to detect issues in the Evaluation steps section of their text. Edit, remove, or add steps there to match your quality requirements, or click **Reset to default** to restore the predefined checks. The default Source QA check prompt has one step, Grammar and typos.
-
-To make the check more accurate, give the AI more context with the [context options and placeholders](#configuring-ai-prompts) of the prompt.
-
-After configuration, set the prompt as the organization default in the [AI settings](#ai-settings-for-the-organization), or select it on a project's **Quality assurance** page.
-
-### Applying AI QA Check in Projects
-
-To enable AI QA Check in your projects, follow these steps:
-
-<Steps>
-  1. [Create a prompt](#configuring-ai-prompts) of the **Translation QA check** or **Source QA check** type and make it available in the project.
-  2. Open your project and go to **Settings > Quality assurance**.
-  3. Under **Custom translation checks** or **Custom source string checks**, select the prompt next to the **AI-powered check**, or keep the organization's default prompt.
-  4. In the **Severity** column, set the **AI-powered check** to **Warning** and click **Save**.
-</Steps>
-
-Once set, the AI checks new and changed translations or source strings. To check the existing ones, [revalidate](/enterprise/project-settings/qa-checks/#revalidate-qa-checks) them.
+<LinkCard
+  title="AI QA Check"
+  description="Learn how AI QA Check works and how to set it up in your projects."
+  href="/enterprise/ai-qa-check/"
+/>
 
 ## Advisor String Context Review
 
@@ -642,8 +135,8 @@ Occasionally, an AI model may return a translation in the wrong language or scri
 **Best Practices:**
 
 - Select a different model or AI provider for the prompt.
-- [Give the prompt more context](#configuring-ai-prompts), such as file context, project context, previous and next strings, glossary terms, TM suggestions, and style guides.
-- Always review AI-generated translations before approving them, and use [QA checks](/enterprise/project-settings/qa-checks/) (including [AI QA Check](#ai-qa-check)) to catch issues.
+- [Give the prompt more context](/enterprise/ai-prompts/#creating-ai-prompts), such as file context, project context, previous and next strings, glossary terms, TM suggestions, and style guides.
+- Always review AI-generated translations before approving them, and use [QA checks](/enterprise/project-settings/qa-checks/) (including [AI QA Check](/enterprise/ai-qa-check/)) to catch issues.
 
 ### Identical Output Across Different Models
 
