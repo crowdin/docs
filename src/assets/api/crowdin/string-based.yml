@@ -13987,7 +13987,7 @@ paths:
       tags:
         - 'Security Logs'
       summary: 'List User Security Logs'
-      description: '**Required scopes:** `security-log` (Read only).'
+      description: "**Required scopes:** `security-log` (Read only).\n\nReturns the security logs of the user, oldest first.\n\n__Note:__ Requests to this endpoint may be limited per minute for each user, in addition to the [rate limits](#section/Introduction/Rate-Limits) of the API. A request over the limit returns `429`; wait at least the number of seconds in the `Retry-After` header before retrying."
       operationId: api.users.security-logs.getMany
       parameters:
         -
@@ -14005,13 +14005,13 @@ paths:
         -
           name: ipAddress
           in: query
-          description: 'Filter security logs by IP address'
+          description: 'Filter results to security logs recorded from this IP address'
           schema:
             type: string
           example: 127.0.0.1
       responses:
         '200':
-          description: 'User Security Logs list'
+          description: 'List of security logs of the user'
           content:
             application/json:
               schema:
@@ -14046,6 +14046,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MethodNotAllowedExceptionResource'
+        '429':
+          description: 'Too many requests of the user within a minute'
+          headers:
+            Retry-After:
+              description: 'Suggested number of seconds to wait before retrying the request'
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsExceptionResource'
         '503':
           description: 'Service Unavailable'
           content:
@@ -14057,7 +14068,7 @@ paths:
       tags:
         - 'Security Logs'
       summary: 'Get User Security Log'
-      description: '**Required scopes:** `security-log` (Read only).'
+      description: "**Required scopes:** `security-log` (Read only).\n\n__Note:__ Requests to this endpoint may be limited per minute for each user, in addition to the [rate limits](#section/Introduction/Rate-Limits) of the API. A request over the limit returns `429`; wait at least the number of seconds in the `Retry-After` header before retrying."
       operationId: api.users.security-logs.get
       parameters:
         -
@@ -14065,14 +14076,14 @@ paths:
         -
           name: securityLogId
           in: path
-          description: 'User Security Log Id. Get via [List User Security Logs](#operation/api.users.security-logs.getMany)'
+          description: 'ID of the security log. Get via [List User Security Logs](#operation/api.users.security-logs.getMany)'
           required: true
           schema:
             type: integer
           example: 1
       responses:
         '200':
-          description: 'User Security Log Data'
+          description: 'Security log of the user'
           content:
             application/json:
               schema:
@@ -14090,7 +14101,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ForbiddenExceptionResource'
         '404':
-          description: 'User not found'
+          description: 'User or security log not found'
           content:
             application/json:
               schema:
@@ -14101,6 +14112,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MethodNotAllowedExceptionResource'
+        '429':
+          description: 'Too many requests of the user within a minute'
+          headers:
+            Retry-After:
+              description: 'Suggested number of seconds to wait before retrying the request'
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsExceptionResource'
         '503':
           description: 'Service Unavailable'
           content:
@@ -27732,13 +27754,15 @@ components:
                 managers:
                   description: 'Paid seats. With granular limits — managers only, otherwise everyone with a paid role: managers, developers, and language coordinators'
                   type: object
-                  allOf: [{ $ref: '#/components/schemas/BillingQuota' }, { properties: { pending: { description: 'Pending invitations to a paid role. They are counted in `used`, since an invitation takes a seat once it is sent. Present when the plan has no granular limits', type: integer, minimum: 0, example: 2 } } }]
+                  allOf: [{ $ref: '#/components/schemas/BillingQuota' }, { properties: { pending: { description: 'Pending invitations to a paid role, with granular limits — to the manager role. They are counted in `used`, since an invitation takes a seat once it is sent', type: integer, minimum: 0, example: 2 } } }]
                 developers:
-                  description: 'Developers and translation requestors. Present when the plan has granular limits, unless the plan has no seats for them and nobody holds the role'
-                  allOf: [{ $ref: '#/components/schemas/BillingQuota' }]
+                  description: 'Developers and translation requestors. Present when the plan has granular limits, unless the plan has no seats for them and nobody holds or is invited to the role'
+                  type: object
+                  allOf: [{ $ref: '#/components/schemas/BillingQuota' }, { properties: { pending: { description: 'Pending invitations to the role. They are counted in `used`, since an invitation takes a seat once it is sent', type: integer, minimum: 0, example: 1 } } }]
                 languageCoordinators:
-                  description: 'Language coordinators. Present when the plan has granular limits, unless the plan has no seats for them and nobody holds the role'
-                  allOf: [{ $ref: '#/components/schemas/BillingQuota' }]
+                  description: 'Language coordinators. Present when the plan has granular limits, unless the plan has no seats for them and nobody holds or is invited to the role'
+                  type: object
+                  allOf: [{ $ref: '#/components/schemas/BillingQuota' }, { properties: { pending: { description: 'Pending invitations to the role. They are counted in `used`, since an invitation takes a seat once it is sent', type: integer, minimum: 0, example: 1 } } }]
                 privateProjects:
                   description: 'Private projects. Present on current plans'
                   allOf: [{ $ref: '#/components/schemas/BillingQuota' }]
@@ -31394,7 +31418,7 @@ components:
           example: 'Syncs glossaries between Acme and Crowdin'
           nullable: true
         scopes:
-          description: "Scopes the client may request. Default is `*`. The client cannot get a scope that the token or the app making this request lacks, so a caller without `*` has to list the scopes here.\n\nAvailable scopes: `*`, `user`, `team`, `field`, `notification`, `tm`, `glossary`, `style-guide`, `mt`, `webhook`, `manager`, `vendor`, `client`, `group`, `project`, `project.settings`, `project.member`, `project.status`, `project.status.issue`, `project.status.progress`, `project.status.qa-check`, `project.source`, `project.source.file`, `project.source.string`, `project.translation`, `project.task`, `project.dictionary`, `project.report`, `project.advisor`, `project.placeholder`, `project.discussion`, `project.webhook`, `project.screenshot`, `security-log`, `ai`, `ai.prompt`, `ai.provider`, `ai.proxy`, `ai.translate`, `ai.request-log`, `application`, `application.installation`, `application.proxy`, `application.consent`, `application.storage`, `application.credits`, `application.transaction`, `organization`, `billing`, `custom-placeholder`, `custom-spellchecker`, `language`, `external-qa-check`, `automation`, `automation.rule`, `automation.rule.execution`, `oauth-client`.\n\nAdd `:read` to a scope to grant read access only, e.g. `project:read`. A scope without a modifier or with `:write` grants read and write."
+          description: "Scopes the client may request. Default is `*`. The client cannot get a scope that the token or the app making this request lacks, so a caller without `*` has to list the scopes here.\n\nAvailable scopes: `*`, `user`, `team`, `field`, `notification`, `tm`, `glossary`, `style-guide`, `mt`, `webhook`, `manager`, `vendor`, `client`, `group`, `project`, `project.settings`, `project.member`, `project.status`, `project.status.issue`, `project.status.progress`, `project.status.qa-check`, `project.source`, `project.source.file`, `project.source.string`, `project.translation`, `project.task`, `project.dictionary`, `project.report`, `project.advisor`, `project.placeholder`, `project.discussion`, `project.webhook`, `project.screenshot`, `security-log`, `audit-log`, `ai`, `ai.prompt`, `ai.provider`, `ai.proxy`, `ai.translate`, `ai.request-log`, `application`, `application.installation`, `application.proxy`, `application.consent`, `application.storage`, `application.credits`, `application.transaction`, `organization`, `billing`, `custom-placeholder`, `custom-spellchecker`, `language`, `external-qa-check`, `automation`, `automation.rule`, `automation.rule.execution`, `oauth-client`.\n\nAdd `:read` to a scope to grant read access only, e.g. `project:read`. A scope without a modifier or with `:write` grants read and write."
           type: array
           items:
             type: string

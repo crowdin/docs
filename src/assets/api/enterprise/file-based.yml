@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: 'Crowdin Enterprise API'
-  description: "\n# Introduction\nWelcome to the Crowdin Enterprise API documentation.\n\nOur API is a full-featured RESTful API that helps you to integrate localization into your development process. The endpoints that we use allow you to easily make calls to retrieve information and to execute actions needed.\n\nMost of the functionality of Crowdin Enterprise is available through the API. It allows you to create projects for translations, add and update files, download translations, and much more. In this way, you can script the complex actions that your situation requires.\n\n## Authorization\nTo work with the Crowdin Enterprise API, use one of the following access tokens:\n * [_Personal Access Token_](https://support.crowdin.com/enterprise/personal-access-tokens/#creating-a-personal-access-token)\n * [_OAuth Access Token_](https://developer.crowdin.com/authorizing-oauth-apps/#make-requests-to-the-api-with-the-access-token-returned)\n\nMake sure to use the following __header__ in your requests:\n\n`Authorization: Bearer <ACCESS_TOKEN>`\n\nResponses in case authorization fail:\n\n__401 Unauthorized__\n```\n{\n  \"error\": {\n    \"message\": \"Unauthorized\",\n    \"code\": 401\n  }\n}\n```\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed space for your token\",\n    \"code\": 403\n  }\n}\n```\n\n## Scopes\nSome endpoints may require specific scopes to be granted to your access token. Each endpoint's documentation indicates the required scope (e.g., `project` or `project.settings`). Learn more: [_Understanding Scopes_](https://support.crowdin.com/developer/understanding-scopes/)\n\nIf you attempt to access an endpoint without the required scope, you will receive the following response:\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed endpoint for token scopes\",\n    \"code\": 403\n  }\n}\n```\n\n## Making Requests\nAll requests should be made using the HTTPS protocol so that traffic is encrypted. The interface responds to different methods depending on the action required.\n\nWhen a request is successful, a response will typically be sent back in the form of a JSON object. If you specify `Accept` header response will be `application/json`. It's not required to specify `Accept` header so you can leave it empty.\n\nThe API expects all writing requests (_POST_, _PUT_, _PATCH_) in JSON format with the `Content-Type: application/json` header. This ensures that your request is interpreted correctly.\n\n__Note:__ `Content-Type` header can be different (e.g. `image/jpeg`, `text/csv`) if you upload the file using _POST_ methods with a specified content type.\n\nRESTful APIs enable you to call individual API endpoints to perform the following requests:\n\n<span class='http-method method-list get'>GET</span> - for simple retrieval of information about source files, translations, or projects. The information you request will be returned to you as a JSON object. The attributes defined by the JSON object can be used to form additional requests.\\\n<span class='http-method method-list post'>POST</span> - to create or add a new element. This request includes all of the attributes necessary to create a new object.\\\n<span class='http-method method-list put'>PUT</span> - to update or replace the specific element. This request sets the state of the target using the provided values, regardless of their current values.\\\n<span class='http-method method-list patch'>PATCH</span> - to edit some specific fields of an entity. With these requests, you only need to provide the data you want to change.\\\n<span class='http-method method-list delete'>DELETE</span> - to remove element from your account. Request works if specified object is found. If it is not found, the operation will return a response indicating that the object was not found.\n\nFor example, to edit the name and description of a project, where the requested resource is the project with `id` = 1, the request is the following:\n\n__Example Endpoint__\n<div class='well well-sm'>\n  <span class='http-method patch'>PATCH</span> https://{organization_domain}.api.crowdin.com/api/v2/<span class='api-section-block-highlighted'>projects/1</span>\n</div>\n\nwhere <span class='api-section-block-highlighted'>projects/1</span> is the requested resource.\n\n__Content-Type header:__ `application/json`\n\n__Request body__\n```\n[\n  {\"op\":\"replace\", \"path\":\"/name\", \"value\":\"Project new name\"},\n  {\"op\":\"replace\", \"path\":\"/description\", \"value\":\"New description for the project\"}\n]\n```\n\n## File Upload\nWith the Crowdin Enterprise API, all files such as files for localization, screenshots, Glossaries, and Translation Memories should be first uploaded to the [_Storage_](#tag/Storage). After you upload file to the Storage it will have a unique storage id using which you can then add the file to the project.\n\nFor example, to upload a localization file to your project, you need to run the following sequence of API methods:\n * [_Add Storage_](#operation/api.storages.post) – upload localization file body to storage at Crowdin server\n * [_Add File_](#operation/api.projects.files.post) – define where to add the localization file with specific `storageId`\n\n## Asynchronous Operations\nMethods such as report generation, project build, and file download need some time to be completed and are finalized in several steps. It is what we call asynchronous operations. This  approach allows the application to work without interruptions while the method is running at the background.\n\nTo run asynchronous operations, 3 subsequent API methods are used:\nMethod to start operation – returns the status __Found__ if the resource you're requesting is already generated. Typically, __202 Accepted__ status is returned along with the operation identifier. The operation status is then checked with the help of this identifier.\nMethod to check the status of operation – returns  the completion percentage.\nMethod to get the temporary link for resource download – mostly used for export operations. When the operation is completed, you can run this method to get a temporary link for resource download.\n\n__Note:__ Download link is active for a few minutes.\n\nFor example, to download a Translation Memory (TM), you need to run following sequence of API methods:\n * [_Export TM_](#operation/api.tms.exports.post)\n * [_Check TM Export Status_](#operation/api.tms.exports.get)\n * [_Download TM_](#operation/api.tms.exports.download.download)\n\n## Sorting\nThe Crowdin API allows you to sort the endpoint results using the `orderBy` field (if available for the current endpoint).\nTo sort by multiple fields, add them separated by commas. To specify the sorting order, use `asc` or `desc` followed by a space after the sort field. If no sorting order is specified, ascending order (`asc`) is used by default.\n\nExample: `orderBy=createdAt desc,name,priority asc,title desc`\n\n## Rate Limits\nThe number of simultaneous API requests per account is 20 requests. Response code __429 Too Many Requests__ is returned when the limit is exceeded.\n\n## Crowdin API Clients\nThe Crowdin API clients are the lightweight interfaces developed for the Crowdin Enterprise API. They provide common services for making API requests.\n\nYou may find detailed information on each client in its respective GitHub repository:\n\n[_Crowdin JavaScript client_](https://github.com/crowdin/crowdin-api-client-js)\\\n[_Crowdin PHP client_](https://github.com/crowdin/crowdin-api-client-php)\\\n[_Crowdin Java client_](https://github.com/crowdin/crowdin-api-client-java)\\\n[_Crowdin Python client_](https://github.com/crowdin/crowdin-api-client-python)\\\n[_Crowdin Ruby client_](https://github.com/crowdin/crowdin-api-client-ruby)\\\n[_Crowdin .NET client_](https://github.com/crowdin/crowdin-api-client-dotnet)\\\n[_Crowdin Go client_](https://github.com/crowdin/crowdin-api-client-go)\n"
+  description: "\n# Introduction\nWelcome to the Crowdin Enterprise API documentation.\n\nOur API is a full-featured RESTful API that helps you to integrate localization into your development process. The endpoints that we use allow you to easily make calls to retrieve information and to execute actions needed.\n\nMost of the functionality of Crowdin Enterprise is available through the API. It allows you to create projects for translations, add and update files, download translations, and much more. In this way, you can script the complex actions that your situation requires.\n\n## Authorization\nTo work with the Crowdin Enterprise API, use one of the following access tokens:\n * [_Personal Access Token_](https://support.crowdin.com/enterprise/personal-access-tokens/#creating-a-personal-access-token)\n * [_OAuth Access Token_](https://developer.crowdin.com/authorizing-oauth-apps/#make-requests-to-the-api-with-the-access-token-returned)\n\nMake sure to use the following __header__ in your requests:\n\n`Authorization: Bearer <ACCESS_TOKEN>`\n\nResponses in case authorization fail:\n\n__401 Unauthorized__\n```\n{\n  \"error\": {\n    \"message\": \"Unauthorized\",\n    \"code\": 401\n  }\n}\n```\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed space for your token\",\n    \"code\": 403\n  }\n}\n```\n\n## Scopes\nSome endpoints may require specific scopes to be granted to your access token. Each endpoint's documentation indicates the required scope (e.g., `project` or `project.settings`). Learn more: [_Understanding Scopes_](https://support.crowdin.com/developer/understanding-scopes/)\n\nIf you attempt to access an endpoint without the required scope, you will receive the following response:\n\n__403 Forbidden__\n```\n{\n  \"error\": {\n    \"message\": \"Not allowed endpoint for token scopes\",\n    \"code\": 403\n  }\n}\n```\n\n## Making Requests\nAll requests should be made using the HTTPS protocol so that traffic is encrypted. The interface responds to different methods depending on the action required.\n\nWhen a request is successful, a response will typically be sent back in the form of a JSON object. If you specify `Accept` header response will be `application/json`. It's not required to specify `Accept` header so you can leave it empty.\n\nThe API expects all writing requests (_POST_, _PUT_, _PATCH_) in JSON format with the `Content-Type: application/json` header. This ensures that your request is interpreted correctly.\n\n__Note:__ `Content-Type` header can be different (e.g. `image/jpeg`, `text/csv`) if you upload the file using _POST_ methods with a specified content type.\n\nRESTful APIs enable you to call individual API endpoints to perform the following requests:\n\n<span class='http-method method-list get'>GET</span> - for simple retrieval of information about source files, translations, or projects. The information you request will be returned to you as a JSON object. The attributes defined by the JSON object can be used to form additional requests.\\\n<span class='http-method method-list post'>POST</span> - to create or add a new element. This request includes all of the attributes necessary to create a new object.\\\n<span class='http-method method-list put'>PUT</span> - to update or replace the specific element. This request sets the state of the target using the provided values, regardless of their current values.\\\n<span class='http-method method-list patch'>PATCH</span> - to edit some specific fields of an entity. With these requests, you only need to provide the data you want to change.\\\n<span class='http-method method-list delete'>DELETE</span> - to remove element from your account. Request works if specified object is found. If it is not found, the operation will return a response indicating that the object was not found.\n\nFor example, to edit the name and description of a project, where the requested resource is the project with `id` = 1, the request is the following:\n\n__Example Endpoint__\n<div class='well well-sm'>\n  <span class='http-method patch'>PATCH</span> https://{organization_domain}.api.crowdin.com/api/v2/<span class='api-section-block-highlighted'>projects/1</span>\n</div>\n\nwhere <span class='api-section-block-highlighted'>projects/1</span> is the requested resource.\n\n__Content-Type header:__ `application/json`\n\n__Request body__\n```\n[\n  {\"op\":\"replace\", \"path\":\"/name\", \"value\":\"Project new name\"},\n  {\"op\":\"replace\", \"path\":\"/description\", \"value\":\"New description for the project\"}\n]\n```\n\n## File Upload\nWith the Crowdin Enterprise API, all files such as files for localization, screenshots, Glossaries, and Translation Memories should be first uploaded to the [_Storage_](#tag/Storage). After you upload file to the Storage it will have a unique storage id using which you can then add the file to the project.\n\nFor example, to upload a localization file to your project, you need to run the following sequence of API methods:\n * [_Add Storage_](#operation/api.storages.post) – upload localization file body to storage at Crowdin server\n * [_Add File_](#operation/api.projects.files.post) – define where to add the localization file with specific `storageId`\n\n## Asynchronous Operations\nMethods such as report generation, project build, and file download need some time to be completed and are finalized in several steps. It is what we call asynchronous operations. This  approach allows the application to work without interruptions while the method is running at the background.\n\nTo run asynchronous operations, 3 subsequent API methods are used:\nMethod to start operation – returns the status __Found__ if the resource you're requesting is already generated. Typically, __202 Accepted__ status is returned along with the operation identifier. The operation status is then checked with the help of this identifier.\nMethod to check the status of operation – returns  the completion percentage.\nMethod to get the temporary link for resource download – mostly used for export operations. When the operation is completed, you can run this method to get a temporary link for resource download.\n\n__Note:__ Download link is active for a few minutes.\n\nFor example, to download a Translation Memory (TM), you need to run following sequence of API methods:\n * [_Export TM_](#operation/api.tms.exports.post)\n * [_Check TM Export Status_](#operation/api.tms.exports.get)\n * [_Download TM_](#operation/api.tms.exports.download.download)\n\n## Pagination\nList methods return items page by page. By default, they use offset pagination: `limit` sets the page size and `offset` skips the given number of items.\n\nMethods that accept the `pagination` parameter also support cursor pagination. It stays fast on large collections, and items added between requests do not shift the pages. Pass `pagination=cursor` in the first request. Each item of the response then has its `cursor`, and `pagination` has `startCursor` and `endCursor`, the cursors of the first and the last item. Pass `endCursor` as `after` to get the next page, or `startCursor` as `before` to get the previous one, repeating the filters. A cursor keeps the `orderBy` it was issued for, so `orderBy` can be omitted. All `orderBy` fields take the same direction, either `asc` or `desc`. `hasNextPage` is `false` on the last page. The last page still returns `endCursor`: with an ascending `orderBy`, such as `id asc`, keep it to fetch the items added later. A page with no items returns `startCursor` and `endCursor` as `null`, so keep the cursor you passed. An item saved at the time of a request can show up later with an `id` below the `endCursor` you keep, and `after` then skips it, so to collect every item also re-read the last few minutes with the date filter of the method, such as `createdAfter`.\n\nExample: `pagination=cursor&orderBy=id asc&limit=500`, then `after=eyJvIjoiaWQ6YXNjIiwiayI6WzEyMDM0NV19&limit=500`\n\n## Sorting\nThe Crowdin API allows you to sort the endpoint results using the `orderBy` field (if available for the current endpoint).\nTo sort by multiple fields, add them separated by commas. To specify the sorting order, use `asc` or `desc` followed by a space after the sort field. If no sorting order is specified, ascending order (`asc`) is used by default.\n\nExample: `orderBy=createdAt desc,name,priority asc,title desc`\n\n## Rate Limits\nThe number of simultaneous API requests per account is 20 requests. Response code __429 Too Many Requests__ is returned when the limit is exceeded.\n\n## Crowdin API Clients\nThe Crowdin API clients are the lightweight interfaces developed for the Crowdin Enterprise API. They provide common services for making API requests.\n\nYou may find detailed information on each client in its respective GitHub repository:\n\n[_Crowdin JavaScript client_](https://github.com/crowdin/crowdin-api-client-js)\\\n[_Crowdin PHP client_](https://github.com/crowdin/crowdin-api-client-php)\\\n[_Crowdin Java client_](https://github.com/crowdin/crowdin-api-client-java)\\\n[_Crowdin Python client_](https://github.com/crowdin/crowdin-api-client-python)\\\n[_Crowdin Ruby client_](https://github.com/crowdin/crowdin-api-client-ruby)\\\n[_Crowdin .NET client_](https://github.com/crowdin/crowdin-api-client-dotnet)\\\n[_Crowdin Go client_](https://github.com/crowdin/crowdin-api-client-go)\n"
   termsOfService: 'https://support.crowdin.com/terms/'
   contact:
     email: support@crowdin.com
@@ -5037,6 +5037,232 @@ paths:
                 $ref: '#/components/schemas/NotFoundExceptionResource'
       x-doc-sections:
         - file-based
+  /audit-logs:
+    get:
+      tags:
+        - 'Audit Logs'
+      summary: 'List Audit Logs'
+      description: "**Required scopes:** `audit-log` (Read only).\n\nReturns the audit log records of the organization: the changes made through the API and the web interface. Records are sorted by creation date, newest first, and kept for at least 90 days. Supports both [pagination](#section/Introduction/Pagination) modes: to fetch only the records added since your last request, use `pagination=cursor` with `orderBy=id asc`, keep the last `endCursor` and pass it as `after`.\n\n__Note:__ An organization admin reads any records; any other member reads only their own, so `userId` must be their ID. Project and group restrictions of the token do not narrow the result"
+      operationId: api.audit-logs.getMany
+      parameters:
+        -
+          $ref: '#/components/parameters/PaginationLimit'
+        -
+          $ref: '#/components/parameters/PaginationOffset'
+        -
+          $ref: '#/components/parameters/PaginationMode'
+        -
+          $ref: '#/components/parameters/PaginationAfter'
+        -
+          $ref: '#/components/parameters/PaginationBefore'
+        -
+          name: orderBy
+          in: query
+          description: 'All fields take the same direction, either `asc` or `desc`. Read more about [sorting rules](#section/Introduction/Sorting)'
+          schema:
+            type: string
+            enum:
+              - id
+              - createdAt
+          example: 'id asc'
+        -
+          name: createdAfter
+          in: query
+          description: 'Filter results to records created at or after this date, in ISO 8601 format'
+          schema:
+            type: string
+            format: date-time
+          example: '2026-11-01T00:00:00+00:00'
+        -
+          name: createdBefore
+          in: query
+          description: 'Filter results to records created at or before this date, in ISO 8601 format'
+          schema:
+            type: string
+            format: date-time
+          example: '2026-11-30T23:59:59+00:00'
+        -
+          name: userId
+          in: query
+          description: "Filter results to actions of this user. Get via [List Users](#operation/api.users.getMany)\n\n__Note:__ Required for a member who is not an organization admin, and it must be their own ID"
+          schema:
+            type: integer
+          example: 7
+        -
+          name: projectId
+          in: query
+          description: 'Filter results to actions in this project. Get via [List Projects](#operation/api.projects.getMany)'
+          schema:
+            type: integer
+          example: 12
+        -
+          name: actionGroup
+          in: query
+          description: 'Filter results to an action group, the category the action belongs to. Take the ID from the `actionGroup` field of a record'
+          schema:
+            type: integer
+          example: 35
+        -
+          name: action
+          in: query
+          description: 'Filter results to this action'
+          schema:
+            type: string
+          example: branch.create
+        -
+          name: source
+          in: query
+          description: 'Filter results to actions made through this source. One of: `api`, `web`'
+          schema:
+            type: string
+            enum:
+              - api
+              - web
+          example: api
+      responses:
+        '200':
+          description: 'Audit log records'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseAuditLogCollectionResource'
+        '400':
+          description: 'Invalid Request Parameters'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+  /audit-logs/exports:
+    post:
+      tags:
+        - 'Audit Logs'
+      summary: 'Export Audit Log'
+      description: "**Required scopes:** `audit-log` (Read only).\n\nStarts an [asynchronous operation](#section/Introduction/Asynchronous-Operations) that builds a file with the audit log records matching the filters, newest first, and returns its `identifier`. Poll [Check Audit Log Export Status](#operation/api.audit-logs.exports.get) until `status` is `finished`, then call [Download Audit Log Export](#operation/api.audit-logs.exports.download) for a link to the file. Records in the file have the same fields as in [List Audit Logs](#operation/api.audit-logs.getMany), except `user.avatarUrl`; in CSV, `user` and `project` are split into the `userId`, `username`, `userFullName`, `projectId` and `projectName` columns.\n\n__Note:__ An organization admin exports any records; any other member exports only their own, so `userId` must be their ID."
+      operationId: api.audit-logs.exports.post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnterpriseAuditLogExportForm'
+      responses:
+        '201':
+          description: 'Export was successfully started'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseAuditLogExportResource'
+        '400':
+          description: 'Invalid Request Parameters'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorCollectionResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+  '/audit-logs/exports/{exportId}':
+    get:
+      tags:
+        - 'Audit Logs'
+      summary: 'Check Audit Log Export Status'
+      description: "**Required scopes:** `audit-log` (Read only).\n\nReturns the status of an export started by [Export Audit Log](#operation/api.audit-logs.exports.post). The file can be downloaded once `status` is `finished`."
+      operationId: api.audit-logs.exports.get
+      parameters:
+        -
+          name: exportId
+          in: path
+          description: 'ID of the export. Get via [Export Audit Log](#operation/api.audit-logs.exports.post)'
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 'Export status'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnterpriseAuditLogExportResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Export with the specified id was not found'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+  '/audit-logs/exports/{exportId}/download':
+    get:
+      tags:
+        - 'Audit Logs'
+      summary: 'Download Audit Log Export'
+      description: "**Required scopes:** `audit-log` (Read only).\n\nReturns a link to the exported file, which expires one hour after this call. The export has to be `finished`; until it is, this operation answers 404."
+      operationId: api.audit-logs.exports.download
+      parameters:
+        -
+          name: exportId
+          in: path
+          description: 'ID of the export. Get via [Export Audit Log](#operation/api.audit-logs.exports.post)'
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 'Link to the exported file'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadLinkResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Export with the specified id was not found, or has not finished yet'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
   /organization/billing/cdn/usage:
     get:
       tags:
@@ -16807,7 +17033,7 @@ paths:
       tags:
         - 'Security Logs'
       summary: 'List Organization Security Logs'
-      description: '**Required scopes:** `security-log` (Read only).'
+      description: "**Required scopes:** `security-log` (Read only).\n\nReturns the security logs of the organization, oldest first.\n\n__Note:__ Requests to this endpoint may be limited per minute for each user, in addition to the [rate limits](#section/Introduction/Rate-Limits) of the API. A request over the limit returns `429`; wait at least the number of seconds in the `Retry-After` header before retrying."
       operationId: api.security-logs.getMany
       parameters:
         -
@@ -16823,20 +17049,20 @@ paths:
         -
           name: ipAddress
           in: query
-          description: 'Filter security logs by IP address'
+          description: 'Filter results to security logs recorded from this IP address'
           schema:
             type: string
           example: 127.0.0.1
         -
           name: userId
           in: query
-          description: 'Filter security logs by user identifier. Get via [List Users](#operation/api.users.getMany)'
+          description: 'Filter results to security logs of this user. Get via [List Users](#operation/api.users.getMany)'
           schema:
             type: integer
           example: 1
       responses:
         '200':
-          description: 'Security Logs list'
+          description: 'List of security logs'
           content:
             application/json:
               schema:
@@ -16865,6 +17091,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MethodNotAllowedExceptionResource'
+        '429':
+          description: 'Too many requests of the user within a minute'
+          headers:
+            Retry-After:
+              description: 'Suggested number of seconds to wait before retrying the request'
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsExceptionResource'
         '503':
           description: 'Service Unavailable'
           content:
@@ -16876,20 +17113,20 @@ paths:
       tags:
         - 'Security Logs'
       summary: 'Get Organization Security Log'
-      description: '**Required scopes:** `security-log` (Read only).'
+      description: "**Required scopes:** `security-log` (Read only).\n\n__Note:__ Requests to this endpoint may be limited per minute for each user, in addition to the [rate limits](#section/Introduction/Rate-Limits) of the API. A request over the limit returns `429`; wait at least the number of seconds in the `Retry-After` header before retrying."
       operationId: api.security-logs.get
       parameters:
         -
           name: securityLogId
           in: path
-          description: 'Organization Security Log. Get via [List Organization Security Logs](#operation/api.security-logs.getMany)'
+          description: 'ID of the security log. Get via [List Organization Security Logs](#operation/api.security-logs.getMany)'
           required: true
           schema:
             type: integer
           example: 1
       responses:
         '200':
-          description: 'Security Log Data'
+          description: 'Security log'
           content:
             application/json:
               schema:
@@ -16907,7 +17144,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ForbiddenExceptionResource'
         '404':
-          description: 'User not found'
+          description: 'Security log not found'
           content:
             application/json:
               schema:
@@ -16918,6 +17155,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MethodNotAllowedExceptionResource'
+        '429':
+          description: 'Too many requests of the user within a minute'
+          headers:
+            Retry-After:
+              description: 'Suggested number of seconds to wait before retrying the request'
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsExceptionResource'
         '503':
           description: 'Service Unavailable'
           content:
@@ -16929,7 +17177,7 @@ paths:
       tags:
         - 'Security Logs'
       summary: 'List User Security Logs'
-      description: '**Required scopes:** `security-log` (Read only).'
+      description: "**Required scopes:** `security-log` (Read only).\n\nReturns the security logs of the user, oldest first.\n\n__Note:__ Requests to this endpoint may be limited per minute for each user, in addition to the [rate limits](#section/Introduction/Rate-Limits) of the API. A request over the limit returns `429`; wait at least the number of seconds in the `Retry-After` header before retrying."
       operationId: api.users.security-logs.getMany
       parameters:
         -
@@ -16947,13 +17195,13 @@ paths:
         -
           name: ipAddress
           in: query
-          description: 'Filter security logs by IP address'
+          description: 'Filter results to security logs recorded from this IP address'
           schema:
             type: string
           example: 127.0.0.1
       responses:
         '200':
-          description: 'User Security Logs list'
+          description: 'List of security logs of the user'
           content:
             application/json:
               schema:
@@ -16988,6 +17236,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MethodNotAllowedExceptionResource'
+        '429':
+          description: 'Too many requests of the user within a minute'
+          headers:
+            Retry-After:
+              description: 'Suggested number of seconds to wait before retrying the request'
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsExceptionResource'
         '503':
           description: 'Service Unavailable'
           content:
@@ -16999,7 +17258,7 @@ paths:
       tags:
         - 'Security Logs'
       summary: 'Get User Security Log'
-      description: '**Required scopes:** `security-log` (Read only).'
+      description: "**Required scopes:** `security-log` (Read only).\n\n__Note:__ Requests to this endpoint may be limited per minute for each user, in addition to the [rate limits](#section/Introduction/Rate-Limits) of the API. A request over the limit returns `429`; wait at least the number of seconds in the `Retry-After` header before retrying."
       operationId: api.users.security-logs.get
       parameters:
         -
@@ -17007,14 +17266,14 @@ paths:
         -
           name: securityLogId
           in: path
-          description: 'User Security Log Id. Get via [List User Security Logs](#operation/api.users.security-logs.getMany)'
+          description: 'ID of the security log. Get via [List User Security Logs](#operation/api.users.security-logs.getMany)'
           required: true
           schema:
             type: integer
           example: 1
       responses:
         '200':
-          description: 'User Security Log Data'
+          description: 'Security log of the user'
           content:
             application/json:
               schema:
@@ -17032,7 +17291,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ForbiddenExceptionResource'
         '404':
-          description: 'User not found'
+          description: 'User or security log not found'
           content:
             application/json:
               schema:
@@ -17043,6 +17302,17 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MethodNotAllowedExceptionResource'
+        '429':
+          description: 'Too many requests of the user within a minute'
+          headers:
+            Retry-After:
+              description: 'Suggested number of seconds to wait before retrying the request'
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TooManyRequestsExceptionResource'
         '503':
           description: 'Service Unavailable'
           content:
@@ -32764,6 +33034,281 @@ components:
           type: string
           example: image/png
       type: object
+    EnterpriseAuditLogExportForm:
+      title: 'Audit Log Export'
+      properties:
+        format:
+          description: 'Format of the exported file. One of: `csv`, `json`. Default is `csv`'
+          type: string
+          default: csv
+          enum:
+            - csv
+            - json
+        createdAfter:
+          description: 'Filter results to records created at or after this date, in ISO 8601 format'
+          type: string
+          format: date-time
+          example: '2026-11-01T00:00:00+00:00'
+        createdBefore:
+          description: 'Filter results to records created at or before this date, in ISO 8601 format'
+          type: string
+          format: date-time
+          example: '2026-11-30T23:59:59+00:00'
+        userId:
+          description: "Filter results to actions of this user. Get via [List Users](#operation/api.users.getMany)\n\n__Note:__ Required for a member who is not an organization admin, and it must be their own ID"
+          type: integer
+          example: 7
+        projectId:
+          description: 'Filter results to actions in this project. Get via [List Projects](#operation/api.projects.getMany)'
+          type: integer
+          example: 12
+        actionGroup:
+          description: 'Filter results to an action group, the category the action belongs to. Take the ID from the `actionGroup` field of a record'
+          type: integer
+          example: 35
+        action:
+          description: 'Filter results to this action'
+          type: string
+          example: branch.create
+        source:
+          description: 'Filter results to actions made through this source. One of: `api`, `web`'
+          type: string
+          enum:
+            - api
+            - web
+      type: object
+    EnterpriseAuditLogCollectionResource:
+      description: 'Audit Log Collection Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/CollectionResource'
+        -
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/EnterpriseAuditLogResource'
+            pagination:
+              description: '`Pagination` in `offset` mode, `CursorPagination` in `cursor` mode'
+              oneOf:
+                -
+                  $ref: '#/components/schemas/Pagination'
+                -
+                  $ref: '#/components/schemas/CursorPagination'
+    EnterpriseAuditLogExportResource:
+      description: 'Audit Log Export Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/Resource'
+        -
+          properties:
+            data:
+              $ref: '#/components/schemas/EnterpriseAuditLogExport'
+    EnterpriseAuditLogResource:
+      description: 'Audit Log Record Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/Resource'
+        -
+          properties:
+            data:
+              $ref: '#/components/schemas/EnterpriseAuditLog'
+            cursor:
+              description: 'Cursor of the record. Pass it as `after` or `before` to continue from this record. Only in `cursor` mode'
+              type: string
+              example: eyJvIjoiaWQ6YXNjIiwiayI6WzEyMDM0NV19
+    EnterpriseAuditLogExport:
+      description: 'Audit Log Export'
+      properties:
+        identifier:
+          description: 'ID of the export, to be passed to the status and download operations'
+          type: string
+          example: 50fb3506-4127-4ba8-8296-f97dc7e3e0c3
+        status:
+          description: 'Export status. The file is ready only once it is `finished`'
+          type: string
+          enum:
+            - created
+            - in_progress
+            - canceled
+            - failed
+            - finished
+          example: finished
+        progress:
+          description: 'Share of the matching records already written, in percent. Capped at `99` while the file is being built, so `100` is reached only together with `status` `finished`'
+          type: integer
+          example: 100
+        attributes:
+          description: 'The export request as it was accepted'
+          properties:
+            format:
+              description: 'Format of the exported file'
+              type: string
+              enum:
+                - csv
+                - json
+              example: csv
+            filters:
+              description: 'The filters the export was requested with. Empty when the export covers every record'
+              type: object
+          type: object
+        createdAt:
+          description: 'Date the export was requested, in ISO 8601 format'
+          type: string
+          format: date-time
+          example: '2026-01-23T11:26:54+00:00'
+        updatedAt:
+          description: 'Date the export last changed, in ISO 8601 format'
+          type: string
+          format: date-time
+          example: '2026-01-23T11:27:10+00:00'
+        startedAt:
+          description: 'Date the export started building the file, in ISO 8601 format. `null` while the export is still queued'
+          type: string
+          format: date-time
+          example: '2026-01-23T11:26:56+00:00'
+          nullable: true
+        finishedAt:
+          description: 'Date the export reached a final status, in ISO 8601 format. `null` until then'
+          type: string
+          format: date-time
+          example: '2026-01-23T11:27:10+00:00'
+          nullable: true
+        eta:
+          description: 'Human-readable time the export has been running, measured to `finishedAt` once it is set and to the current time before that. `null` until the export starts'
+          type: string
+          example: '14 seconds'
+          nullable: true
+      type: object
+    EnterpriseAuditLog:
+      description: 'Audit Log Record'
+      properties:
+        id:
+          description: 'ID of the record. Grows in the order the records are written'
+          type: integer
+          example: 120345
+        createdAt:
+          description: 'Date the request was made, in ISO 8601 format with milliseconds'
+          type: string
+          format: date-time
+          example: '2026-11-30T09:15:02.123+00:00'
+        user:
+          description: 'User who made the request'
+          properties:
+            id:
+              description: 'ID of the user'
+              type: integer
+              example: 7
+            username:
+              description: 'Username. `null` when the user was deleted'
+              type: string
+              example: anna.koval
+              nullable: true
+            fullName:
+              description: 'Full name. `null` when the user was deleted'
+              type: string
+              example: 'Anna Koval'
+              nullable: true
+            avatarUrl:
+              description: 'Avatar URL. `null` when the user was deleted'
+              type: string
+              example: 'https://crowdin-static.downloads.crowdin.com/avatar/7/small/a.png'
+              nullable: true
+          type: object
+        source:
+          description: 'Where the request came from. One of: `api`, `web`'
+          type: string
+          enum:
+            - api
+            - web
+          example: api
+        authType:
+          description: 'How the user was authenticated. One of: `session`, `personalToken`, `oauth`'
+          type: string
+          enum:
+            - session
+            - personalToken
+            - oauth
+          example: personalToken
+        tokenId:
+          description: 'Masked ID of the personal access token. `null` unless `authType` is `personalToken`'
+          type: string
+          example: 'b5a3c2********'
+          nullable: true
+        clientId:
+          description: 'Client ID of the OAuth application. `null` unless `authType` is `oauth`'
+          type: string
+          example: f2b30d844f3c
+          nullable: true
+        appName:
+          description: 'Name of the OAuth application. `null` unless `authType` is `oauth`'
+          type: string
+          example: 'Release bot'
+          nullable: true
+        project:
+          description: 'Project the request was made in. `null` for requests outside a project'
+          properties:
+            id:
+              description: 'ID of the project'
+              type: integer
+              example: 12
+            name:
+              description: 'Project name. `null` when the project was deleted'
+              type: string
+              example: Website
+              nullable: true
+          type: object
+          nullable: true
+        action:
+          description: 'Stable ID of the action'
+          type: string
+          example: branch.create
+        actionTitle:
+          description: 'Action title in the language of the user who reads the log'
+          type: string
+          example: 'Create Branch'
+        actionGroup:
+          description: 'ID of the action group, the category the action belongs to. `0` for actions outside any group'
+          type: integer
+          example: 35
+        actionGroupTitle:
+          description: 'Action group title in the language of the user who reads the log'
+          type: string
+          example: Branches
+        httpMethod:
+          description: 'HTTP method of the request'
+          type: string
+          example: POST
+        url:
+          description: 'Request URL without the domain'
+          type: string
+          example: /api/v2/projects/12/branches
+        requestParams:
+          description: 'Request parameters with secrets masked: an object, or a list for a JSON Patch request. `null` when the request had none or they exceeded the size limit'
+          example:
+            name: main
+          nullable: true
+        isRequestParamsTruncated:
+          description: 'If `true`, the request parameters exceeded the size limit and `requestParams` is `null`'
+          type: boolean
+          example: false
+        statusCode:
+          description: 'HTTP status code of the response'
+          type: integer
+          example: 201
+        ip:
+          description: 'IP address the request came from'
+          type: string
+          example: 203.0.113.5
+        userAgent:
+          description: 'User agent of the request. `null` when the request had none'
+          type: string
+          example: crowdin-cli/4.5.0
+          nullable: true
+      type: object
     BillingSettingsPatch:
       description: 'A JSON Patch document as defined by [RFC 6902](https://tools.ietf.org/html/rfc6902#section-3)'
       type: array
@@ -34341,6 +34886,39 @@ components:
           type: integer
           example: 25
       type: object
+    CursorPagination:
+      title: 'Cursor Pagination'
+      description: 'Pagination of a page in `cursor` mode'
+      required:
+        - limit
+        - hasPreviousPage
+        - hasNextPage
+        - startCursor
+        - endCursor
+      properties:
+        limit:
+          description: 'Maximum number of items on the page'
+          type: integer
+          example: 25
+        hasPreviousPage:
+          description: 'If `true`, items precede this page. Exact when paging with `before`; with `after` it is `true` whenever a cursor was passed'
+          type: boolean
+          example: false
+        hasNextPage:
+          description: 'If `true`, more items follow this page. Exact when paging with `after`, so stop paging when it is `false`; with `before` it is `true` whenever a cursor was passed'
+          type: boolean
+          example: true
+        startCursor:
+          description: 'Cursor of the first item on the page. Pass it as `before` to get the previous page. `null` when the page is empty'
+          type: string
+          example: eyJvIjoiaWQ6YXNjIiwiayI6WzEyMDMyMV19
+          nullable: true
+        endCursor:
+          description: 'Cursor of the last item on the page. Pass it as `after` to get the next page. On the last page it still points after the last item, so with an ascending `orderBy` it fetches the items added later. `null` when the page is empty'
+          type: string
+          example: eyJvIjoiaWQ6YXNjIiwiayI6WzEyMDM0NV19
+          nullable: true
+      type: object
     DownloadLink:
       title: 'Download Link'
       description: 'Class DownloadLinkResponseModel'
@@ -35690,6 +36268,7 @@ components:
             - /importOptions/firstLineContainsHeader
             - /importOptions/importKeyAsSource
             - /importOptions/importTranslations
+            - /importOptions/escapeControlCharacters
             - /importOptions/scheme
             - /importOptions/translateContent
             - /importOptions/importHiddenSheets
@@ -36445,6 +37024,10 @@ components:
           default: true
         importTranslations:
           description: 'If `true`, the translations stored in the file are imported along with the source strings. If not set, the value from the String Catalog [file format settings](#operation/api.projects.file-format-settings.getMany) of the project is used (Parser configuration in the UI)'
+          type: boolean
+          default: false
+        escapeControlCharacters:
+          description: 'If `true`, line breaks, tabs and backslashes in the strings are shown as `\n`, `\r`, `\t` and `\\`, the way Android XML and iOS Strings files store them, and the exported file gets them back as characters. Changing it for an existing file keeps translations as they are, without conversion: after turning it off, `\n` typed in translations is exported literally. If not set, the value from the String Catalog [file format settings](#operation/api.projects.file-format-settings.getMany) of the project is used (Parser configuration in the UI)'
           type: boolean
           default: false
       type: object
@@ -38122,6 +38705,9 @@ components:
         importTranslations:
           type: boolean
           example: true
+        escapeControlCharacters:
+          type: boolean
+          example: false
       type: object
     VdfFileImportOptionsResponseModel:
       title: 'Vdf File Import Options'
@@ -40384,7 +40970,7 @@ components:
           example: 'Syncs glossaries between Acme and Crowdin'
           nullable: true
         scopes:
-          description: "Scopes the client may request. Default is `*`. The client cannot get a scope that the token or the app making this request lacks, so a caller without `*` has to list the scopes here.\n\nAvailable scopes: `*`, `user`, `team`, `field`, `notification`, `tm`, `glossary`, `style-guide`, `mt`, `webhook`, `manager`, `vendor`, `client`, `group`, `project`, `project.settings`, `project.member`, `project.status`, `project.status.issue`, `project.status.progress`, `project.status.qa-check`, `project.source`, `project.source.file`, `project.source.string`, `project.translation`, `project.task`, `project.dictionary`, `project.report`, `project.advisor`, `project.placeholder`, `project.discussion`, `project.webhook`, `project.screenshot`, `security-log`, `ai`, `ai.prompt`, `ai.provider`, `ai.proxy`, `ai.translate`, `ai.request-log`, `application`, `application.installation`, `application.proxy`, `application.consent`, `application.storage`, `application.credits`, `application.transaction`, `organization`, `billing`, `custom-placeholder`, `custom-spellchecker`, `language`, `external-qa-check`, `automation`, `automation.rule`, `automation.rule.execution`, `oauth-client`.\n\nAdd `:read` to a scope to grant read access only, e.g. `project:read`. A scope without a modifier or with `:write` grants read and write."
+          description: "Scopes the client may request. Default is `*`. The client cannot get a scope that the token or the app making this request lacks, so a caller without `*` has to list the scopes here.\n\nAvailable scopes: `*`, `user`, `team`, `field`, `notification`, `tm`, `glossary`, `style-guide`, `mt`, `webhook`, `manager`, `vendor`, `client`, `group`, `project`, `project.settings`, `project.member`, `project.status`, `project.status.issue`, `project.status.progress`, `project.status.qa-check`, `project.source`, `project.source.file`, `project.source.string`, `project.translation`, `project.task`, `project.dictionary`, `project.report`, `project.advisor`, `project.placeholder`, `project.discussion`, `project.webhook`, `project.screenshot`, `security-log`, `audit-log`, `ai`, `ai.prompt`, `ai.provider`, `ai.proxy`, `ai.translate`, `ai.request-log`, `application`, `application.installation`, `application.proxy`, `application.consent`, `application.storage`, `application.credits`, `application.transaction`, `organization`, `billing`, `custom-placeholder`, `custom-spellchecker`, `language`, `external-qa-check`, `automation`, `automation.rule`, `automation.rule.execution`, `oauth-client`.\n\nAdd `:read` to a scope to grant read access only, e.g. `project:read`. A scope without a modifier or with `:write` grants read and write."
           type: array
           items:
             type: string
@@ -43753,6 +44339,10 @@ components:
           description: 'Defines whether to import translations from the file'
           type: boolean
           default: false
+        escapeControlCharacters:
+          description: 'Defines whether to show line breaks, tabs and backslashes as `\n`, `\r`, `\t` and `\\`, the way Android XML and iOS Strings files store them. Changing it for an existing file keeps translations as they are, without conversion: after turning it off, `\n` typed in translations is exported literally. Applies to file-based projects only'
+          type: boolean
+          default: false
         exportPattern:
           description: "File format export pattern. Defines file name and path in resulting translations bundle\n\n__Note:__ Can't contain `: * ? \" < > |` symbols"
           type: string
@@ -44178,6 +44768,11 @@ components:
         workflowId:
           type: integer
           example: 3
+        templateId:
+          description: 'ID of the workflow template the project workflow was built from. `null` when the workflow was not built from a template or was edited afterwards, target languages included, when the template was deleted, or when the project moved to a group where the template is not available. Editing the template keeps the link: the project gets the changes once the template is applied to it again. Get via [List Workflow Templates](#operation/api.workflow-templates.getMany)'
+          type: integer
+          example: 2
+          nullable: true
         hasCrowdsourcing:
           type: boolean
           example: false
@@ -60748,6 +61343,18 @@ components:
         webUrl:
           type: string
           example: 'https://example.crowdin.com/u/workflows/1/read'
+        createdAt:
+          description: 'Date the template was created, in ISO 8601 format. `null` for some older templates'
+          type: string
+          format: date-time
+          example: '2026-01-10T10:41:33+00:00'
+          nullable: true
+        updatedAt:
+          description: 'Date the template was last updated, in ISO 8601 format. `null` for some older templates'
+          type: string
+          format: date-time
+          example: '2026-01-12T08:15:02+00:00'
+          nullable: true
       type: object
     Events:
       type: string
@@ -60756,6 +61363,9 @@ components:
         - group.deleted
         - project.created
         - project.deleted
+        - workflowTemplate.created
+        - workflowTemplate.updated
+        - workflowTemplate.deleted
       example: project.created
     LanguageUk:
       title: Language
@@ -61647,6 +62257,32 @@ components:
         type: integer
         default: 0
         minimum: 0
+    PaginationMode:
+      name: pagination
+      in: query
+      description: 'Pagination mode. One of: `offset`, `cursor`. Default is `offset`. Read more about [pagination](#section/Introduction/Pagination)'
+      schema:
+        type: string
+        default: offset
+        enum:
+          - offset
+          - cursor
+    PaginationAfter:
+      name: after
+      in: query
+      description: "Returns the items after this cursor: the `endCursor` of a page or the `cursor` of an item. Selects `cursor` pagination. The cursor keeps `orderBy` but not the filters, so send the filters of the request that returned it\n\n__Note:__ Cannot be used together with `before` or `offset`"
+      schema:
+        type: string
+        maxLength: 1024
+      example: eyJvIjoiaWQ6YXNjIiwiayI6WzEyMDM0NV19
+    PaginationBefore:
+      name: before
+      in: query
+      description: "Returns the items before this cursor: the `startCursor` of a page or the `cursor` of an item. Selects `cursor` pagination. The cursor keeps `orderBy` but not the filters, so send the filters of the request that returned it\n\n__Note:__ Cannot be used together with `after` or `offset`"
+      schema:
+        type: string
+        maxLength: 1024
+      example: eyJvIjoiaWQ6YXNjIiwiayI6WzEyMDMyMV19
     EnterpriseTaskStatus:
       name: status
       in: query
@@ -62729,6 +63365,9 @@ tags:
   -
     name: 'Security Logs'
     description: "\nSecurity logs keep track of security-related activities within your organization (e.g. login, password change).\n\nUse API to get the list of organization or user security logs and to check the details of a specific security log record.\n"
+  -
+    name: 'Audit Logs'
+    description: "\nThe audit log keeps track of the changes made in your organization through the API and the web interface: who made a change, when, and with which request.\n\nUse API to get the list of audit log records and to export them to a CSV or JSON file.\n"
   -
     name: Issues
     description: "\nIssues can be raised by the project members in the Editor and should be resolved by the project managers. Issues could be related to some source strings and translations within the project.\n\nUse API to get and resolve the reported issues.\n"
