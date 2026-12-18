@@ -24,7 +24,19 @@ export default [
   {
     ...sidebarLabel('translationProcess'),
     collapsed: true,
-    items: [{ autogenerate: { directory: path('translation-process'), collapsed: true } }],
+    items: [
+      { slug: 'translation-strategies' },
+      {
+        ...sidebarLabel('crowdinAi'),
+        collapsed: true,
+        items: [
+          { slug: 'crowdin-ai', ...sidebarLabel('overview') },
+          { autogenerate: { directory: path('translation-process', 'crowdin-ai'), collapsed: true } },
+        ],
+      },
+      { slug: 'auto-translation' },
+      { slug: 'offline-translation' },
+    ],
   },
   {
     ...sidebarLabel('projectManagement'),

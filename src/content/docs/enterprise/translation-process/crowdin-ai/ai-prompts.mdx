@@ -1,0 +1,203 @@
+---
+title: AI Prompts
+description: Create and manage the prompts that tell the AI how to translate or check your content
+slug: enterprise/ai-prompts
+sidebar:
+  order: 2
+---
+
+import { Steps, Aside, LinkCard } from '@astrojs/starlight/components';
+import { Icon } from 'astro-icon/components';
+import ReadMore from '~/components/ReadMore.astro';
+
+A prompt tells the AI how to translate or check your content and which project data to use. Customize prompts to fit your project to get high-quality translations that follow your terminology, style, and context.
+
+* **Contextual Prompts** &ndash; Describe project-specific terminology, style preferences, and the target audience in the prompt. For example, ask the AI to translate technical terms consistently or keep the brand tone across languages.
+* **Placeholders** &ndash; Insert project data into the prompt, such as the file name, file context, or style guides.
+* **File-Level Context** &ndash; Add [file context](/enterprise/file-management/#file-context) with instructions and background for a file, such as a description, a summary, or references to glossaries and style guides.
+
+## Creating AI Prompts
+
+To create an AI prompt, follow these steps:
+
+<Steps>
+  1. Open your organization's **Workspace** and select **AI** on the left sidebar.
+  2. In the **Prompts** tab, click **New prompt**. Alternatively, click **Try a sample** to create pre-configured prompts that you can use right away and customize later.
+  3. In the dialog that opens, set the prompt parameters:
+      * Select the prompt type ([Auto-Translation & AI Suggestion](/enterprise/crowdin-ai/#auto-translation-via-ai), [Alignment](/enterprise/ai-alignment/), [Translation QA check](/enterprise/ai-qa-check/), [Source QA check](/enterprise/ai-qa-check/#ai-qa-check-of-source-strings), [Advisor string context review](/enterprise/crowdin-ai/#advisor-string-context-review), or Create custom type)
+      * Custom type name (Specific to the custom prompt type)
+      * Use this prompt as the default prompt for AI Suggestion in editor (Specific to Auto-Translation & AI Suggestion prompt type)
+      * Title
+      * Advanced settings:
+          * Visibility &ndash; Select projects where a prompt can be used:
+              * All Projects &ndash; The prompt is available in all projects.
+              * Selected Projects &ndash; The prompt is available only in the projects you select. If no projects are selected, or if all assigned projects are later deleted, the prompt will not be available in any project.
+      * Method &ndash; Select how the prompt is built and processed:
+          * An installed app that provides prompts &ndash; The app builds and processes the prompt with its own logic. An app is available for a prompt type only if it supports that type. If the AI Pipeline app is installed, it is the recommended method for the prompt types it supports, and prompts of these types start with it selected. This way, your translations get a verification and self-correction pass without extra setup.
+          * Single-shot &ndash; Write the prompt text yourself and choose the data the AI receives with it.
+      * Model (this also includes the AI Provider). Apps that use their own model select it for you.
+      * Context options (Single-shot method) &ndash; Select the data the AI receives with the prompt, so its output follows your glossary, translation memory, and visual context. The options shown depend on the prompt type:
+          * Other languages translations &ndash; Includes translations in other languages as additional context. Select specific languages, or keep the default to use all languages.
+          * Glossary terms &ndash; Includes domain glossary terms in the data the AI receives.
+          * Translation memory suggestions &ndash; Includes TM suggestions in the data the AI receives.
+          * AI-Generated File Context &ndash; When the prompt has the `%fileContext%` placeholder and the file has no context, AI generates a summary of the file content and passes it as the file context, so the AI has file-level context even for files without a description. <Aside type="caution">This option is only available in file-based projects.</Aside>
+          * Screenshots &ndash; Includes visual context from screenshots where the strings are tagged, for more accurate, context-aware results. <ReadMore>Read more about [Screenshots](/enterprise/screenshots/).</ReadMore>
+      * Prompt (Single-shot method) &ndash; Write the prompt text. Insert project data, such as the file context, project description, style guides, or previous and next strings, with [placeholders](#prompt-placeholders).
+      <Aside type="tip">
+        Click **Reset to default** to restore the default prompt text and placeholders, for example, to discard your changes before saving.
+      </Aside>
+  4. Click **Create**.
+</Steps>
+
+<LinkCard
+  title="AI Pipeline App"
+  description="Run translations through a sequence of focused AI steps (translation, verification, and self-correction) to maximize quality."
+  href="https://store.crowdin.com/ai-pipeline"
+  target="_blank"
+/>
+
+### Creating Prompts in Project Settings
+
+You can also create prompts directly from a project’s **Settings > AI** section. Prompts created this way will have their visibility set only to that specific project by default.
+
+<ReadMore>
+  Read more about [AI Settings in a project](/enterprise/project-settings/ai/).
+</ReadMore>
+
+## Prompt Placeholders
+
+Placeholders insert project data into the text of a **Single-shot** prompt. Some of them apply only to a specific prompt type. The following placeholders are available:
+
+* `%sourceLanguage%` &ndash; The source language of the project.
+* `%targetLanguages%` &ndash; A list of all the project’s target languages.
+* `%targetLanguage%` &ndash; The language the content is translated into.
+* `%pluralForms%` &ndash; A list of plural forms for the target language.
+* `%strings%` &ndash; A collection of strings for the current segment, including the string identifier (key), context, text, maximum length, and translations to other languages (if the translations placeholder is specified).
+* `%translationUnits%` &ndash; A list of translation units (source and translation) for the AI to evaluate during QA checks.
+* `%sourceStrings%` &ndash; A list of source strings, without translations, for the AI to check during QA checks of source strings. A Source QA check prompt must include it and can also use `%sourceLanguage%`, `%targetLanguages%`, `%fileName%`, `%fileContext%`, `%projectName%`, `%projectDescription%`, `%organizationName%`, `%organizationDescription%`, and `%assignedStyleGuides%`.
+* `%alignmentPairs%` &ndash; A list of source and target translation pairs for the AI to analyze during AI Alignment.
+* `%fileName%` &ndash; The file name of the current segment.
+* `%fileContext%` &ndash; The file context of the current segment, added in the [file settings](/enterprise/file-management/#file-context).
+* `%siblingsStrings%` &ndash; The previous and next segments in the file, which give the AI more context for the translation.
+* `%filteredStrings%` &ndash; Strings that match the current filter in the Editor.
+* `%projectName%` &ndash; The project name.
+* `%projectDescription%` &ndash; The project description.
+* `%organizationName%` &ndash; The organization name.
+* `%organizationDescription%` &ndash; The organization description.
+* `%assignedStyleGuides%` &ndash; The style guides assigned to the project.
+* Snippets &ndash; Insert reusable content previously defined in the organization's **AI > Snippets** by using the `%custom:snippetName%` format. See [Snippets for AI Prompts](#snippets-for-ai-prompts).
+
+<Aside type="tip">
+  In the prompt dialog, click a placeholder to copy it, then paste it into the prompt.
+</Aside>
+
+## Managing AI Prompts
+
+### Viewing and Filtering AI Prompts
+
+Once you open the **AI** page, you can view and search for prompts in the **Prompts** tab.
+
+You can view the list of added prompts with the following details:
+
+* **Name** – The name of the prompt.
+* **Visibility** – Shows a counter of how many projects the prompt is available in with the list of projects (with clickable links).
+* **Type** – The prompt's type (for example, Auto-Translation & AI Suggestion, Alignment, Translation QA check, Source QA check, Custom type).
+* **Model** – The AI model used by the prompt. A status indicator next to the model name shows if the prompt is ready to use:
+    * A **green dot** indicates the prompt is configured correctly and ready for use.
+    * A **red dot** indicates an issue with the prompt's configuration (e.g., the selected provider is disabled). Hover over the model name to see the specific error message.
+* **Created at** – The date the prompt was created.
+* **Created by** – The user who created the prompt.
+* **Modified at** – The date the prompt was last updated.
+* **Modified by** – The user who last modified the prompt.
+* **Last used at** – The date the prompt was last used.
+* **Last used by** – The user who last used the prompt.
+* **Usage count** – The total number of times the prompt has been used.
+
+<Aside type="tip">
+  Some columns like **Created by**, **Modified at**, and **Usage count** are hidden by default. Click the column selector icon <Icon name="material-symbols:table-chart" class="inline-icon" /> to choose which columns to display.
+</Aside>
+
+To find a specific prompt, use the **Search** field. To narrow down the list, click the **Filter** button, which allows you to filter by **Type**, **Created by** user, **Created at** date, **Modified by** user, **Modified at** date, **Last used by** user, and **Last used at** date.
+
+### Editing AI Prompts
+
+To edit AI prompts, follow these steps:
+
+<Steps>
+  1. Open your organization's **Workspace** and select **AI** on the left sidebar.
+  2. In the **Prompts** tab, click <Icon name="mdi:dots-vertical" class="inline-icon" /> toward the needed prompt and select **Edit**.
+  3. Modify the prompt as needed and click **Update** to save changes.
+</Steps>
+
+When editing a prompt, you'll find the **Prompt metadata** section with the following read-only details:
+
+* **Created by** – The user who created the prompt.
+* **Created at** – The date and time the prompt was created.
+* **Modified by** – The user who last modified the prompt.
+* **Modified at** – The date and time the prompt was last modified.
+* **Last used by** – The user who last used the prompt.
+* **Last used at** – The date and time the prompt was last used.
+* **Usage count** – The total number of requests made to the AI using this prompt.
+
+If you don't want to lose the current prompt configuration and are uncertain about the changes, consider [cloning](#cloning-ai-prompts) your prompt and experimenting with the copy.
+
+### Cloning AI Prompts
+
+Clone a prompt to test changes to it without altering the original.
+
+To clone AI prompts, follow these steps:
+
+<Steps>
+  1. Open your organization's **Workspace** and select **AI** on the left sidebar.
+  2. In the **Prompts** tab, click <Icon name="mdi:dots-vertical" class="inline-icon" /> toward the needed prompt and select **Clone**.
+  3. As a result, a copy of the prompt will appear in the prompt list.
+</Steps>
+
+You can then [edit](#editing-ai-prompts) the cloned prompt to experiment with different configurations.
+
+### Deleting AI Prompts
+
+To delete AI prompts, follow these steps:
+
+<Steps>
+  1. Open your organization's **Workspace** and select **AI** on the left sidebar.
+  2. In the **Prompts** tab, click <Icon name="mdi:dots-vertical" class="inline-icon" /> toward the needed prompt and select **Remove**.
+  3. Confirm the deletion.
+</Steps>
+
+<Aside >
+  Be sure to review the prompt before deletion to ensure it is no longer needed, as this action is irreversible and deleted prompts cannot be restored.
+</Aside>
+
+## Snippets for AI Prompts
+
+Snippets are reusable pieces of information that help AI understand your project better. They provide context about your company, product, or specific requirements like brand voice and target audience.
+
+In the **Snippets** tab of the organization's **AI** page, you can view snippets with the following details:
+
+* **Name** – the unique identifier used to insert the snippet into prompts.
+* **Description** – a brief explanation of the snippet's purpose.
+* **Created at** – date the snippet was created.
+
+Use the **Search** field to quickly find specific snippets.
+
+### Creating Snippets
+
+To create a new snippet, follow these steps:
+
+<Steps>
+  1. Click <Icon name="mdi:plus" class="inline-icon" />**Add Snippet** in the **Snippets** tab.
+  2. In the **Add Snippet** dialog, fill in the following fields:
+     * **Placeholder** – A unique identifier for your snippet (e.g., `company-description` or `target-audience`).
+     * **Description** – A brief summary of the snippet's purpose for easy identification.
+     * **Value** – The actual text that will be inserted into prompts when the snippet is used.
+  3. Click **Create**.
+</Steps>
+
+### Using Snippets in Prompts
+
+To insert a snippet into a **Single-shot** prompt, add its placeholder to the prompt text: `%custom:snippetName%`. For example, a snippet with the name `company-description` is inserted as `%custom:company-description%`. The helper next to **Prompt** lists the available snippets under **Snippets**.
+
+### Managing Existing Snippets
+
+To edit or delete a snippet, click <Icon name="mdi:dots-horizontal" class="inline-icon" /> on the desired snippet and select **Edit** or **Delete**. Alternatively, just click it to edit.
