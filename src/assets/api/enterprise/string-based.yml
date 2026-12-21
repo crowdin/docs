@@ -24328,12 +24328,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/NotFoundExceptionResource'
+  '/projects/{projectId}/workflow':
+    get:
+      tags:
+        - Workflows
+      summary: 'Get Project Workflow'
+      description: "**Required scopes:** `project` (Read only).\n\nReturns the whole workflow of the project: every step with its configuration, the connections between the steps and the issues found in the workflow.\n\nSteps are ordered so that each step comes after the steps that lead to it from `Start`. Among steps that are ready at the same time, the one with the lower ID comes first. Steps in a cycle or after one and steps that cannot be reached from `Start` are placed by ID just before `End`, and `End` is always last. The order is given for convenience: `connections` is the source of truth for the sequence.\n\nTo follow a language through the workflow, start at `Start` and follow `connections` (`from` to `to`). A step handles the language when its code is in the step `languages`. Steps without target languages (`Start`, `SourceTextReview` and `SwitchLanguage`) have empty `languages` and pass on every language that reaches them. `SwitchLanguage` changes the source language for the steps after it from its `sourceLanguageId` to its `config.toLanguageId`. The `languages` of `End` are the languages of the steps connected directly to it: a step without target languages connected to `End`, such as `SwitchLanguage`, adds none. For example, a language `uk` goes from `Start` through a `Translate` step with `languages` of `uk` and `it`, and a `Proofread` step with `languages` of `it` is skipped for it.\n\nOnly `Translate`, `Proofread` and `Crowdsource` have a `config.conditionOfDone`: on the other steps the condition is fixed by the step type. The `sourceLanguageId`, `inputs` and `outputs` fields are read-only.\n\n__Note:__ Available to organization admins, project owners, group owners, group managers with access to workflows, and project managers, except managers with limited access to the project."
+      operationId: api.projects.workflow.get
+      parameters:
+        -
+          $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: 'Project Workflow'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectWorkflowResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthenticateError'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForbiddenExceptionResource'
+        '404':
+          description: 'Project was not found or the project has no workflow'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotFoundExceptionResource'
+        '405':
+          description: 'Method Not Allowed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MethodNotAllowedExceptionResource'
   '/projects/{projectId}/workflow-steps':
     get:
       tags:
         - Workflows
       summary: 'List Workflow Steps'
-      description: '**Required scopes:** `project` (Read only).'
+      description: "**Required scopes:** `project` (Read only).\n\nReturns the steps of the project workflow, without the `Start`, `End` and `SwitchLanguage` steps. The connections between the steps are not part of this list: get every step together with the connections via [Get Project Workflow](#operation/api.projects.workflow.get), or the connections of one step via [Get Workflow Step](#operation/api.projects.workflow-steps.get)."
       operationId: api.projects.workflow-steps.getMany
       parameters:
         -
@@ -24384,7 +24425,7 @@ paths:
       tags:
         - Workflows
       summary: 'Get Workflow Step'
-      description: '**Required scopes:** `project` (Read only).'
+      description: "**Required scopes:** `project` (Read only).\n\nReturns a step of the project workflow. `Start`, `End` and `SwitchLanguage` steps are not returned here: get them via [Get Project Workflow](#operation/api.projects.workflow.get)."
       operationId: api.projects.workflow-steps.get
       parameters:
         -
@@ -24393,10 +24434,13 @@ paths:
           $ref: '#/components/parameters/StepId'
       responses:
         '200':
-          description: 'Workflow Steps list'
+          description: 'Workflow Step'
           content:
             application/json:
               schema:
+                properties:
+                  connections: { description: 'Connections that enter or leave the step. The other end of a connection can be a `Start`, `End` or `SwitchLanguage` step. Returned only to users who can manage the project workflow', type: array, items: { $ref: '#/components/schemas/WorkflowConnection' } }
+                type: object
                 oneOf:
                   - { $ref: '#/components/schemas/TranslateStepResponse' }
                   - { $ref: '#/components/schemas/ProofreadStepResponse' }
@@ -53290,6 +53334,884 @@ components:
             - null
           nullable: true
       type: object
+    ProjectWorkflowResource:
+      description: 'Project Workflow Resource'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/Resource'
+        -
+          properties:
+            data:
+              $ref: '#/components/schemas/ProjectWorkflow'
+    ProjectWorkflow:
+      title: 'Project Workflow'
+      required:
+        - projectId
+        - steps
+        - connections
+        - issues
+        - webUrl
+      properties:
+        projectId:
+          description: 'ID of the project the workflow belongs to'
+          type: integer
+          readOnly: true
+          example: 1
+        steps:
+          description: 'Workflow steps. Each step comes after the steps that lead to it from `Start`, and `End` is last. Steps in a cycle or after one and steps that cannot be reached from `Start` come by ID just before `End`. The order is given for convenience: `connections` is the source of truth for the sequence'
+          type: array
+          items:
+            type: object
+            discriminator:
+              propertyName: type
+              mapping:
+                Start: '#/components/schemas/ProjectWorkflowStartStep'
+                End: '#/components/schemas/ProjectWorkflowEndStep'
+                SourceTextReview: '#/components/schemas/ProjectWorkflowSourceTextReviewStep'
+                TMPreTranslate: '#/components/schemas/ProjectWorkflowTMPreTranslateStep'
+                MachinePreTranslate: '#/components/schemas/ProjectWorkflowMachinePreTranslateStep'
+                AiPreTranslate: '#/components/schemas/ProjectWorkflowAiPreTranslateStep'
+                Translate: '#/components/schemas/ProjectWorkflowTranslateStep'
+                Proofread: '#/components/schemas/ProjectWorkflowProofreadStep'
+                Crowdsource: '#/components/schemas/ProjectWorkflowCrowdsourceStep'
+                TranslateByVendor: '#/components/schemas/ProjectWorkflowTranslateByVendorStep'
+                ProofreadByVendor: '#/components/schemas/ProjectWorkflowProofreadByVendorStep'
+                TranslateByApiVendor: '#/components/schemas/ProjectWorkflowTranslateByApiVendorStep'
+                CustomCode: '#/components/schemas/ProjectWorkflowCustomCodeStep'
+                Application: '#/components/schemas/ProjectWorkflowApplicationStep'
+                SwitchLanguage: '#/components/schemas/ProjectWorkflowSwitchLanguageStep'
+            oneOf:
+              -
+                $ref: '#/components/schemas/ProjectWorkflowStartStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowEndStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowSourceTextReviewStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowTMPreTranslateStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowMachinePreTranslateStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowAiPreTranslateStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowTranslateStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowProofreadStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowCrowdsourceStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowTranslateByVendorStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowProofreadByVendorStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowTranslateByApiVendorStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowCustomCodeStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowApplicationStep'
+              -
+                $ref: '#/components/schemas/ProjectWorkflowSwitchLanguageStep'
+        connections:
+          description: 'Connections between the steps, in the order they are stored in the workflow'
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowConnection'
+        issues:
+          description: 'Issues in the workflow, checked when the request is made, such as a step of an uninstalled application or a missing required setting. These are the issues the web interface reports for the workflow. Empty when there are none'
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowIssue'
+        webUrl:
+          description: 'URL of the project workflow page in the web interface'
+          type: string
+          readOnly: true
+          example: 'https://example.crowdin.com/u/projects/1/workflow'
+      type: object
+    ProjectWorkflowStep:
+      title: 'Project Workflow Step'
+      description: 'Workflow step. The `config` object depends on the step `type`'
+      required:
+        - id
+        - type
+        - title
+        - languages
+        - inputs
+        - outputs
+        - location
+        - config
+      properties:
+        id:
+          description: 'ID of the step. Use it as `from` and `to` of a connection'
+          type: integer
+          example: 3
+        type:
+          description: 'Step type'
+          type: string
+          enum:
+            - Start
+            - End
+            - SourceTextReview
+            - TMPreTranslate
+            - MachinePreTranslate
+            - AiPreTranslate
+            - Translate
+            - Proofread
+            - Crowdsource
+            - TranslateByVendor
+            - ProofreadByVendor
+            - TranslateByApiVendor
+            - CustomCode
+            - Application
+            - SwitchLanguage
+          example: Translate
+        title:
+          description: 'Title of the step'
+          type: string
+          example: Translation
+        languages:
+          description: 'Codes of the target languages the step processes. Empty for `Start`, `SourceTextReview` and `SwitchLanguage`, which pass on every language. For the `End` step these are the languages of the steps connected directly to it. A language that no longer exists is left out'
+          type: array
+          items:
+            type: string
+            example: uk
+        sourceLanguageId:
+          description: 'Code of the source language of the step. For the `Start` step it is the source language of the project. Not returned for the `End` step. `null` when the language no longer exists'
+          type: string
+          readOnly: true
+          example: en
+          nullable: true
+        inputs:
+          description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+          type: array
+          items:
+            type: string
+            example: untranslated
+          readOnly: true
+        outputs:
+          description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+          type: array
+          items:
+            type: string
+            example: translated
+          readOnly: true
+        location:
+          description: 'Position of the step on the canvas of the workflow editor in the web interface. `null` when no position is stored'
+          required:
+            - left
+            - top
+          properties:
+            left:
+              description: 'Distance from the left edge of the canvas'
+              type: number
+              example: 240
+            top:
+              description: 'Distance from the top edge of the canvas'
+              type: number
+              example: 120
+          type: object
+          nullable: true
+        config:
+          description: 'Step configuration. The fields depend on `type`'
+          type: object
+      type: object
+    ProjectWorkflowStartStep:
+      title: 'Project Workflow Start Step'
+      description: 'Workflow step of the `Start` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - Start
+              example: Start
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowEmptyStepConfig'
+    ProjectWorkflowEndStep:
+      title: 'Project Workflow End Step'
+      description: 'Workflow step of the `End` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - End
+              example: End
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowEmptyStepConfig'
+    ProjectWorkflowSourceTextReviewStep:
+      title: 'Project Workflow Source Text Review Step'
+      description: 'Workflow step of the `SourceTextReview` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - SourceTextReview
+              example: SourceTextReview
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowSourceTextReviewStepConfig'
+    ProjectWorkflowTMPreTranslateStep:
+      title: 'Project Workflow TM Pre-Translate Step'
+      description: 'Workflow step of the `TMPreTranslate` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - TMPreTranslate
+              example: TMPreTranslate
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowTmPreTranslateStepConfig'
+    ProjectWorkflowMachinePreTranslateStep:
+      title: 'Project Workflow Machine Pre-Translate Step'
+      description: 'Workflow step of the `MachinePreTranslate` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - MachinePreTranslate
+              example: MachinePreTranslate
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowMtPreTranslateStepConfig'
+    ProjectWorkflowAiPreTranslateStep:
+      title: 'Project Workflow AI Pre-Translate Step'
+      description: 'Workflow step of the `AiPreTranslate` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - AiPreTranslate
+              example: AiPreTranslate
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowAiPreTranslateStepConfig'
+    ProjectWorkflowTranslateStep:
+      title: 'Project Workflow Translate Step'
+      description: 'Workflow step of the `Translate` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - Translate
+              example: Translate
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowTranslateStepConfig'
+    ProjectWorkflowProofreadStep:
+      title: 'Project Workflow Proofread Step'
+      description: 'Workflow step of the `Proofread` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - Proofread
+              example: Proofread
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowProofreadStepConfig'
+    ProjectWorkflowCrowdsourceStep:
+      title: 'Project Workflow Crowdsource Step'
+      description: 'Workflow step of the `Crowdsource` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - Crowdsource
+              example: Crowdsource
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowConditionOnlyStepConfig'
+    ProjectWorkflowTranslateByVendorStep:
+      title: 'Project Workflow Translate by Vendor Step'
+      description: 'Workflow step of the `TranslateByVendor` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - TranslateByVendor
+              example: TranslateByVendor
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowTranslateByVendorStepConfig'
+    ProjectWorkflowProofreadByVendorStep:
+      title: 'Project Workflow Proofread by Vendor Step'
+      description: 'Workflow step of the `ProofreadByVendor` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - ProofreadByVendor
+              example: ProofreadByVendor
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowProofreadByVendorStepConfig'
+    ProjectWorkflowTranslateByApiVendorStep:
+      title: 'Project Workflow Translate by API Vendor Step'
+      description: 'Workflow step of the `TranslateByApiVendor` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - TranslateByApiVendor
+              example: TranslateByApiVendor
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowApiVendorStepConfig'
+    ProjectWorkflowCustomCodeStep:
+      title: 'Project Workflow Custom Code Step'
+      description: 'Workflow step of the `CustomCode` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - CustomCode
+              example: CustomCode
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowCustomCodeStepConfig'
+    ProjectWorkflowApplicationStep:
+      title: 'Project Workflow Application Step'
+      description: 'Workflow step of the `Application` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - Application
+              example: Application
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowApplicationStepConfig'
+    ProjectWorkflowSwitchLanguageStep:
+      title: 'Project Workflow Switch Language Step'
+      description: 'Workflow step of the `SwitchLanguage` type'
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowStep'
+        -
+          properties:
+            type:
+              description: 'Step type'
+              type: string
+              enum:
+                - SwitchLanguage
+              example: SwitchLanguage
+            config:
+              $ref: '#/components/schemas/ProjectWorkflowSwitchLanguageStepConfig'
+    ProjectWorkflowAiPreTranslateStepConfig:
+      title: 'Project Workflow AI Pre-Translate Step Config'
+      description: 'Step configuration of the `AiPreTranslate` step'
+      required:
+        - promptId
+      properties:
+        promptId:
+          description: 'ID of the AI prompt. `null` when it is not set or the prompt was deleted. Get via [Get AI Prompt](#operation/api.ai.prompts.get)'
+          type: integer
+          example: 31
+          nullable: true
+      type: object
+    ProjectWorkflowApiVendorStepConfig:
+      title: 'Project Workflow API Vendor Step Config'
+      description: 'Step configuration of the `TranslateByApiVendor` step'
+      required:
+        - vendorId
+        - expertise
+        - tone
+        - purpose
+        - comment
+        - conditionOfSend
+      properties:
+        vendorId:
+          description: 'ID of the vendor. `null` when it is not set. Get via [List Vendors](#operation/api.vendors.getMany)'
+          type: integer
+          example: 9
+          nullable: true
+        expertise:
+          description: 'Subject area of the translation, as stored. `null` when it is not set'
+          type: string
+          example: Legal
+          nullable: true
+        tone:
+          description: 'Tone of the translation, as stored. `null` when it is not set'
+          type: string
+          example: Formal
+          nullable: true
+        purpose:
+          description: 'Purpose of the translation, as stored. `null` when it is not set'
+          type: string
+          example: Contracts
+          nullable: true
+        comment:
+          description: 'Comment for the vendor, as stored. `null` when it is not set'
+          type: string
+          example: 'Keep the brand names untranslated'
+          nullable: true
+        conditionOfSend:
+          $ref: '#/components/schemas/WorkflowVendorTranslationConditionOfSend'
+      type: object
+    ProjectWorkflowApplicationStepConfig:
+      title: 'Project Workflow Application Step Config'
+      description: 'Step configuration of the `Application` step'
+      required:
+        - applicationIdentifier
+        - moduleKey
+        - applicationStepTypeId
+        - editorMode
+      properties:
+        applicationIdentifier:
+          description: 'Identifier of the application that provides the step'
+          type: string
+          example: my-app
+        moduleKey:
+          description: 'Key of the application module that provides the step'
+          type: string
+          example: my-module
+        applicationStepTypeId:
+          description: 'ID of the application step type'
+          type: integer
+          example: 21
+        editorMode:
+          description: 'Mode of the Editor opened for the step. `null` when it is not set'
+          type: string
+          example: comfortable
+          nullable: true
+      type: object
+    WorkflowTranslateConditionOfDone:
+      title: 'Workflow Translate Condition of Done'
+      description: 'Condition a string has to meet to leave the `Translate` step: it needs a translation'
+      required:
+        - isFromAssigneesOnly
+      properties:
+        isFromAssigneesOnly:
+          description: 'If `true`, only a translation by the assigned users counts: current and former assignees, language coordinators, developers, managers, admins and the owner. If `false`, a translation by anyone counts'
+          type: boolean
+          example: false
+      type: object
+    WorkflowProofreadConditionOfDone:
+      title: 'Workflow Proofread Condition of Done'
+      description: 'Condition a string has to meet to leave the `Proofread` step: it needs an approved translation'
+      required:
+        - isFromAssigneesOnly
+      properties:
+        isFromAssigneesOnly:
+          description: 'If `true`, only an approval by the assigned users counts: current and former assignees, language coordinators, developers, managers, admins and the owner. If `false`, an approval by anyone counts'
+          type: boolean
+          example: false
+      type: object
+    ProjectWorkflowAssignableStepConfig:
+      title: 'Project Workflow Assignable Step Config'
+      description: 'Assignees of the `Translate` and `Proofread` steps'
+      required:
+        - assignees
+        - assignedTeams
+        - formerAssignees
+        - formerAssignedTeams
+      properties:
+        assignees:
+          description: 'Users assigned to the step'
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowStepAssignee'
+        assignedTeams:
+          description: 'Teams assigned to the step'
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowStepAssignedTeam'
+        formerAssignees:
+          description: 'Users who were assigned to the step before. Their work still counts toward `conditionOfDone` when `isFromAssigneesOnly` is `true`. Current assignees are not listed'
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowStepAssignee'
+        formerAssignedTeams:
+          description: 'Teams that were assigned to the step before. The work of their members still counts toward `conditionOfDone` when `isFromAssigneesOnly` is `true`. Current assigned teams are not listed'
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowStepAssignedTeam'
+      type: object
+    ProjectWorkflowTranslateStepConfig:
+      title: 'Project Workflow Translate Step Config'
+      description: 'Step configuration of the `Translate` step'
+      required:
+        - conditionOfDone
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowAssignableStepConfig'
+        -
+          properties:
+            conditionOfDone:
+              $ref: '#/components/schemas/WorkflowTranslateConditionOfDone'
+    ProjectWorkflowProofreadStepConfig:
+      title: 'Project Workflow Proofread Step Config'
+      description: 'Step configuration of the `Proofread` step'
+      required:
+        - conditionOfDone
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowAssignableStepConfig'
+        -
+          properties:
+            conditionOfDone:
+              $ref: '#/components/schemas/WorkflowProofreadConditionOfDone'
+    ProjectWorkflowConditionOnlyStepConfig:
+      title: 'Project Workflow Condition Only Step Config'
+      description: 'Step configuration of the `Crowdsource` step'
+      required:
+        - conditionOfDone
+      properties:
+        conditionOfDone:
+          $ref: '#/components/schemas/WorkflowCrowdsourceConditionOfDone'
+      type: object
+    WorkflowCrowdsourceConditionOfDone:
+      title: 'Workflow Crowdsource Condition of Done'
+      description: 'Condition a string has to meet to leave the `Crowdsource` step: it needs a translation with enough votes'
+      required:
+        - minRating
+      properties:
+        minRating:
+          description: 'Minimum rating a translation needs. The rating is the number of votes for the translation minus the votes against it. `0` means any translation counts'
+          type: integer
+          minimum: 0
+          example: 3
+      type: object
+    ProjectWorkflowCustomCodeStepConfig:
+      title: 'Project Workflow Custom Code Step Config'
+      description: 'Step configuration of the `CustomCode` step'
+      required:
+        - customCode
+      properties:
+        customCode:
+          description: 'Code that decides which output port a string takes. `null` when it is not set'
+          type: string
+          example: 'return true;'
+          nullable: true
+      type: object
+    ProjectWorkflowEmptyStepConfig:
+      title: 'Project Workflow Empty Step Config'
+      description: 'Step configuration of the `Start` and `End` steps. Contains no fields'
+      type: object
+    ProjectWorkflowMtPreTranslateStepConfig:
+      title: 'Project Workflow MT Pre-Translate Step Config'
+      description: 'Step configuration of the `MachinePreTranslate` step'
+      required:
+        - mtId
+      properties:
+        mtId:
+          description: 'ID of the machine translation engine. `null` when it is not set. Get via [Get MT](#operation/api.mts.get)'
+          type: integer
+          example: 12
+          nullable: true
+      type: object
+    ProjectWorkflowSourceTextReviewStepConfig:
+      title: 'Project Workflow Source Text Review Step Config'
+      description: 'Step configuration of the `SourceTextReview` step'
+      required:
+        - description
+      properties:
+        description:
+          description: 'Description of the review task. `null` when it is not set'
+          type: string
+          example: 'Check the source texts for typos'
+          nullable: true
+      type: object
+    WorkflowStepAssignedTeam:
+      title: 'Workflow Step Assigned Team'
+      required:
+        - id
+        - name
+        - languages
+      properties:
+        id:
+          description: 'ID of the team assigned to the step'
+          type: integer
+          example: 3
+        name:
+          description: 'Name of the assigned team'
+          type: string
+          readOnly: true
+          example: 'German Linguists'
+        languages:
+          description: 'Codes of the target languages of the step the team is listed for'
+          type: array
+          items:
+            type: string
+            example: de
+      type: object
+    WorkflowStepAssignee:
+      title: 'Workflow Step Assignee'
+      required:
+        - id
+        - username
+        - fullName
+        - avatarUrl
+        - languages
+      properties:
+        id:
+          description: 'ID of the user assigned to the step'
+          type: integer
+          example: 12
+        username:
+          description: 'Username of the assigned user'
+          type: string
+          readOnly: true
+          example: john_smith
+        fullName:
+          description: 'Full name of the assigned user'
+          type: string
+          readOnly: true
+          example: 'John Smith'
+        avatarUrl:
+          description: 'URL of the assigned user avatar'
+          type: string
+          readOnly: true
+          example: 'https://crowdin.com/avatar/12.png'
+        languages:
+          description: 'Codes of the target languages of the step the user is listed for'
+          type: array
+          items:
+            type: string
+            example: uk
+      type: object
+    ProjectWorkflowSwitchLanguageStepConfig:
+      title: 'Project Workflow Switch Language Step Config'
+      description: 'Step configuration of the `SwitchLanguage` step'
+      required:
+        - toLanguageId
+      properties:
+        toLanguageId:
+          description: 'Code of the language strings are switched to. Strings come into the step in its `sourceLanguageId`. `null` when it is not set or the language no longer exists'
+          type: string
+          example: de
+          nullable: true
+      type: object
+    ProjectWorkflowTmPreTranslateStepConfig:
+      title: 'Project Workflow TM Pre-Translate Step Config'
+      description: 'Step configuration of the `TMPreTranslate` step'
+      required:
+        - autoApproveOption
+        - autoSubstitution
+        - minRelevant
+      properties:
+        autoApproveOption:
+          description: 'Which Translation Memory suggestions are approved automatically. One of: `none`, `all`, `perfectMatchOnly`, `exceptAutoSubstituted`, `perfectMatchApprovedOnly`. `null` when the stored value is not recognised'
+          type: string
+          enum:
+            - none
+            - all
+            - perfectMatchOnly
+            - exceptAutoSubstituted
+            - perfectMatchApprovedOnly
+            - null
+          example: perfectMatchOnly
+          nullable: true
+        autoSubstitution:
+          description: 'Whether auto-substitution is applied. One of: `disabled`, `enabled`, `projectSettings`'
+          type: string
+          enum:
+            - disabled
+            - enabled
+            - projectSettings
+          example: projectSettings
+        minRelevant:
+          description: 'Minimum Translation Memory match that is applied: `perfect` or a match percentage from `40` to `100`'
+          type: string
+          example: '80'
+      type: object
+    WorkflowVendorProofreadingConditionOfSend:
+      title: 'Workflow Vendor Proofreading Condition of Send'
+      description: 'Which strings the `ProofreadByVendor` step sends to the vendor. Strings without a translation are never sent'
+      required:
+        - isApprovedSent
+        - isTaskRequired
+      properties:
+        isApprovedSent:
+          description: 'If `true`, approved strings are sent along with the rest. If `false`, only strings that no one has approved are sent. A string counts as approved if anyone has approved it, on any workflow step'
+          type: boolean
+          example: true
+        isTaskRequired:
+          description: 'If `true`, only strings in tasks created on this step are sent. If `false`, every string on the step is sent, in a task or not'
+          type: boolean
+          example: false
+      type: object
+    ProjectWorkflowVendorStepConfig:
+      title: 'Project Workflow Vendor Step Config'
+      description: 'Vendor settings of the `TranslateByVendor` and `ProofreadByVendor` steps'
+      required:
+        - vendorId
+        - isTmSharingEnabled
+        - isStyleGuidesSharingEnabled
+        - comment
+      properties:
+        vendorId:
+          description: 'ID of the vendor. `null` when it is not set. Get via [List Vendors](#operation/api.vendors.getMany)'
+          type: integer
+          example: 9
+          nullable: true
+        isTmSharingEnabled:
+          description: 'If `true`, the Translation Memory is shared with the vendor'
+          type: boolean
+          example: true
+        isStyleGuidesSharingEnabled:
+          description: 'If `true`, the Glossary and style guides are shared with the vendor'
+          type: boolean
+          example: false
+        comment:
+          description: 'Comment for the vendor. `null` when it is not set'
+          type: string
+          example: 'Keep the brand names untranslated'
+          nullable: true
+      type: object
+    ProjectWorkflowTranslateByVendorStepConfig:
+      title: 'Project Workflow Translate By Vendor Step Config'
+      description: 'Step configuration of the `TranslateByVendor` step'
+      required:
+        - conditionOfSend
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowVendorStepConfig'
+        -
+          properties:
+            conditionOfSend:
+              $ref: '#/components/schemas/WorkflowVendorTranslationConditionOfSend'
+    ProjectWorkflowProofreadByVendorStepConfig:
+      title: 'Project Workflow Proofread By Vendor Step Config'
+      description: 'Step configuration of the `ProofreadByVendor` step'
+      required:
+        - conditionOfSend
+      type: object
+      allOf:
+        -
+          $ref: '#/components/schemas/ProjectWorkflowVendorStepConfig'
+        -
+          properties:
+            conditionOfSend:
+              $ref: '#/components/schemas/WorkflowVendorProofreadingConditionOfSend'
+    WorkflowVendorTranslationConditionOfSend:
+      title: 'Workflow Vendor Translation Condition of Send'
+      description: 'Which strings the `TranslateByVendor` and `TranslateByApiVendor` steps send to the vendor. Strings that already have a human translation are never sent'
+      required:
+        - isAutoTranslatedSent
+        - isTaskRequired
+      properties:
+        isAutoTranslatedSent:
+          description: 'If `true`, strings translated only by pre-translation are sent along with untranslated ones. If `false`, only strings with no translation at all are sent'
+          type: boolean
+          example: false
+        isTaskRequired:
+          description: 'If `true`, only strings in tasks created on this step are sent. If `false`, every string on the step is sent, in a task or not'
+          type: boolean
+          example: false
+      type: object
+    WorkflowConnection:
+      title: 'Workflow Connection'
+      required:
+        - from
+        - to
+        - outputId
+      properties:
+        from:
+          description: 'ID of the step the connection leaves'
+          type: integer
+          example: 1
+        to:
+          description: 'ID of the step the connection enters'
+          type: integer
+          example: 3
+        outputId:
+          description: 'Identifier of the output of the `from` step the connection leaves through. Empty for the `Start` step'
+          type: string
+          example: untranslated
+      type: object
+    WorkflowIssue:
+      title: 'Workflow Issue'
+      required:
+        - stepId
+        - message
+      properties:
+        stepId:
+          description: 'ID of the step the issue is reported for. `null` when the issue is reported without a step, though the message can still name one'
+          type: integer
+          example: 5
+          nullable: true
+        message:
+          description: 'Description of the issue, as the web interface shows it'
+          type: string
+          example: 'The application required for the step type associated with "Review by App" is uninstalled'
+      type: object
     WorkflowStepCollectionResource:
       description: 'Workflow Templates Collection'
       type: object
@@ -53359,6 +54281,22 @@ components:
                   example: { de: [346], it: [43] }
                   additionalProperties: { type: array, items: { type: integer } }
               type: object
+            inputs:
+              description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - untranslated
+            outputs:
+              description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - translated
           type: object
       type: object
     ProofreadStepResponse:
@@ -53391,6 +54329,22 @@ components:
                   example: { de: [346], it: [43] }
                   additionalProperties: { type: array, items: { type: integer } }
               type: object
+            inputs:
+              description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - untranslated
+            outputs:
+              description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - translated
           type: object
       type: object
     TranslateByVendorStepResponse:
@@ -53419,6 +54373,22 @@ components:
                   type: integer
                   example: 59169
               type: object
+            inputs:
+              description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - untranslated
+            outputs:
+              description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - translated
           type: object
       type: object
     ProofreadByVendorStepResponse:
@@ -53447,6 +54417,22 @@ components:
                   type: integer
                   example: 59169
               type: object
+            inputs:
+              description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - untranslated
+            outputs:
+              description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - translated
           type: object
       type: object
     TmPreTranslateStepResponse:
@@ -53480,6 +54466,22 @@ components:
                   type: integer
                   example: 2
               type: object
+            inputs:
+              description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - untranslated
+            outputs:
+              description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - translated
           type: object
       type: object
     MtPreTranslateStepResponse:
@@ -53508,6 +54510,22 @@ components:
                   type: integer
                   example: 2
               type: object
+            inputs:
+              description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - untranslated
+            outputs:
+              description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - translated
           type: object
       type: object
     AiPreTranslateStepResponse:
@@ -53537,6 +54555,22 @@ components:
                   type: integer
                   example: 12
               type: object
+            inputs:
+              description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - untranslated
+            outputs:
+              description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - translated
           type: object
       type: object
     TranslateByApiVendorStepResponse:
@@ -53566,6 +54600,22 @@ components:
                   type: integer
                   example: 52760
               type: object
+            inputs:
+              description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - untranslated
+            outputs:
+              description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - translated
           type: object
       type: object
     CrowdsourceStepResponse:
@@ -53591,6 +54641,22 @@ components:
             config:
               type: object
               additionalProperties: true
+            inputs:
+              description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - untranslated
+            outputs:
+              description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+              type: array
+              items:
+                type: string
+              readOnly: true
+              example:
+                - translated
           type: object
       type: object
     WorkflowTemplateCollectionResource:
@@ -53665,7 +54731,26 @@ components:
                   minRelevant: { description: 'Minimum match for TM suggestions: `perfect` or a match percentage from `40` to `100`', type: string, example: perfect }
                   autoSubstitution: { description: "Auto-substitution of non-translatable elements (tags, placeholders, numbers) in TM suggestions. One of:\n\n * `0` - off\n * `1` - on\n * `2` - use the project setting", type: integer, example: 2 }
                 type: object
+              inputs:
+                description: 'Identifiers of the inputs the step accepts. An empty string stands for the output of the `Start` step'
+                type: array
+                items:
+                  type: string
+                  example: untranslated
+                readOnly: true
+              outputs:
+                description: 'Identifiers of the outputs the step produces. A connection leaves the step through one of them. An empty string is the output of the `Start` step'
+                type: array
+                items:
+                  type: string
+                  example: translated
+                readOnly: true
             type: object
+        connections:
+          description: 'Connections between the steps, in the order they are stored in the template'
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowConnection'
         webUrl:
           type: string
           example: 'https://example.crowdin.com/u/workflows/1/read'
@@ -55585,7 +56670,7 @@ tags:
     description: "\nDistributions allow you to deliver translated content to your applications Over-The-Air (OTA).\n\nUse API to manage distributions and release them so that the latest translations become available to your users.\n"
   -
     name: Workflows
-    description: "\nWorkflows are the sequences of steps that content in your project should go through (e.g. auto-translation, translation, proofreading). You can use a default template or create the one that works best for you and assign it to the needed projects.\n\nUse API to get the list of workflow templates available in your organization and to check the details of a specific template.\n"
+    description: "\nWorkflows are the sequences of steps that content in your project should go through (e.g. auto-translation, translation, proofreading). You can use a default template or create the one that works best for you and assign it to the needed projects.\n\nUse API to get the workflow of a project with all its steps and the connections between them, to list the steps of a project workflow and the strings on them, and to get the workflow templates available in your organization.\n"
   -
     name: Reports
     description: "\nReports help to estimate costs, calculate translation costs, and identify the top members.\n\nUse API to generate Cost Estimate, Translation Cost, and Top Members reports. You can then export reports in .xlsx or .csv file formats. Report generation is an [asynchronous operation](#section/Introduction/Asynchronous-Operations) and shall be completed with a sequence of API methods.\n"
