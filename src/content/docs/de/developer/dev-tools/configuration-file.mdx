@@ -8,7 +8,7 @@ import { Aside, CardGrid, LinkCard, FileTree } from '@astrojs/starlight/componen
 import ReadMore from '~/components/ReadMore.astro';
 import Include from '~/components/Include.astro';
 
-Die verschiedenen Crowdin-Tools verwenden eine `crowdin.yml`-Konfigurationsdatei, in der die zu verwaltenden Ressourcen festgelegt werden, darunter die Dateien, die zu Crowdin hochgeladen werden sollen, und die Speicherorte der zugehörigen Übersetzungen.
+Die verschiedenen Crowdin-Tools verwenden eine Konfigurationsdatei namens `crowdin.yml`, in der die zu verwaltenden Ressourcen festgelegt sind, darunter die Dateien, die auf Crowdin hochgeladen werden sollen, sowie die Speicherorte der entsprechenden Übersetzungen.
 
 <CardGrid>
   <LinkCard title="VCS-Integrationen" description="GitHub, GitLab, Bitbucket, Azure Repos." href="/integrations/#vcs-integrations" target="_blank" />
@@ -22,7 +22,7 @@ Die verschiedenen Crowdin-Tools verwenden eine `crowdin.yml`-Konfigurationsdatei
 Eine gültige `crowdin.yml`-Konfigurationsdatei hat die folgende Struktur. Stelle daher sicher, dass du alle erforderlichen Informationen ausfüllst:
 
 * Kopfbereich der Datei mit Projektanmeldedaten, Einstellungen und Zugriffsinformationen.
-* Ein Element des `files`-Arrays, das einen Satz von Quell- und Übersetzungsdateien beschreibt, die du verwalten möchtest.
+* Mindestens ein Element im Array `files`, das eine Reihe von Quell- und Übersetzungsdateien beschreibt, die du verwalten wirst.
 * Erforderliche Felder im `files`-Array: `source`, das Filter für die Quelldateien definiert, und `translation` mit Angaben dazu, wo die übersetzten Dateien gespeichert werden sollen oder wo vorhandene Übersetzungen zu finden sind, wenn du sie bei der Einrichtung der CLI hochladen möchtest.
 
 ## Eine einfache Konfigurationsdatei erstellen
@@ -63,14 +63,15 @@ Eine typische Konfiguration sieht beispielsweise so aus:
   </tr>
   <tr>
     <td><code>base_path</code><div class="text-muted">optional</div></td>
-    <td>Pfad zu deinem Projektverzeichnis auf dem lokalen Rechner, relativ zur `crowdin.yml`-Konfigurationsdatei</td>
+    <td>Pfad zu deinem Projektverzeichnis auf einem lokalen Rechner, relativ zur Konfigurationsdatei `crowdin.yml`</td>
   </tr>
   <tr>
     <td><code>base_url</code><br /><div class="text-muted">optional</div></td>
-    <td>Crowdin-API-Basis-URL. Optional für crowdin.com. Für Crowdin Enterprise verwende `https://{organization-name}.api.crowdin.com`</td>
+    <td>Basis-URL der Crowdin-API. Optional für crowdin.com. Für Crowdin Enterprise verwende `https://{organization-name}.api.crowdin.com`</td>
   </tr>
   <tr>
-    <td><code>preserve_hierarchy</code><div class="text-muted">optional</div></td> <td>Wenn <code>true</code> festgelegt ist, bleibt die Verzeichnisstruktur auf dem Server erhalten. Wenn `false` festgelegt ist, wird die Verzeichnisstruktur abgeflacht.</td>
+    <td><code>preserve_hierarchy</code><div class="text-muted">optional</div></td>
+    <td>Auf <code>true</code> setzen, um die Verzeichnisstruktur auf dem Server zu erhalten. Wenn `false` festgelegt ist, wird die Verzeichnisstruktur abgeflacht.</td>
   </tr>
   <tr>
     <td><code>source</code></td>
@@ -94,17 +95,17 @@ Du kannst die API-Anmeldedaten aus einer Umgebungsvariablen laden, zum Beispiel:
 "base_url_env": "CROWDIN_BASE_URL"
 ```
 
-Wenn gemischt, haben *api_token* und *project_id* Vorrang:
+Wenn beide gesetzt sind, haben die expliziten Werte Vorrang vor den `*_env` Werten:
 
 ```yml title="crowdin.yml"
-"project_id_env": "CROWDIN_PROJECT_ID"     # Low priority
-"api_token_env": "CROWDIN_PERSONAL_TOKEN"  # Low priority
-"base_path_env": "CROWDIN_BASE_PATH"       # Low priority
-"base_url_env": "CROWDIN_BASE_PATH"        # Low priority
-"project_id": "projectId"                  # High priority
-"api_token": "personal-access-token"       # High priority
-"base_path": "."                           # High priority
-"base_url": "https://api.crowdin.com"      # High priority
+"project_id_env": "CROWDIN_PROJECT_ID"       # Niedrige Priorität
+"api_token_env": "CROWDIN_PERSONAL_TOKEN"   # Niedrige Priorität
+"base_path_env": "CROWDIN_BASE_PATH"         # Niedrige Priorität
+"base_url_env": "CROWDIN_BASE_URL"           # Niedrige Priorität
+"project_id": "projectId"                    # Hohe Priorität
+"api_token": "personal-access-token"         # Hohe Priorität
+"base_path": "."                             # Hohe Priorität
+"base_url": "https://api.crowdin.com"        # Hohe Priorität
 ```
 
 ## Allgemeine Konfiguration
@@ -117,7 +118,7 @@ Hier sind Muster, die du verwenden kannst:
 
 **\*** (Sternchen)
 
-Passt zu jedem Zeichen im Datei- oder Verzeichnisnamen. Wenn du `*.json` angibst, werden alle Dateien wie `messages.json`, `about_us.json` und alle Dateien mit der Endung `.json` einbezogen.
+Stimmt mit einer beliebigen Zeichenfolge im Datei- oder Verzeichnisnamen überein. Wenn du `*.json` angibst, werden alle Dateien wie `messages.json`, `about_us.json` und alle Dateien mit der Endung `.json` einbezogen.
 
 ---
 
@@ -135,7 +136,7 @@ Passt zu genau einem Zeichen.
 
 **[set]**
 
-Passt zu genau einem Zeichen aus einer Menge. Verhält sich genau wie Zeichensätze in regulären Ausdrücken, einschließlich der Verneinung (`[^a-z]`).
+Stimmt mit einem beliebigen einzelnen Zeichen aus einer Menge überein. Verhält sich genau wie Zeichensätze in regulären Ausdrücken, einschließlich der Verneinung (`[^a-z]`).
 
 ---
 
@@ -145,7 +146,7 @@ Maskiert das nächste Metazeichen.
 
 ## Variablen
 
-Crowdin CLI ermöglicht die Verwendung der folgenden Platzhalter, um passende Variablen in den resultierenden Dateinamen einzusetzen:
+Mit der Crowdin-CLI kannst du die folgenden Platzhalter verwenden, um entsprechende Variablen in den Namen der Ausgabedatei einzufügen:
 
 <Include file="placeholders.mdx" />
 
@@ -182,15 +183,15 @@ Beispiel 1. Verwendung von Platzhaltern im Quellpfad:
 ```yml title="crowdin.yml" wrap
 "files": [
   {
-      "source": "/**/?[0-9].txt", # upload a1.txt, folder/a1.txt
+      "source": "/**/?[0-9].txt", # lädt a1.txt, folder/a1.txt hoch
       "translation": "/**/%two_letters_code%_%original_file_name%"
   },
   {
-      "source": "/**/*\?*.txt", # upload crowdin?test.txt, folder/crowdin?test.txt
+      "source": "/**/*\?*.txt", # lädt crowdin?test.txt, folder/crowdin?test.txt hoch
       "translation": "/**/%two_letters_code%_%original_file_name%"
   },
   {
-      "source": "/**/[^0-2].txt", # upload 3.txt, folder/3.txt, a.txt, folder/a.txt (ignore 1.txt, folder/1.txt)
+      "source": "/**/[^0-2].txt", # lädt 3.txt, a.txt, folder/a.txt hoch (1.txt, folder/1.txt ignorieren)
       "translation": "/**/%two_letters_code%_%original_file_name%"
   }
 ]
@@ -201,15 +202,15 @@ Beispiel 2. Verwendung von Platzhaltern zum Ignorieren von Dateien:
 ```yml title="crowdin.yml"
 "files": [
   {
-    "source": "/**/*.*", #upload all files that  the base_path contains
+    "source": "/**/*.*", # lädt alle Dateien hoch, die im base_path enthalten sind
     "translation": "/**/%two_letters_code%_%original_file_name%",
     "ignore": [
-      "/**/%two_letters_code%_%original_file_name%", #ignore the translated files
-      "/**/?.txt",                 #ignore 1.txt, a.txt, folder/1.txt, folder/a.txt
-      "/**/[0-9].txt",             #ignore 1.txt, folder/1.txt
-      "/**/*\?*.txt",             #ignore crowdin?test.txt, folder/crowdin?test.txt
-      "/**/[0-9][0-9][0-9].txt",   #ignore 123.txt , folder/123.txt
-      "/**/[0-9]*_*.txt"           #ignore 123_test.txt, folder/123_test.txt
+      "/**/%two_letters_code%_%original_file_name%", # ignoriert die übersetzten Dateien
+      "/**/?.txt",                 # ignoriert 1.txt, 3.txt, a.txt, folder/1.txt, folder/a.txt
+      "/**/[0-9].txt",             # ignoriert 1.txt, 3.txt, folder/1.txt
+      "/**/*\?*.txt",             # ignoriert crowdin?test.txt, folder/crowdin?test.txt
+      "/**/[0-9][0-9][0-9].txt",   # ignoriert 123.txt, folder/123.txt
+      "/**/[0-9]*_*.txt"           # ignoriert 123_test.txt, folder/123_test.txt
     ]
   }
 ]
@@ -224,8 +225,8 @@ Wenn die Datei beispielsweise `strings_en.po` heißt, kann sie in `strings.po` u
 ```yml title="crowdin.yml"
 "files": [
   {
-    "source": "/locale/**/*_en.po",
-    "translation": "/locale/**/%original_file_name%_%two_letters_code%",
+    "source": "/en/locale/**/*_en.po",
+    "translation": "/%two_letters_code%/locale/**/%original_file_name%",
     "translation_replace": {
       "_en": "",
       "de/locale": "de/lokalisierung",
@@ -235,7 +236,7 @@ Wenn die Datei beispielsweise `strings_en.po` heißt, kann sie in `strings.po` u
 ]
 ```
 
-In diesem Fall wird `_en` aus dem Dateinamen entfernt und die Ordnernamen `de/locale` und `fr/locale` werden durch `de/lokalisierung` bzw. `fr/paramètres` ersetzt.
+In diesem Fall wird `_en` aus dem Dateinamen entfernt und die Ordnernamen `de/locale` und `fr/locale` werden durch `de/lokalisierung` bzw. `fr/paramètres` ersetzt. Beispielsweise wird `/en/locale/app/strings_en.po` für Deutsch als `/de/lokalisierung/app/strings.po` exportiert.
 
 ## Dateien und Verzeichnisse ignorieren
 
@@ -367,7 +368,7 @@ Um das Schema für deine CSV- oder XLS/XLSX-Datei zu erstellen, verwende die fol
 * `source_or_translation` &ndash; Spalte enthält Quellzeichenfolgen, wird beim Export jedoch in derselben Spalte mit Übersetzungen gefüllt. Beim Hochladen vorhandener Übersetzungen werden die Werte aus dieser Spalte als Übersetzungen verwendet.
 * `translation` &ndash; Spalte enthält Übersetzungen.
 * `context` &ndash; Spalte enthält Kommentare oder Kontextinformationen zu den Quellzeichenfolgen.
-* `max_length` &ndash; Spalte enthält Werte für die maximale Länge der Übersetzungen der Zeichenfolgen.
+* `max_length` &ndash; Diese Spalte enthält die maximalen Längenbegrenzungen für die Übersetzungen der Zeichenfolgen.
 * `labels` &ndash; Spalte enthält Labels für die Quellzeichenfolgen.
 * `none` &ndash; Spalte, die beim Import übersprungen wird.
 
@@ -425,7 +426,7 @@ Verzeichnisse, die keine zu übersetzenden Dateien enthalten, werden in Crowdin 
 
 ## Dateien mit angegebenem Pfad und angegebenem Typ hochladen
 
-Diese Funktion fügt im Abschnitt der YML-Datei zwei optionale Parameter hinzu: `dest` und `type`. Sie wird typischerweise für Projekte verwendet, bei denen der hochgeladene Name anders sein muss, damit Crowdin den Typ korrekt erkennen kann.
+Verwende die optionalen Parameter `dest` und `type` im Abschnitt `files`. Du verwendest sie in der Regel für Projekte, in denen der hochgeladene Name unterschiedlich sein muss, damit Crowdin den Typ richtig erkennen kann.
 
 Mit dem Parameter `dest` kannst du einen Dateinamen in Crowdin angeben. Er funktioniert für mehrere Dateien gleichzeitig und unterstützt die folgenden Platzhalter: `%original_file_name%`, `%original_path%`, `%file_extension%`, `%file_name%`.
 
@@ -487,7 +488,7 @@ Beispiel für eine Konfiguration mit dem Parameter `update_option`:
 Lade deine XML-, HTML-, MD- oder andere Quelldateien ohne Schlüssel-Wert-Struktur mit eigenen Segmentierungsregeln hoch.
 Wenn nichts angegeben ist, werden die vordefinierten Segmentierungsregeln (SRX 2.0) für die automatische Inhaltssegmentierung verwendet.
 
-Beispiel für die Konfiguration einer benutzerdefinierten Segmentierung:
+Beispiel für die Konfigurationsdatei mit benutzerdefinierter Segmentierung:
 
 ```yml title="crowdin.yml"
 "files": [
@@ -517,12 +518,12 @@ Du kannst zusätzliche Parameter verwenden, um den Importprozess für bestimmte 
   <tr>
     <td><code class="whitespace-nowrap">translate_content</code><br /><div class="text-muted">optional</div></td>
     <td>bool</td>
-    <td>Legt fest, ob Texte innerhalb der Tags übersetzt werden.<br />Akzeptierte Werte sind 0 oder 1. Standardmäßig ist der Wert 1.</td>
+    <td>Legt fest, ob Texte innerhalb der Tags übersetzt werden sollen.<br />Akzeptierte Werte sind 0 oder 1. Standardmäßig ist der Wert 1.</td>
   </tr>
   <tr>
     <td><code class="whitespace-nowrap">translate_attributes</code><div class="text-muted">optional</div></td>
     <td>bool</td>
-    <td>Legt fest, ob die Attribute von Tags übersetzt werden.<br />Akzeptierte Werte sind 0 oder 1. Standardmäßig ist der Wert 1.</td>
+    <td>Legt fest, ob die Attribute von Tags übersetzt werden sollen.<br />Akzeptierte Werte sind 0 oder 1. Standardmäßig ist der Wert 1.</td>
   </tr>
   <tr>
     <td><code class="whitespace-nowrap">content_segmentation</code><div class="text-muted">optional</div></td>
@@ -530,18 +531,18 @@ Du kannst zusätzliche Parameter verwenden, um den Importprozess für bestimmte 
     <td>
       <div>
         Legt fest, ob lange Texte in kleinere Textsegmente aufgeteilt werden.<br />Akzeptierte Werte sind 0 oder 1. Standardwert ist 1.<br /><br />
-        <b>Hinweis!</b> Wenn die Inhaltssegmentierung aktiviert ist, wird der Upload der Übersetzungen mithilfe einer experimentellen Technologie für maschinelles Lernen durchgeführt.
+        <b>Hinweis:</b> Wenn die Inhaltssegmentierung aktiviert ist, wird der Upload der Übersetzungen von einer experimentellen Technologie für maschinelles Lernen verarbeitet.
       </div>
     </td>
   </tr>
   <tr>
     <td><code class="whitespace-nowrap">translatable_elements</code><br /><div class="text-muted">optional</div></td>
-    <td>array</td>
+    <td>Array</td>
     <td>
       <div>
-        Dies ist ein Array von Zeichenfolgen, wobei jedes Element ein XPath zu einem DOM-Element ist, das importiert werden soll.<br />
+        Das ist ein Array aus Zeichenketten, wobei jedes Element einen XPath zu einem DOM-Element enthält, das importiert werden soll.<br />
         Beispielpfad: <code>/path/to/node</code> oder <code>/path/to/attribute[@attr]</code><br /><br />
-        <b>Hinweis!</b> Wenn dieser Parameter definiert ist, werden die Parameter <code>translate_content</code> und <code>translate_attributes</code> beim Import nicht berücksichtigt.
+        <b>Hinweis:</b> Falls definiert, werden die Parameter <code>translate_content</code> und <code>translate_attributes</code> beim Import nicht berücksichtigt.
       </div>
     </td>
   </tr>
@@ -721,10 +722,9 @@ Wenn du einen Pull Request bestimmten Benutzern zuweisen musst, verwende den Par
 **GitLab/GitLab Self-Managed:**
 
 ```yml title="crowdin.yml"
-"base_path": "."
 "pull_request_assignees": [
-  "user_id1", # numeric ID
-  "user_id2"  # numeric ID
+  "user_id1", # numerische ID
+  "user_id2"  # numerische ID
 ]
 ```
 
@@ -816,7 +816,7 @@ Beispiel:
 
 Oft haben Softwareprojekte eigene Namen für Locales-Verzeichnisse. Crowdin ermöglicht es dir, deine eigenen Sprachen so zuzuordnen, dass sie in deinen Projekten erkannt werden.
 
-Nehmen wir an, deine Locale-Verzeichnisse heißen `en`, `uk`, `fr`, `de`. Alle diese Verzeichnisse können durch den Platzhalter `%two_letters_code%` dargestellt werden. Du hast jedoch ein Verzeichnis namens `zh_CH`. Du kannst auch Sprachcodes für andere Platzhalter wie `%android_code%`, `%locale%` usw. überschreiben.
+Nehmen wir an, deine Locale-Verzeichnisse heißen `en`, `uk`, `fr`, `de`. Alle diese Verzeichnisse können durch den Platzhalter `%two_letters_code%` dargestellt werden. Trotzdem hast du ein Verzeichnis namens `zh_CN`. Du kannst auch Sprachcodes für andere Platzhalter wie `%android_code%`, `%locale%` usw. überschreiben.
 
 <ReadMore>
   Mehr über die [Konfiguration der Sprachzuordnung für die CLI](https://crowdin.github.io/crowdin-cli/advanced#languages-mapping-configuration) erfahren.
@@ -879,8 +879,8 @@ crowdin download -i {your-project-id} -T {your-token}
     "translation" : "/locale/%two_letters_code%/LC_MESSAGES/%original_file_name%",
     "languages_mapping" : {
       "two_letters_code" : {
-        "zh-CN" : "zh_CH",
-        "fr-QC": "fr"
+        "zh-CN" : "zh_CN",
+        "fr-CA" : "fr"
       }
     }
   }
@@ -901,7 +901,7 @@ crowdin download -i {your-project-id} -T {your-token}
     "translation" : "/res/values-%android_code%/%original_file_name%",
     "languages_mapping" : {
       "android_code" : {
-      "de" : "de"
+        "es-ES" : "es"
       }
     }
   }
