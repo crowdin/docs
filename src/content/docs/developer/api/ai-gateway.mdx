@@ -7,7 +7,7 @@ slug: developer/ai-gateway
 import { LinkCard } from '@astrojs/starlight/components';
 import ReadMore from '~/components/ReadMore.astro';
 
-The AI Gateway passes your requests to an AI provider configured in Crowdin or Crowdin Enterprise. You call the provider with its own SDK, such as the OpenAI, Anthropic, or Google Gen AI SDK, and authenticate with a Crowdin access token. The provider's credentials stay in Crowdin, and the requests follow the same AI usage limits and logging as the rest of Crowdin AI. Crowdin recommends the gateway for calling AI providers from scripts and Crowdin apps.
+The AI Gateway passes your requests to an AI provider configured in Crowdin or Crowdin Enterprise. You call the provider with its own SDK, such as the OpenAI, Anthropic, or Google Gen AI SDK, and authenticate with a Crowdin access token. The provider's credentials stay in Crowdin, and the requests follow the same AI usage limits and logging as the rest of Crowdin AI. Crowdin recommends the gateway for calling AI providers from scripts and Crowdin apps. In Node.js, the [`@crowdin/ai-proxy-sdk`](https://www.npmjs.com/package/@crowdin/ai-proxy-sdk) package builds the gateway requests for you, whether you use LangChain, the Vercel AI SDK, or no framework.
 
 <LinkCard
   title="Crowdin API Reference"
@@ -38,6 +38,15 @@ https://{domain}.api.crowdin.com/api/v2/ai/providers/{aiProviderId}/gateway/
 
 Replace `{aiProviderId}` with the ID of an AI provider. In Crowdin, replace `{userId}` with the ID of the user the provider belongs to. That user (in Crowdin) and organization admins (in Crowdin Enterprise) can get provider IDs with the List AI Providers endpoint, which requires the `ai.provider` scope.
 
+For example, a request to an OpenAI provider in Crowdin:
+
+```bash
+curl https://api.crowdin.com/api/v2/users/{userId}/ai/providers/{aiProviderId}/gateway/chat/completions \
+  -H "Authorization: Bearer $CROWDIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "gpt-4o-mini", "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
 ## Authorization
 
 Use one of the following access tokens as the API key in the SDK client:
@@ -59,15 +68,17 @@ To call the gateway from an app, add `ai.proxy` to the `scopes` in the [app desc
 Requests that generate content are subject to the AI usage limits and appear in AI Logs. When the provider doesn't report token usage, for example because a streamed response broke off, Crowdin estimates the usage from the request and the part of the response it received. Other requests, such as listing models or counting tokens, aren't logged, but they're blocked too once a usage limit is reached.
 
 <ReadMore>
-  Read more about AI Usage Limits in [Crowdin](/crowdin-ai/#ai-usage-limits) and [Crowdin Enterprise](/enterprise/crowdin-ai/#ai-usage-limits), and about AI Logs in [Crowdin](/crowdin-ai/#ai-logs) and [Crowdin Enterprise](/enterprise/crowdin-ai/#ai-logs).
+  Read more about AI Usage Limits in [Crowdin](/ai-usage-limits/) and [Crowdin Enterprise](/enterprise/ai-usage-limits/), and about AI Logs in [Crowdin](/ai-logs/) and [Crowdin Enterprise](/enterprise/ai-logs/).
 </ReadMore>
 
 ## Errors
 
 When Crowdin rejects a request itself, for example because of a validation error, a reached AI usage limit, or a disabled provider, it returns the error in the provider's error format, so the SDK reports it like any other provider error. The `X-Crowdin-Gateway-Error` response header names the cause, such as `providerDisabled` or `quotaExceeded`. The API reference lists all the values. Authentication and permission errors use the standard Crowdin API error format.
 
+The gateway accepts the provider's endpoints for generating content and for metadata, such as the model list. A request to any other path returns `pathNotAllowed`, and the error lists the supported endpoints.
+
 When the provider itself rejects a request, the gateway passes on the provider's status code and error. If the rejection comes from a problem with your provider account, Crowdin also disables the provider.
 
 <ReadMore>
-  Read more about Disabling AI Providers in [Crowdin](/crowdin-ai/#disabling-ai-providers) and [Crowdin Enterprise](/enterprise/crowdin-ai/#disabling-ai-providers).
+  Read more about Disabling AI Providers in [Crowdin](/ai-providers/#disabling-ai-providers) and [Crowdin Enterprise](/enterprise/ai-providers/#disabling-ai-providers).
 </ReadMore>
